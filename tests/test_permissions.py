@@ -1,5 +1,6 @@
 """P6a Task 1：權限預期表、後端對照表、user_role_check、五種角色可指派。"""
 import json
+import re
 import subprocess
 from pathlib import Path
 
@@ -41,28 +42,43 @@ def test_backend_permissions_match_expected():
         assert frozenset(perms) == EXPECTED[role], role
 
 
+def _insert_user(tx, i: int, role: str):
+    tx.execute(
+        'INSERT INTO "user" (name, email, role, preference1, preference2, preference3) '
+        "VALUES (%s, %s, %s, 1, 2, 3)",
+        ("P6a 測試", f"p0-role-{i}@example.com", role),
+    )
+
+
 def test_role_check_rejects_unknown(tx):
-    (name,) = tx.execute("SELECT conname FROM pg_constraint WHERE conname = 'user_role_check'").fetchone() or (None,)
-    assert name == "user_role_check"
+    row = tx.execute(
+        "SELECT conname FROM pg_constraint WHERE conname = 'user_role_check' AND conrelid = '\"user\"'::regclass"
+    ).fetchone()
+    assert row == ("user_role_check",)
+    _insert_user(tx, 0, "User")
     for bad in ("superuser", "user"):
         with pytest.raises(psycopg.errors.CheckViolation):
-            tx.execute('UPDATE "user" SET role = %s WHERE email = %s', (bad, "alice@example.com"))
-        tx.rollback()
+            with tx.transaction():  # savepoint：失敗後 tx 仍可繼續用
+                tx.execute('UPDATE "user" SET role = %s WHERE email = %s', (bad, "p0-role-0@example.com"))
 
 
 def test_role_check_accepts_staff_roles(tx):
     for i, role in enumerate(ROLES):
-        tx.execute(
-            'INSERT INTO "user" (name, email, role, preference1, preference2, preference3) '
-            "VALUES (%s, %s, %s, 1, 2, 3)",
-            ("P6a 測試", f"p0-role-{i}@example.com", role),
-        )
+        _insert_user(tx, i, role)
+    rows = tx.execute("SELECT role FROM \"user\" WHERE email LIKE 'p0-role-%@example.com'").fetchall()
+    assert {r[0] for r in rows} == set(ROLES)
+    (definition,) = tx.execute(
+        "SELECT pg_get_constraintdef(oid) FROM pg_constraint "
+        "WHERE conname = 'user_role_check' AND conrelid = '\"user\"'::regclass"
+    ).fetchone()
+    assert set(re.findall(r"'([^']+)'::", definition)) == set(ROLES), definition
 
 
 @pytest.mark.parametrize("role", [*ROLES, "user"])
 def test_change_role_accepts_each_role(api, db, make_user, role):
     admin = make_user(role="admin")
-    target = make_user()
+    # 目標為 User 或 user 時，從 support 起始，才真的驗到寫入與 user -> User 正規化
+    target = make_user(role="support" if role in ("User", "user") else "User")
     r = api.patch(ROLES_API, headers=auth_header(admin), json={"user_ids": [target["user_id"]], "role": role})
     assert r.status_code == 200, r.text
     (stored,) = db.execute('SELECT role FROM "user" WHERE user_id = %s', (target["user_id"],)).fetchone()
