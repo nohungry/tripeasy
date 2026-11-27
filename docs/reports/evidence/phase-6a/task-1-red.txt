@@ -1,0 +1,170 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 57 items
+
+tests/test_permissions.py::test_expected_table_shape PASSED              [  1%]
+tests/test_permissions.py::test_backend_permissions_match_expected FAILED [  3%]
+tests/test_permissions.py::test_role_check_rejects_unknown FAILED        [  5%]
+tests/test_permissions.py::test_role_check_accepts_staff_roles PASSED    [  7%]
+tests/test_permissions.py::test_change_role_accepts_each_role[admin] PASSED [  8%]
+tests/test_permissions.py::test_change_role_accepts_each_role[product_manager] FAILED [ 10%]
+tests/test_permissions.py::test_change_role_accepts_each_role[marketing] FAILED [ 12%]
+tests/test_permissions.py::test_change_role_accepts_each_role[support] FAILED [ 14%]
+tests/test_permissions.py::test_change_role_accepts_each_role[User] FAILED [ 15%]
+tests/test_permissions.py::test_change_role_accepts_each_role[user] PASSED [ 17%]
+tests/test_permissions.py::test_change_role_rejects_unknown_role FAILED  [ 19%]
+tests/test_migrations.py::test_flyway_applied_v1_to_v7 FAILED            [ 21%]
+tests/test_migrations.py::test_all_v1_tables_exist PASSED                [ 22%]
+tests/test_migrations.py::test_flyway_applied_views_functions PASSED     [ 24%]
+tests/test_migrations.py::test_v3_applied PASSED                         [ 26%]
+tests/test_migrations.py::test_user_password_is_nullable PASSED          [ 28%]
+tests/test_migrations.py::test_user_email_lower_unique_index PASSED      [ 29%]
+tests/test_migrations.py::test_email_case_duplicate_rejected PASSED      [ 31%]
+tests/test_migrations.py::test_v4_applied PASSED                         [ 33%]
+tests/test_migrations.py::test_review_user_tour_unique_index PASSED      [ 35%]
+tests/test_migrations.py::test_review_duplicate_user_tour_rejected PASSED [ 36%]
+tests/test_migrations.py::test_web_reviews_not_limited_by_unique_index PASSED [ 38%]
+tests/test_migrations.py::test_review_rating_check[0-False] PASSED       [ 40%]
+tests/test_migrations.py::test_review_rating_check[6-False] PASSED       [ 42%]
+tests/test_migrations.py::test_review_rating_check[1-True] PASSED        [ 43%]
+tests/test_migrations.py::test_review_rating_check[5-True] PASSED        [ 45%]
+tests/test_migrations.py::test_payment_merchant_order_no_column PASSED   [ 47%]
+tests/test_migrations.py::test_payment_merchant_order_no_unique PASSED   [ 49%]
+tests/test_migrations.py::test_payment_one_paid_per_order PASSED         [ 50%]
+tests/test_migrations.py::test_seed_payments_have_null_merchant_order_no PASSED [ 52%]
+tests/test_migrations.py::test_favorite_user_tour_unique PASSED          [ 54%]
+tests/test_migrations.py::test_cart_user_unique PASSED                   [ 56%]
+tests/test_migrations.py::test_auto_setting_user_unique PASSED           [ 57%]
+tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks FAILED [ 59%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[cart] PASSED [ 61%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[discounts] PASSED [ 63%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[checkout] PASSED [ 64%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[newebpay] PASSED [ 66%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.get_tourData] PASSED [ 68%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userinfo.postuserSignup] PASSED [ 70%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userProfile.patchuserprofileData] PASSED [ 71%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[orders] PASSED [ 73%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[purchases] PASSED [ 75%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[points] PASSED [ 77%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[automation] PASSED [ 78%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[collection] PASSED [ 80%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview] FAILED [ 82%]
+tests/test_validator_sweep.py::test_http_installment_unsafe_string PASSED [ 84%]
+tests/test_validator_sweep.py::test_http_json_1e400_cart_people PASSED   [ 85%]
+tests/test_validator_sweep.py::test_http_json_1e400_discount_point PASSED [ 87%]
+tests/test_validator_sweep.py::test_http_json_1e400_checkout_used_point PASSED [ 89%]
+tests/test_validator_sweep.py::test_http_checkout_empty_coupon_id PASSED [ 91%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-unknown] PASSED [ 92%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[user-unknown] PASSED [ 94%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[discount-unknown] PASSED [ 96%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-array] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_search_unknown_query_key PASSED [100%]
+
+=================================== FAILURES ===================================
+___________________ test_backend_permissions_match_expected ____________________
+tests/test_permissions.py:34: in test_backend_permissions_match_expected
+    assert proc.returncode == 0, proc.stderr
+E   AssertionError: node:internal/modules/cjs/loader:1228
+E       throw err;
+E       ^
+E     
+E     Error: Cannot find module './src/utils/permissions'
+E     Require stack:
+E     - /usr/backend/[eval]
+E         at Function._resolveFilename (node:internal/modules/cjs/loader:1225:15)
+E         at Function._load (node:internal/modules/cjs/loader:1055:27)
+E         at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+E         at wrapModuleLoad (node:internal/modules/cjs/loader:220:24)
+E         at Module.require (node:internal/modules/cjs/loader:1311:12)
+E         at require (node:internal/modules/helpers:136:16)
+E         at [eval]:1:11
+E         at runScriptInThisContext (node:internal/vm:209:10)
+E         at node:internal/process/execution:449:12
+E         at [eval]-wrapper:6:24 {
+E       code: 'MODULE_NOT_FOUND',
+E       requireStack: [ '/usr/backend/[eval]' ]
+E     }
+E     
+E     Node.js v22.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['docker', 'compose', 'exec', '-T', 'backend', 'node', '-e', "const p = require('./src/utils/permissions');console.log('OUT' + JSON.stringify({ roles: p.ROLES, perms: p.PERMISSIONS }))"], returncode=1, stdout='', stderr="node:internal/modules/cjs/loader:1228\n  throw err;\n  ^\n\nError: Cannot find module './src/utils/permissions'\nRequire stack:\n- /usr/backend/[eval]\n    at Function._resolveFilename (node:internal/modules/cjs/loader:1225:15)\n    at Function._load (node:internal/modules/cjs/loader:1055:27)\n    at TracingChannel.traceSync (node:diagnostics_channel:322:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:220:24)\n    at Module.require (node:internal/modules/cjs/loader:1311:12)\n    at require (node:internal/modules/helpers:136:16)\n    at [eval]:1:11\n    at runScriptInThisContext (node:internal/vm:209:10)\n    at node:internal/process/execution:449:12\n    at [eval]-wrapper:6:24 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/usr/backend/[eval]' ]\n}\n\nNode.js v22.14.0\n").returncode
+_______________________ test_role_check_rejects_unknown ________________________
+tests/test_permissions.py:46: in test_role_check_rejects_unknown
+    assert name == "user_role_check"
+E   AssertionError: assert None == 'user_role_check'
+_____________ test_change_role_accepts_each_role[product_manager] ______________
+tests/test_permissions.py:67: in test_change_role_accepts_each_role
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"failed","message":"role 僅支援 admin 或 user"}
+E   assert 400 == 200
+E    +  where 400 = <Response [400]>.status_code
+________________ test_change_role_accepts_each_role[marketing] _________________
+tests/test_permissions.py:67: in test_change_role_accepts_each_role
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"failed","message":"role 僅支援 admin 或 user"}
+E   assert 400 == 200
+E    +  where 400 = <Response [400]>.status_code
+_________________ test_change_role_accepts_each_role[support] __________________
+tests/test_permissions.py:67: in test_change_role_accepts_each_role
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"failed","message":"role 僅支援 admin 或 user"}
+E   assert 400 == 200
+E    +  where 400 = <Response [400]>.status_code
+___________________ test_change_role_accepts_each_role[User] ___________________
+tests/test_permissions.py:67: in test_change_role_accepts_each_role
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"failed","message":"role 僅支援 admin 或 user"}
+E   assert 400 == 200
+E    +  where 400 = <Response [400]>.status_code
+____________________ test_change_role_rejects_unknown_role _____________________
+tests/test_permissions.py:77: in test_change_role_rejects_unknown_role
+    assert r.json()["message"] == BAD_ROLE
+E   AssertionError: assert 'role 僅支援 admin 或 user' == '「角色」不是系統提供的選項'
+E     
+E     - 「角色」不是系統提供的選項
+E     + role 僅支援 admin 或 user
+_________________________ test_flyway_applied_v1_to_v7 _________________________
+tests/test_migrations.py:21: in test_flyway_applied_v1_to_v7
+    assert {r[0] for r in rows} >= {"1", "2", "3", "4", "5", "6", "7"}
+E   AssertionError: assert {'1', '2', '3', '4', '5', '6'} >= {'1', '2', '3...'5', '6', ...}
+E     
+E     Extra items in the right set:
+E     '7'
+_________________ test_hostile_matrix_has_no_joi_default_leaks _________________
+tests/test_validator_sweep.py:105: in test_hostile_matrix_has_no_joi_default_leaks
+    assert result["leaks"] == [], (result["real"], len(result["leaks"]), result["leaks"][:10])
+E   AssertionError: (True, 50, [['admin.userPurview', 'user_ids <missing>', 'user_ids 為必填欄位'], ['admin.userPurview', 'user_ids=null', 'user_ids 必須為 UUID 陣列'], ['admin.userPurview', 'user_ids=[object Object]', 'user_ids 必須為 UUID 陣列'], ['admin.userPurview', 'user_ids=true', 'user_ids 必須為 UUID 陣列'], ['admin.userPurview', 'user_ids=', 'user_ids 必須為 UUID 陣列'], ['admin.userPurview', 'user_ids=1e+30', 'user_ids 必須為 UUID 陣列'], ...])
+E   assert [['admin.user...UID 陣列'], ...] == []
+E     
+E     Left contains 50 more items, first extra item: ['admin.userPurview', 'user_ids <missing>', 'user_ids 為必填欄位']
+E     
+E     Full diff:
+E     - []
+E     + [
+E     +     [...
+E     
+E     ...Full output truncated (250 lines hidden), use '-vv' to show
+_ test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview] _
+tests/test_validator_sweep.py:148: in test_middlewares_read_joi_errors_only_through_user_message
+    assert not re.search(r"\bdetails\b|\.message\b", src), "不得直接讀取 Joi error 的 details／message"
+E   AssertionError: 不得直接讀取 Joi error 的 details／message
+E   assert not <re.Match object; span=(282, 289), match='details'>
+E    +  where <re.Match object; span=(282, 289), match='details'> = <function search at 0x7c00d2174860>('\\bdetails\\b|\\.message\\b', 'async function patchUserPurview(req, res, next) {\n  const { user_ids, role } = req.body;\n\n  \n  const { error } = isValidator.userPurviewSchema.validate({ user_ids, role },\n    {\n      abortEarly: false,\n      stripUnknown: true,\n    }\n  );\n\n  if (error) {\n    const message = error.details[0]?.message || \'欄位驗證錯誤\';\n    resStatus({\n      res: res,\n      status: 400,\n      message: message,\n    });\n    return;\n  }\n\n  \n  const userResult = await pool.query(\n    \'SELECT user_id, name, email FROM public."user" WHERE user_id = ANY($1)\',\n    [user_ids]\n  );\n  const foundIds = userResult.rows.map((row) => row.user_id);\n  const fail_ids = user_ids.filter((id) => !foundIds.includes(id));\n\n  if (fail_ids.length > 0) {\n    resStatus({\n      res: res,\n      status: 404,\n      message: \'user_id 不存在\',\n      dbdata: {\n        user_ids: fail_ids,\n      },\n    });\n    return;\n  }\n\n  next();\n}\n\n')
+E    +    where <function search at 0x7c00d2174860> = re.search
+=========================== short test summary info ============================
+FAILED tests/test_permissions.py::test_backend_permissions_match_expected - A...
+FAILED tests/test_permissions.py::test_role_check_rejects_unknown - Assertion...
+FAILED tests/test_permissions.py::test_change_role_accepts_each_role[product_manager]
+FAILED tests/test_permissions.py::test_change_role_accepts_each_role[marketing]
+FAILED tests/test_permissions.py::test_change_role_accepts_each_role[support]
+FAILED tests/test_permissions.py::test_change_role_accepts_each_role[User] - ...
+FAILED tests/test_permissions.py::test_change_role_rejects_unknown_role - Ass...
+FAILED tests/test_migrations.py::test_flyway_applied_v1_to_v7 - AssertionErro...
+FAILED tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks
+FAILED tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview]
+======================== 10 failed, 47 passed in 1.88s =========================
