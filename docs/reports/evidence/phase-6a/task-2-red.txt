@@ -1,0 +1,276 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collected 204 items
+
+tests/test_permission_matrix.py .................................FFFF.FF [ 19%]
+FFFF..........FFF.FF...........FFFFFFFFFFFFF.F..F..F.FF...F..FF......... [ 54%]
+........................................................................ [ 90%]
+...........F                                                             [ 96%]
+tests/test_product_routes.py ........                                    [100%]
+
+=================================== FAILURES ===================================
+_________________ test_matrix[product_manager-changeinfo.post] _________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_________________ test_matrix[product_manager-changeinfo.get] __________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+________________ test_matrix[product_manager-changeinfo.patch] _________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+________________ test_matrix[product_manager-changeinfo.delete] ________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+___________________ test_matrix[product_manager-product.add] ___________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+__________________ test_matrix[product_manager-product.list] ___________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_________________ test_matrix[product_manager-product.detail] __________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_________________ test_matrix[product_manager-product.status] __________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+__________________ test_matrix[product_manager-product.patch] __________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_________________ test_matrix[product_manager-product.delete] __________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[marketing-members.list] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-members.detail] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-members.search] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-members.coupons] ____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-members.unbind] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-promotions.get] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+___________________ test_matrix[marketing-promotions.upsert] ___________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+___________________ test_matrix[marketing-promotions.delete] ___________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+______________________ test_matrix[marketing-coupons.get] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-coupons.detail] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[marketing-coupons.post] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-coupons.update] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-coupons.expiry] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-coupons.delete] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+____________________ test_matrix[marketing-coupons.assign] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+______________________ test_matrix[support-members.list] _______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-members.detail] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-members.search] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-members.coupons] _____________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-changeinfo.get] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+______________________ test_matrix[support-orders.refund] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+______________________ test_matrix[support-product.list] _______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-product.detail] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-promotions.get] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_______________________ test_matrix[support-coupons.get] _______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_____________________ test_matrix[support-coupons.detail] ______________________
+tests/test_permission_matrix.py:118: in test_matrix
+    assert r.status_code not in (401, 403), (r.status_code, r.text)
+E   AssertionError: (403, '{"status":"failed","message":"您沒有權限進行此操作"}')
+E   assert 403 not in (401, 403)
+E    +  where 403 = <Response [403]>.status_code
+_________________ test_demoted_support_old_token_refund_is_403 _________________
+tests/test_permission_matrix.py:265: in test_demoted_support_old_token_refund_is_403
+    assert api.post(url, headers=headers).status_code == 404
+E   AssertionError: assert 403 == 404
+E    +  where 403 = <Response [403]>.status_code
+E    +    where <Response [403]> = post('/api/v1/admin/orders/7883ad76-62ea-4d46-976e-e8366d351cd7/refund', headers={'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjdkYzFiNzM4LTViZGUtNDQzNi1iNTA0LTFhYzllMWVlNWU...HlwIjoibG9naW4iLCJwd3YiOiI5YjVkMWNiMDM4MGJlNmI3IiwiZXhwIjoxNzk4MzY1NDUxfQ.6QjS60LQ4RcVNTU-UCx90FfLm6SjbWRg2Ww0Rr-B_go'})
+E    +      where post = <conftest.Api object at 0x7f68ef59c2f0>.post
+=========================== short test summary info ============================
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.get]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.patch]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.delete]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.add]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.list]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.status]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.patch]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.delete]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-members.list]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-members.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-members.search]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-members.coupons]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-members.unbind]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-promotions.get]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-promotions.upsert]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-promotions.delete]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.get] - ...
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.post]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.update]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.expiry]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.delete]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-coupons.assign]
+FAILED tests/test_permission_matrix.py::test_matrix[support-members.list] - A...
+FAILED tests/test_permission_matrix.py::test_matrix[support-members.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[support-members.search]
+FAILED tests/test_permission_matrix.py::test_matrix[support-members.coupons]
+FAILED tests/test_permission_matrix.py::test_matrix[support-changeinfo.get]
+FAILED tests/test_permission_matrix.py::test_matrix[support-orders.refund] - ...
+FAILED tests/test_permission_matrix.py::test_matrix[support-product.list] - A...
+FAILED tests/test_permission_matrix.py::test_matrix[support-product.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[support-promotions.get]
+FAILED tests/test_permission_matrix.py::test_matrix[support-coupons.get] - As...
+FAILED tests/test_permission_matrix.py::test_matrix[support-coupons.detail]
+FAILED tests/test_permission_matrix.py::test_demoted_support_old_token_refund_is_403
+======================== 37 failed, 167 passed in 6.36s ========================
