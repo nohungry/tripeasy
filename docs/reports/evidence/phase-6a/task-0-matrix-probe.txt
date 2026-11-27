@@ -1,0 +1,47 @@
+# P6a Task 0 矩陣探測值（spec §12、§13 第 8 點）
+# 環境：乾淨 DB（docker compose up -d 後、flyway 完成）、backend phase-6a 分支（內容同 main 2271138）、token = make_user(role="admin")。
+# 指令：uv run pytest tests/test_zz_probe_tmp.py -s -q（暫時檔，跑完已刪除，git status 無此檔）；每支端點各送 1 次，{uuid} 每次換新的 uuid4()。
+# db_fingerprint（user、tour、orders、order_item、user_coupon、coupon、notification、point_record、payment 九張表的 md5 串接）送出前後比對：不變（FINGERPRINT_UNCHANGED True）。
+# passed 規則：只能是 validator 的 400、查無資料的 404、唯讀 GET 的 200；500 不得當預期值 → passed=None、p6b=True（只斷言不是 401/403）。
+
+id | 方法 路徑（/api/v1/admin 之後） | 探測請求 | 狀態碼 | 訊息 | passed | p6b
+members.list | GET /members | {'params': {'lang': 'zh-TW', 'page': 1, 'limit': 1}} | 200 | 查詢成功 | 200 | False
+members.detail | GET /members/{u} | {'params': {'lang': 'zh-TW'}} | 404 | 查無此人 | 404 | False
+members.search | GET /members/list/{u} | {} | 404 | 查無此人 | 404 | False
+members.roles | PATCH /members/roles | {'json': {}} | 400 | user_ids 為必填欄位 | 400 | False
+members.coupons | GET /members/{u}/coupons | {} | 404 | 查無此使用者 | 404 | False
+members.unbind | DELETE /members/{u}/coupons/unbind | {'json': {}} | 400 | 「coupon_id」為必填欄位 | 400 | False
+changeinfo.post | POST /change-info | {'json': {'tour_ids': []}} | 400 | 欄位未填寫正確 | 400 | False
+changeinfo.get | GET /change-info | {'params': {'page': 1, 'limit': 20, 'lang': 'zh-TW'}} | 200 | 查詢成功 | 200 | False
+changeinfo.patch | PATCH /change-info | {'json': {}} | 400 | 欄位未填寫正確 | 400 | False
+changeinfo.delete | DELETE /change-info | {'json': {'tour_ids': []}} | 400 | 欄位未填寫正確 | 400 | False
+orders.refund | POST /orders/{u}/refund | {} | 404 | 查無此訂單項目 | 404 | False
+product.add | POST /product/add | {'data': {'x': '1'}} | 400 | 請提供以下圖片: product_cover_image, product_img1, product_img2, product_img3, product_img4, product_img5, product_img6, feature_img1, feature_img2, feature_img3 | 400 | False
+product.list | GET /product | {'params': {'page': 1, 'limit': 1}} | 200 | 查詢成功 | 200 | False
+product.detail | GET /product/{u} | {} | 200 | 查詢成功 | 200 | False
+product.status | PATCH /product/status | {'json': {}} | 400 | 欄位未填寫正確 | 400 | False
+product.patch | PATCH /product/{u} | {'json': {'tour_product': {}}} | 400 | 查無此項目 | 400 | False
+(備選，未採用) product.patch | PATCH /product/{u} | {'json': {}} | 500 | 伺服器錯誤 | - | - （備選探測實測 500；主探測 json={"tour_product": {}} 回 400，故採主探測）
+product.delete | DELETE /product | {'json': {}} | 400 | 欄位未填寫正確 | 400 | False
+promotions.get | GET /promotions | {'params': {'page': 1, 'limit': 20, 'lang': 'zh-TW'}} | 200 | 查詢成功 | 200 | False
+promotions.upsert | POST /promotions/upsert | {'json': {}} | 400 | 「tour_ids」為必填欄位 | 400 | False
+promotions.delete | DELETE /promotions | {'json': {}} | 400 | 「tour_ids」為必填欄位 | 400 | False
+coupons.get | GET /coupons | {'params': {'page': 1, 'limit': 20, 'lang': 'zh-TW'}} | 400 | "page" is not allowed | 400 | False
+coupons.detail | GET /coupons/{u} | {} | 404 | 查無此優惠卷 | 404 | False
+coupons.post | POST /coupons | {'json': {}} | 400 | 「優惠卷代碼」為必填欄位 | 400 | False
+coupons.update | PATCH /coupons/update/{u} | {'json': {}} | 400 | 請至少填寫一個欄位進行更新 | 400 | False
+coupons.expiry | PATCH /coupons/expiry | {'json': {}} | 400 | 「coupon_ids」為必填欄位 | 400 | False
+coupons.delete | DELETE /coupons | {'json': {}} | 400 | 「coupon_ids」為必填欄位 | 400 | False
+coupons.assign | POST /coupons/assign | {'json': {}} | 400 | 「user_ids」為必填欄位 | 400 | False
+
+## 附註
+- （已被下方修正取代）changeinfo.post／changeinfo.delete：json={} 實測 500「伺服器錯誤」。表中沒有備選探測，依規則 passed=None、p6b=True。原因（backend log）：middlewares/admin/index.js:146（post）與 :265（delete）對 req.body.tour_ids 直接 .length，undefined 丟 TypeError。讀碼觀察：同一個 if 對 tour_ids=[] 會回 400 欄位未填寫正確，若主對話核准可把探測請求改為 json={"tour_ids": []}（未實測，本 Task 不自行更動表）。
+- coupons.get：表中的 params=PAGING（page、limit、lang）被 validator 擋下，400 `"page" is not allowed`（訊息含 ASCII 雙引號與參數名，屬既有 validator 缺陷；P6a 若動到該 middleware 須遵守 GC11）。400 是 validator 的 400，依規則 passed=400。
+- product.patch：json={"tour_product": {}} 回 400「查無此項目」。來源是 middlewares/product/index.js:337-347（patch_admin_tourDetail 這個 validator 層 middleware，註解寫 [404] 實際回 400），不是 controller；屬 validator 層的 400，依規則 passed=400，但「查無資料卻是 400 而非 404」請主對話確認這樣記是否可接受；備選 json={} 為 500（controllers/product.js:1231 讀 tour_product.type，undefined），故採主探測。passed=400。
+- product.detail：隨機 uuid 仍回 200「查詢成功」（唯讀 GET，依規則 passed=200）。
+- members.roles：400「user_ids 為必填欄位」（訊息含參數名，非 userMessage 格式，既有行為）。
+- members.list 回 200（page、limit 有給）；Task 5 讓參數選填時需依漂移規則重測。
+- 27 支既有端點全部命中；沒有任何一支回 401／403（admin token）。
+
+## 修正（主對話裁決）
+- changeinfo.post／.delete 改用 json={"tour_ids": []} 實測（暫時探測檔、跑完已刪、db_fingerprint 前後不變）：兩者皆 400「欄位未填寫正確」，passed=400、p6b=False。原 json={} 實測 500（見上方附註第一點）保留作紀錄。

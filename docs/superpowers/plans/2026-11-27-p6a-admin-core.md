@@ -74,7 +74,7 @@
 | `members.roles` | PATCH `/members/roles` | `role:write` | `json={}` |
 | `members.coupons` | GET `/members/{uuid}/coupons` | `coupon:read` | — |
 | `members.unbind` | DELETE `/members/{uuid}/coupons/unbind` | `coupon:write` | `json={}` |
-| `changeinfo.post`／`.get`／`.patch`／`.delete` | POST／GET／PATCH／DELETE `/change-info` | write／read／write／write | 寫入 `json={}`；GET `params=PAGING`（`test_api_smoke.py` 的 `PAGING`） |
+| `changeinfo.post`／`.get`／`.patch`／`.delete` | POST／GET／PATCH／DELETE `/change-info` | write／read／write／write | post／delete 用 `json={"tour_ids": []}`（`json={}` 會 500，Task 0 實測）、patch 用 `json={}`；GET `params=PAGING`（`test_api_smoke.py` 的 `PAGING`） |
 | `orders.refund` | POST `/orders/{uuid}/refund` | `order:refund` | — |
 | `product.add` | POST `/product/add` | `product:write` | 不帶檔案的 multipart（`data={"x":"1"}`） |
 | `product.list` | GET `/product` | `product:read` | `params={"page":1,"limit":1}` |

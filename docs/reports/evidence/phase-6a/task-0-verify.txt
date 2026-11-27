@@ -1,0 +1,412 @@
+# P6a Task 0 查證（讀碼推定）  環境日期 2026-11-27；總覽 main@473cfbe、backend 2271138（main）、frontend 56c3a54（dev）
+# 格式：指令、實際輸出、與預期是否相符。不符項：(b) 註解行號是 :277 不是 :276（值本身相符）；(e) cart_item.room_type 不在 R__views_functions.sql :538/:548 的比對內（只有 order_item 與 hotel_room.title），結論不變；(g) 另記 discount_type 有 1 列 NULL。其餘全數相符。
+
+## Step 1 分支
+$ git branch --show-current; git -C backend branch --show-current; git -C frontend branch --show-current; cat refs.env
+phase-6a
+phase-6a
+phase-6a
+BACKEND_REF=phase-6a
+FRONTEND_REF=phase-6a
+相符：三個 repo 皆為 phase-6a（總覽與 backend 從 main，frontend 從 dev）；refs.env 已改。
+
+## Step 2 版本號
+$ ls backend/migrations
+R__views_functions.sql
+V1__tripeasy_sql.sql
+V2__tripeasy_trigger.sql
+V3__p2_user_auth.sql
+V4__p3_review_constraints.sql
+V5__p4_trade.sql
+V6__p5_member_center.sql
+$ SELECT version, script FROM flyway_schema_history ORDER BY installed_rank
+ version |            script             
+---------+-------------------------------
+ 1       | V1__tripeasy_sql.sql
+ 2       | V2__tripeasy_trigger.sql
+ 3       | V3__p2_user_auth.sql
+ 4       | V4__p3_review_constraints.sql
+ 5       | V5__p4_trade.sql
+ 6       | V6__p5_member_center.sql
+         | R__seed.sql
+         | R__views_functions.sql
+(8 rows)
+
+相符：最大 versioned 是 6；R__seed、R__views_functions 排在 versioned 之後。新 migration 為 V7（V7__p6a_roles）、V8。
+
+## Step 3 lock-order.md 行號
+$ git -C backend rev-parse --short HEAD
+2271138
+$ git -C backend diff -U0 d3280ce HEAD
+diff --git a/src/controllers/collection.js b/src/controllers/collection.js
+index de501f2..ebd9042 100644
+--- a/src/controllers/collection.js
++++ b/src/controllers/collection.js
+@@ -31 +31 @@ const collectionController = {
+-          dbdata: { data: [], total: 0 },
++          dbdata: { data: [], total },
+說明：d3280ce..HEAD 只有 controllers/collection.js :31 一行內容改動（行數不變、沒有任何行位移），其餘檔案與行號不變。因此 lock-order.md 以 d3280ce 核對過的所有 file:line（含只寫 `:N` 的裸行號，共約 120 個，皆落在同一節所述的檔案內）在 HEAD 的位置不變；下列對帶檔名的 file:line 逐條 sed -n 實際輸出並人工比對語意，另外對 collection.js 的裸行號 :74 與 discounts.js 的 :126、:127 單獨印出。
+
+$ （逐條，格式：doc 行號 檔案:行 => sed -n "<line>p" 輸出）
+doc:13 utils/trade.js:225-231 => const pending = await client.query(
+doc:16 controllers/checkout.js:199 => await client.query(
+doc:17 utils/trade.js:342 => await client.query(
+doc:18 controllers/discounts.js:127 => await client.query(
+doc:19 utils/trade.js:219 => await clearOrderDiscount(client, order.order_id);
+doc:25 utils/trade.js:21-30 => async function lockOrder(client, orderId, userId = null) {
+doc:26 utils/trade.js:303 => 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE',
+doc:26 utils/trade.js:266-268 => if (coupon.status === -1 && !coupon.same_order) {
+doc:27 controllers/admin.js:274 => `delete from public."user_coupon" where user_id = $1 and coupon_id = $2`,
+doc:33 controllers/checkout.js:19-106 => async function post_user_Order(req, res, next) {
+doc:37 controllers/checkout.js:29 => await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UPDATE', [id]);
+doc:38 controllers/checkout.js:31 => const cartRepo = await client.query(
+doc:39 utils/trade.js:229 => ORDER BY created_at FOR UPDATE`,
+doc:39 controllers/checkout.js:55 => await cancelPendingOrders(client, id);
+doc:40 utils/trade.js:233 => await setOrderStatus(client, row.order_id, ORDER_STATUS.CANCELLED);
+doc:41 utils/trade.js:234 => await releaseReservations(client, row.order_id);
+doc:42 utils/trade.js:235 => await clearOrderDiscount(client, row.order_id);
+doc:43 controllers/checkout.js:58 => const orderRepo = await client.query(
+doc:49 controllers/checkout.js:151-231 => async function patch_user_CheckoutUserInfo(req, res, next) {
+doc:51 controllers/checkout.js:164 => const locked = await lockOrder(client, order_id, id);
+doc:51 utils/trade.js:21-30 => async function lockOrder(client, orderId, userId = null) {
+doc:52 controllers/checkout.js:166 => if (await expireIfOverdue(client, locked)) {
+doc:53 utils/trade.js:175-182 => async function paymentInProgress(client, orderId) {
+doc:53 utils/trade.js:186-207 => async function reservationMatches(client, orderId, { type, couponId, usedPoint } = {}) {
+doc:53 utils/trade.js:242-293 => async function evaluateDiscount(client, { userId, orderId, type, couponId, couponCode, usedPoint }) 
+doc:54 controllers/checkout.js:196 => await reserveDiscount(client, order_id, id, evaluated);
+doc:55 controllers/checkout.js:199 => await client.query(
+doc:55 controllers/checkout.js:203 => await setOrderStatus(client, order_id, ORDER_STATUS.PENDING);
+doc:61 controllers/discounts.js:25-101 => async function post_user_discounts(req, res, next) {
+doc:62 controllers/discounts.js:36 => const locked = await lockOrder(client, order_id, userId);
+doc:66 controllers/discounts.js:104-154 => async function get_user_discounts(req, res, next) {
+doc:67 controllers/discounts.js:113 => const locked = await lockOrder(client, order_id, userId);
+doc:72 controllers/checkout.js:234-326 => async function get_user_CheckoutOrder(req, res, next) {
+doc:73 controllers/checkout.js:244 => const locked = await lockOrder(client, order_id, id);
+doc:78 utils/trade.js:297-346 => async function reserveDiscount(client, orderId, userId, evaluated) {
+doc:82 controllers/userinfo.js:156 => 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+doc:86 controllers/newebpay.js:25-110 => async function post_newebpay_payment(req, res, next) {
+doc:88 controllers/newebpay.js:34 => const locked = await lockOrder(client, order_id, id);
+doc:95 controllers/newebpay.js:113-213 => async function post_newebpay_notify(req, res, next) {
+doc:98 controllers/newebpay.js:136 => const found = await client.query(
+doc:107 utils/trade.js:350-402 => async function settlePaidOrder(client, orderId) {
+doc:108 utils/trade.js:355 => await setOrderStatus(client, orderId, ORDER_STATUS.PAID);
+doc:111 controllers/userinfo.js:156 => 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+doc:118 utils/trade.js:210-221 => async function expireIfOverdue(client, order) {
+doc:120 controllers/checkout.js:166 => if (await expireIfOverdue(client, locked)) {
+doc:120 controllers/discounts.js:38 => if (await expireIfOverdue(client, locked)) {
+doc:120 controllers/newebpay.js:36 => if (await expireIfOverdue(client, locked)) {
+doc:126 controllers/admin.js:299-323 => async function post_refundOrder(req, res, next) {
+doc:126 utils/trade.js:406-448 => async function refundOrder(client, orderId) {
+doc:128 utils/trade.js:407 => const order = await lockOrder(client, orderId);
+doc:163 controllers/userinfo.js:156 => 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+doc:164 controllers/userinfo.js:32 => 'INSERT INTO public."user_level" (user_id,level,name,badge_url,travel_point) VALUES ($1, $2, $3, $4,
+doc:165 controllers/userinfo.js:88 => await client.query('BEGIN');
+doc:166 controllers/userProfile.js:52-58 => await client.query('BEGIN');
+doc:167 controllers/product.js:626-630 => const client = await pool.connect();
+doc:168 controllers/admin.js:274 => `delete from public."user_coupon" where user_id = $1 and coupon_id = $2`,
+doc:169 controllers/coupon.js:209 => INSERT INTO public.user_coupon (user_id, coupon_id, status)
+doc:170 controllers/automation.js:74-78 => await pool.query(
+doc:170 controllers/userinfo.js:156 => 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+doc:177 controllers/collection.js:68 => const tour = await findListedTour(tour_id);
+doc:178 controllers/collection.js:75-79 => const inserted = await pool.query(
+doc:179 controllers/collection.js:89-92 => const existing = await pool.query(
+doc:181 controllers/collection.js:115-118 => const deleted = await pool.query(
+doc:194 utils/trade.js:303 => 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE',
+doc:194 controllers/checkout.js:199 => await client.query(
+doc:195 controllers/discounts.js:126 => await releaseReservations(client, order_id);
+doc:197 utils/trade.js:218 => await releaseReservations(client, order.order_id);
+
+$ sed -n "68p;74p;75,79p;89,92p;115,118p" backend/src/controllers/collection.js
+      const tour = await findListedTour(tour_id);
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const inserted = await pool.query(
+          `INSERT INTO public."favorite" (user_id, tour_id) VALUES ($1, $2)
+           ON CONFLICT (user_id, tour_id) DO NOTHING RETURNING favorite_id`,
+          [user_id, tour_id]
+        );
+        const existing = await pool.query(
+          'SELECT favorite_id FROM public."favorite" WHERE user_id = $1 AND tour_id = $2',
+          [user_id, tour_id]
+        );
+      const deleted = await pool.query(
+        'DELETE FROM public."favorite" WHERE favorite_id = $1 AND user_id = $2 RETURNING favorite_id',
+        [favorite_id, user_id]
+      );
+$ sed -n "126,127p" backend/src/controllers/discounts.js
+    await releaseReservations(client, order_id);
+    await client.query(
+結果：不符 0 條（每條 file:line 的語意與文件描述一致）。
+
+## Step 4
+### (a) authRole('admin')
+$ grep -rn "authRole('admin')" backend/src/routes
+backend/src/routes/promotions.js:11:router.get('/', auth, authRole('admin'), mw.getPromotions, controller.get_admin_promotion);
+backend/src/routes/promotions.js:14:router.post('/upsert', auth, authRole('admin'), mw.postPromotions, controller.post_admin_promotion);
+backend/src/routes/promotions.js:20:  authRole('admin'),
+backend/src/routes/product_admin.js:13:router.post('/add', auth, authRole('admin'), mw.productImageUpload(), mw.post_Product, controller.post_admin_product);
+backend/src/routes/product_admin.js:15:// router.post('/add', auth, authRole('admin'),/* mw.,*/ controller.post_Touradd);
+backend/src/routes/product_admin.js:18:router.get('/', auth, authRole('admin'), mw.get_tourSearch, controller.get_tourSearch);
+backend/src/routes/product_admin.js:22:router.patch('/status', auth, authRole('admin'), mw.patch_tourStatus, controller.patch_tourStatus);
+backend/src/routes/product_admin.js:25:router.get('/:tour_id', auth, authRole('admin'), mw.get_admin_tourDetail, controller.get_tourDetail);
+backend/src/routes/product_admin.js:28:router.patch('/:tour_id', auth, authRole('admin'), mw.patch_admin_tourDetail, controller.patch_tourInfo);
+backend/src/routes/product_admin.js:31:router.delete('/', auth, authRole('admin'), mw.delete_tourProduct, controller.delete_tourProduct);
+backend/src/routes/coupons.js:11:router.post('/', auth, authRole('admin'), mw.postCoupon, controller.post_admin_coupon);
+backend/src/routes/coupons.js:14:router.get('/', auth, authRole('admin'), mw.getCoupon, controller.get_admin_coupon);
+backend/src/routes/coupons.js:20:  authRole('admin'),
+backend/src/routes/coupons.js:29:  authRole('admin'),
+backend/src/routes/coupons.js:38:  authRole('admin'),
+backend/src/routes/coupons.js:44:router.delete('/', auth, authRole('admin'), mw.delete_Coupon, controller.delete_admin_coupon);
+backend/src/routes/coupons.js:50:  authRole('admin'),
+backend/src/routes/admin.js:11:router.get('/members', auth, authRole('admin'), mw.getUserinfo, controller.get_userinfo);
+backend/src/routes/admin.js:17:  authRole('admin'),
+backend/src/routes/admin.js:26:  authRole('admin'),
+backend/src/routes/admin.js:35:  authRole('admin'),
+backend/src/routes/admin.js:41:router.post('/change-info', auth, authRole('admin'), mw.post_Changeinfo, controller.post_Changeinfo);
+backend/src/routes/admin.js:44:router.get('/change-info', auth, authRole('admin'), mw.get_Changeinfo, controller.get_Changeinfo);
+backend/src/routes/admin.js:47:router.patch('/change-info', auth, authRole('admin'), mw.patch_Changeinfo, controller.patch_Changeinfo);
+backend/src/routes/admin.js:50:router.delete('/change-info', auth, authRole('admin'), mw.delete_Changeinfo, controller.delete_Changeinfo);
+backend/src/routes/admin.js:56:  authRole('admin'),
+backend/src/routes/admin.js:65:  authRole('admin'),
+backend/src/routes/admin.js:74:  authRole('admin'),
+每檔計數：admin.js 11、product_admin.js 7（:15 為註解，實際 6）、promotions.js 3、coupons.js 7；合計 28 行含 1 行註解，實際路由 27 支。
+順序：每條路由皆為 auth → authRole('admin') → (multer：僅 product/add 的 mw.productImageUpload()) → validator(mw.*) → controller；authRole 全部緊接在 auth 之後。27 支與 spec §3.3／矩陣端點表一致（members 6 + change-info 4 + refund 1 + product 6 + promotions 3 + coupons 7）。
+$ grep -n -A2 "authRole('admin')" backend/src/routes/coupons.js
+11:router.post('/', auth, authRole('admin'), mw.postCoupon, controller.post_admin_coupon);
+12-
+13-// [GET] 編號 62 : 管理者查看優惠卷清單
+14:router.get('/', auth, authRole('admin'), mw.getCoupon, controller.get_admin_coupon);
+15-
+16-// [GET] 編號 63 : 管理者查看優惠卷細項
+--
+20:  authRole('admin'),
+21-  mw.get_DetailCoupon,
+22-  controller.get_admin_couponDetails
+--
+29:  authRole('admin'),
+30-  mw.patch_DetailCoupon,
+31-  controller.patch_admin_couponDetails
+--
+38:  authRole('admin'),
+39-  mw.patch_endDateCoupon,
+40-  controller.patch_admin_couponExpiry
+--
+44:router.delete('/', auth, authRole('admin'), mw.delete_Coupon, controller.delete_admin_coupon);
+45-
+46-// [POST] 編號 67 : 管理者綁定優惠卷
+--
+50:  authRole('admin'),
+51-  mw.post_assign_Coupon,
+52-  controller.post_admin_assigncoupon
+（admin.js、product_admin.js、promotions.js 同樣格式：auth、authRole 後接 mw.*（validator；product/add 先接 mw.productImageUpload() 的 multer），最後 controller。）
+相符。
+
+### (b) 訂單狀態值
+$ sed -n "276,277p" backend/migrations/V1__tripeasy_sql.sql
+    discount_type VARCHAR(50)  NULL,
+    payment_status SMALLINT NOT NULL DEFAULT -1,  -- -1: 資料剛建立, 0: 資料填寫完成，未付款, 1: 已付款, 2: 已取消, 3: 已退款, 4: 付款逾時
+$ grep -n "資料剛建立" backend/migrations/V1__tripeasy_sql.sql
+277:    payment_status SMALLINT NOT NULL DEFAULT -1,  -- -1: 資料剛建立, 0: 資料填寫完成，未付款, 1: 已付款, 2: 已取消, 3: 已退款, 4: 付款逾時
+292:    payment_status SMALLINT NOT NULL DEFAULT -1, -- -1: 資料剛建立, 0: 資料填寫完成，未付款, 1: 已付款, 2: 已取消, 3: 已退款, 4: 付款逾時
+$ grep -n "ORDER_STATUS =" backend/src/utils/trade.js
+3:const ORDER_STATUS = { CREATED: -1, PENDING: 0, PAID: 1, CANCELLED: 2, REFUNDED: 3, EXPIRED: 4 };
+值相符：-1 資料剛建立、0 未付款、1 已付款、2 已取消、3 已退款、4 付款逾時，與 ORDER_STATUS 一致。
+【不符（行號）】brief 說註解在 V1 :276，實際 orders.payment_status 的註解在 :277（:276 是 discount_type）；:292 是 payment 表同樣的註解。值不受影響。（觀察：實際行號 :277；後續文件若引用此行號，以 :277 為準。）
+
+### (c) 註冊不簽發 token
+$ sed -n "42,59p" backend/src/controllers/userinfo.js（post_user_SignUp，函式範圍 :12-:79）
+    await client.query('COMMIT');
+
+    // [HTTP 201] 呈現上傳後資料
+    resStatus({
+      res: res,
+      status: 201,
+      message: '註冊成功',
+      dbdata: {
+        user: {
+          id: user.user_id,
+          name: user.name,
+          role: user.role,
+        },
+        level: {
+          level: level.level,
+          name: level.name,
+          points: Math.max(0, Number(level.travel_point)),
+        },
+$ sed -n "12,80p" backend/src/controllers/userinfo.js | grep -n -i token || echo "(post_user_SignUp 範圍內無 token)"
+(post_user_SignUp 範圍內無 token)
+相符：201 回應 dbdata 只有 user{id,name,role}、level，沒有 token。
+
+### (d) product.js 與 spec §6.1 行號
+$ sed -n "1066,1069p" backend/src/controllers/product.js
+    if(create_date) {
+      conditions.push(`"建立時間" = $${index++}`);  
+      values.push(create_date);
+    }
+$ sed -n "1151,1151p" backend/src/controllers/product.js
+        link_url: restaurantRepo.rows[0].web_url,
+$ sed -n "1231,1231p" backend/src/controllers/product.js
+      tour_product.type, tour_product.item, '2', tour_product.title,
+$ sed -n "1290,1297p" backend/src/controllers/product.js
+      const times = Object.entries(food.open_times).flatMap(([day, times]) =>
+        times.map(time => ({ day, time }))
+      );
+      const businessRepo = times.map( (time) => { pool.query(
+          `UPDATE public."restaurant_business" SET ${businessSQL} WHERE restaurant_id = $1
+          AND week = $2`,
+          [restaurant_id, time.day, time.time]
+      )})
+$ sed -n "1322,1327p" backend/src/controllers/product.js
+      const roomSQL = `title = $2, capacity = $3, room_count = $4, image = $5, image_desc = $6`;
+      const roomUpdateRepo = hotel.rooms.map( (room) => { pool.query(
+      `UPDATE public."hotel_room" SET ${roomSQL} WHERE
+      hotel_id = $1`,
+      [hotel_id, room.name, room.quantity, room.capacity, room.image_url, room.description]
+      )});
+相符：:1066-1069 create_date 以 "建立時間" = $n 等值比對；:1151 link_url 讀 restaurant.web_url；:1231 setValues 把 status 寫死 '2'；:1290-1297 times.map 內 pool.query 無 await/return，且 UPDATE 只用 week 比對；:1322-1327 hotel_room UPDATE 只 WHERE hotel_id、參數順序 room.quantity 先於 room.capacity。
+$ grep -n "files: 15" backend/src/middlewares/product/index.js
+17:    files: 15  // 最多7張圖片
+$ sed -n "30,43p" backend/src/middlewares/product/index.js
+function productImageUpload() {
+  const multipleUpload = upload.fields([
+    { name: 'product_cover_image', maxCount: 1 },
+    { name: 'product_img1', maxCount: 1 },
+    { name: 'product_img2', maxCount: 1 },
+    { name: 'product_img3', maxCount: 1 },
+    { name: 'product_img4', maxCount: 1 },
+    { name: 'product_img5', maxCount: 1 },
+    { name: 'product_img6', maxCount: 1 },
+    // 新增以下三個欄位
+    { name: 'feature_img1', maxCount: 1 },
+    { name: 'feature_img2', maxCount: 1 },
+    { name: 'feature_img3', maxCount: 1 },
+  ]);
+相符：:17 為 files: 15（註解寫 7）；:31-43 的 upload.fields 共 10 個欄位（cover 1 + img1-6 + feature_img1-3）。
+
+### (e) FK 指向
+$ grep -n "REFERENCES" backend/migrations/*.sql   （完整輸出；只有 V1 有 REFERENCES，V2-V6 與 R__ 無）
+backend/migrations/V1__tripeasy_sql.sql:32:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:49:    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+backend/migrations/V1__tripeasy_sql.sql:120:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:134:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:148:    FOREIGN KEY (restaurant_id) REFERENCES "restaurant"(restaurant_id)
+backend/migrations/V1__tripeasy_sql.sql:162:    FOREIGN KEY (restaurant_id) REFERENCES "restaurant"(restaurant_id)
+backend/migrations/V1__tripeasy_sql.sql:180:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:197:    FOREIGN KEY (hotel_id) REFERENCES "hotel"(hotel_id)
+backend/migrations/V1__tripeasy_sql.sql:214:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:234:    FOREIGN KEY (country_id) REFERENCES "country"(country_id)
+backend/migrations/V1__tripeasy_sql.sql:246:    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+backend/migrations/V1__tripeasy_sql.sql:263:    FOREIGN KEY (cart_id) REFERENCES "cart"(cart_id),
+backend/migrations/V1__tripeasy_sql.sql:264:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:282:    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+backend/migrations/V1__tripeasy_sql.sql:301:    FOREIGN KEY (order_id) REFERENCES "orders"(order_id),
+backend/migrations/V1__tripeasy_sql.sql:302:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:323:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:324:    FOREIGN KEY (order_id) REFERENCES "orders"(order_id)
+backend/migrations/V1__tripeasy_sql.sql:341:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:342:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:358:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:359:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:375:    FOREIGN KEY (user_id) REFERENCES "user"(user_id)
+backend/migrations/V1__tripeasy_sql.sql:388:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:389:    FOREIGN KEY (tour_id) REFERENCES "tour"(tour_id)
+backend/migrations/V1__tripeasy_sql.sql:402:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:403:    FOREIGN KEY (order_id) REFERENCES "orders"(order_id)
+backend/migrations/V1__tripeasy_sql.sql:417:    FOREIGN KEY (user_id) REFERENCES "user"(user_id),
+backend/migrations/V1__tripeasy_sql.sql:418:    FOREIGN KEY (order_id) REFERENCES "orders"(order_id),
+backend/migrations/V1__tripeasy_sql.sql:419:    FOREIGN KEY (coupon_id) REFERENCES "coupon"(coupon_id),
+
+$ SELECT confrelid::regclass AS referenced, conrelid::regclass AS tbl, conname FROM pg_constraint WHERE contype = 'f' AND confrelid::regclass::text IN ('tour','restaurant','hotel','restaurant_menu','hotel_room')
+ referenced |         tbl         |                conname                 
+------------+---------------------+----------------------------------------
+ tour       | tour_detail         | tour_detail_tour_id_fkey
+ tour       | restaurant          | restaurant_tour_id_fkey
+ restaurant | restaurant_business | restaurant_business_restaurant_id_fkey
+ restaurant | restaurant_menu     | restaurant_menu_restaurant_id_fkey
+ tour       | hotel               | hotel_tour_id_fkey
+ hotel      | hotel_room          | hotel_room_hotel_id_fkey
+ tour       | notification        | notification_tour_id_fkey
+ tour       | cart_item           | cart_item_tour_id_fkey
+ tour       | order_item          | order_item_tour_id_fkey
+ tour       | review              | review_tour_id_fkey
+ tour       | hidden_play         | hidden_play_tour_id_fkey
+ tour       | favorite            | favorite_tour_id_fkey
+(12 rows)
+
+相符：指向 tour 的恰為 tour_detail、restaurant、hotel、notification、cart_item、order_item、review、hidden_play、favorite（V1 :120,134,180,214,264,302,342,359,389，9 個）；指向 restaurant 的是 restaurant_business、restaurant_menu；指向 hotel 的是 hotel_room；沒有任何 FK 指向 restaurant_menu 或 hotel_room（DB 查詢結果無此二者作為 referenced）。
+room_type 以文字比對（無 FK）：
+$ grep -n "room_type" backend/migrations/*.sql
+backend/migrations/V1__tripeasy_sql.sql:260:    room_type VARCHAR(100) NULL,
+backend/migrations/V1__tripeasy_sql.sql:298:    room_type VARCHAR(100) NULL,
+backend/migrations/R__views_functions.sql:520:    ci.room_type,
+backend/migrations/R__views_functions.sql:538:          AND oi.room_type = hotel_booking.房型
+backend/migrations/R__views_functions.sql:673:    oi.room_type,
+backend/migrations/R__views_functions.sql:735:    oi.room_type,
+$ sed -n "538p;548p" backend/migrations/R__views_functions.sql
+          AND oi.room_type = hotel_booking.房型
+    WHERE h.tour_id = hotel_booking.旅遊編號 AND hr.title = hotel_booking.房型
+$ grep -n "hotel_booking\|room_type" backend/src/middlewares/cart/index.js
+50:    const booking_room = await pool.query('select * from public.hotel_booking($1,$2,$3,$4);', [
+51:      options.room_type,
+191:    const booking_room = await pool.query('select * from public.hotel_booking($1,$2,$3,$4);', [
+192:      options.room_type,
+相符（並補充細節）：cart_item.room_type（V1 :260）、order_item.room_type（V1 :298）皆 VARCHAR(100)，沒有 FK。hotel_booking（R__views_functions.sql）內 :538 以 oi.room_type = hotel_booking.房型（order_item 側）、:548 以 hr.title = hotel_booking.房型（hotel_room 側）做文字比對；cart_item.room_type 在 :520 只是 view 輸出欄位，進入文字比對的路徑是 middlewares/cart/index.js:50、:191 把 options.room_type 當 hotel_booking 的第一個參數、以及 utils/trade.js:391 的 ci.room_type IS NOT DISTINCT FROM oi.room_type。brief 把 cart_item 與 :538/:548 寫在一起，嚴格說 :538/:548 只涵蓋 order_item 與 hotel_room.title；結論（無 FK、以文字比對）不變。
+
+### (f) FK 約束名與 UNIQUE
+$ SELECT conrelid::regclass, conname FROM pg_constraint WHERE conrelid IN ('cart_item'::regclass,'favorite'::regclass) AND contype='f' ORDER BY 1,2
+ conrelid  |        conname         
+-----------+------------------------
+ cart_item | cart_item_cart_id_fkey
+ cart_item | cart_item_tour_id_fkey
+ favorite  | favorite_tour_id_fkey
+ favorite  | favorite_user_id_fkey
+(4 rows)
+
+$ SELECT conname, pg_get_constraintdef(oid) FROM pg_constraint WHERE conrelid='user_coupon'::regclass AND contype='u'
+              conname              |    pg_get_constraintdef     
+-----------------------------------+-----------------------------
+ user_coupon_user_id_coupon_id_key | UNIQUE (user_id, coupon_id)
+(1 row)
+
+$ sed -n "420p" backend/migrations/V1__tripeasy_sql.sql
+    UNIQUE (user_id, coupon_id)
+相符：含 cart_item_tour_id_fkey、favorite_tour_id_fkey；user_coupon UNIQUE (user_id, coupon_id)，V1 :420。
+
+### (g) role 與 discount_type 分佈（乾淨環境、seed 後）
+$ SELECT role, count(*) FROM "user" GROUP BY role
+ role  | count 
+-------+-------
+ admin |     1
+ User  |     2
+(2 rows)
+
+$ SELECT discount_type, count(*) FROM orders GROUP BY 1
+ discount_type | count 
+---------------+-------
+               |     1
+ coupon        |     3
+ point         |     3
+ none          |    13
+(4 rows)
+
+相符：role 只有 admin、User。'none' 筆數 = 13（另有 coupon 3、point 3、NULL 1）。備註：有 1 列 discount_type IS NULL，V8（P2）處理 'none'/NULL 時需注意。
+
+### (h) created_at 型別
+$ SELECT table_name, column_name, data_type FROM information_schema.columns WHERE (table_name,column_name) IN (('tour','created_at'),('orders','created_at'))
+ table_name | column_name |        data_type         
+------------+-------------+--------------------------
+ tour       | created_at  | timestamp with time zone
+ orders     | created_at  | timestamp with time zone
+(2 rows)
+
+相符：兩者皆 timestamp with time zone。
+
+### (i) 前端 eslint
+$ docker compose exec -T frontend npx --no-install eslint src/utils/api.js
+
+/app/src/utils/api.js
+  218:16  error  'parseError' is defined but never used  no-unused-vars
+  657:3   error  Unnecessary try/catch wrapper           no-useless-catch
+
+✖ 2 problems (2 errors, 0 warnings)
+
+相符：恰好兩個錯誤（:218 parseError 未使用、:657 no-useless-catch）。
