@@ -362,3 +362,17 @@ GET `/admin/product` 補 `total`，排序加 tie-break，資料與總數同一�
 - 訂單狀態的中文名稱與顏色（與 P5 會員端一致）。
 - 後台各頁的版面細節、分頁元件（沿用現有的）。
 - 矩陣中每支端點「通過守衛後的預期狀態碼」的具體值，計畫階段逐支跑一次確認後寫進測試。
+
+## 13. 計畫階段修訂（2026-11-27）
+
+寫實作計畫（`docs/superpowers/plans/2026-11-27-p6a-admin-core.md`）時讀碼與主對話裁決的結果，取代上文對應處：
+
+1. **換角色改為「鎖內確認操作者仍是 admin」，刪除 409 計數分支**（計畫 P1；取代 §4.2「admin 不能歸零」的第 3 步、§9.2 的第 2、3 條）：`SELECT user_id FROM "user" WHERE role = 'admin' ORDER BY user_id FOR UPDATE` 之後，操作者不在這批被鎖住的 admin 列中 → 403「您沒有權限進行此操作」。加上「不能改自己」（400），每次成功的換角色結束時操作者本人仍是 admin，admin 歸零在結構上不可能，所以不再有 409「至少要保留一位超級管理員」，也刪除「只剩一位 admin 時降級他 → 409」的測試。理由：seed 的 bob 是唯讀 admin，「只剩一位」在測試環境排不出來；循序情境下 409 本來就走不到；原流程會讓已被降級的人在併發時仍完成寫入。測試改為：兩個測試自建的 admin 互相降級，恰好一個 200、一個 403，結束時兩人中恰好一位仍是 admin（bob 不動、不開 seed 唯讀例外）；另以 holder 先鎖住 admin 列，讓請求卡在 `requirePermission` 之後、鎖之前，再把操作者降級並提交，斷言 403 且目標不變。§1 反目標「任何操作順序可以讓系統裡沒有 admin」維持。
+2. **無折扣 NULL 拆成 V8，seed 來源一起改**（計畫 P2；取代 §3.1 第 2 點「V7」的歸屬、補充 §8 第 2 點）：V7 只放角色 CHECK；`'none' → NULL` 另寫 `V8__p6a_no_discount_null.sql`（Flyway 不允許修改已套用的 versioned migration，而且 versioned 先於 `R__seed`，migration 的轉換碰不到乾淨 volume 的 seed）。seed 來源（`db/seed-build/extra_seed.sql` 的 13 筆 `'none'`）改成 NULL，與工作人員帳號在同一個 Task 一起改、使用者只 `down -v` 一次。程式寫入點是 `controllers/discounts.js:128` 與 `utils/trade.js:344`。**API 回應**：`computePayable` 輸出的 `discount_type: 'none'` 維持不變；`controllers/checkout.js:281`（`get_user_CheckoutOrder`）直接輸出 DB 值，原本回 `'none'` 的情境改回 `null`（前端 `pay.vue` 只比對 `coupon`／`point`，不受影響；既有測試已斷言 `null`）。
+3. **PATCH 的欄位統一範圍是整個 body**（計畫 P3；補充 §6.2 第 1 點）：PATCH `/admin/product/:tour_id` 的 body 與 POST `/add` 用同一組欄位名（扁平 `product_*` 加上 `product_detail`／`product_restaurant`／`product_hotel`），圖片改為網址，不收 `product_status`；詳情 GET 的形狀不變，只補菜單與 `hotel_room_id`。`product_type`／`product_item` 不可修改（400）。房型的 `room_count` 在 PATCH 允許 0。另加 E2E：開編輯頁、不改任何欄位直接存，詳情前後相同、上架狀態不變（補充 §9.5）。
+4. **既有房型的名稱不可修改**（計畫 P4；補充 §6.2 第 4 點）：`hotel_room` 沒有被任何 FK 引用，但 `cart_item.room_type`、`order_item.room_type` 以文字對應 `hotel_room.title`，`hotel_booking()` 以此計算空房（`R__views_functions.sql:538,548`）；改名會讓空房計算失準而超賣。PATCH 中帶 `hotel_room_id` 的房型，`title` 與原值不同 → 400；不帶 `hotel_room_id` 的新房型可設任意名稱。房數 0 時 `hotel_booking` 回 `room_count = 0`（只有 `count`／`sum`，沒有除法），加入購物車回「已無空房」。`restaurant_menu` 同樣沒有被 FK 引用，菜單整份取代不受影響。
+5. **刪除行程與收藏競爭也要轉 404**（計畫 P5；擴大 §6.3「併發」與 §9.4）：會員端收藏 `POST /user/collection/info/:tour_id` 在刪除提交後 INSERT 撞 23503 時，比照購物車轉成 404，訊息沿用該端點既有的「查無此旅遊項目」；以同一種 holder 手法測試。評論與秘境分享要先買過，有 `order_item` 時刪除一定 409，不會競爭。
+6. **解除綁定只鎖一列**（計畫 P7 經主對話更正；補充 §8 第 3 點）：`user_coupon` 有 `UNIQUE (user_id, coupon_id)`（V1 `:420`），同一會員同一張券至多一列；交易內 `FOR UPDATE` 鎖住該列，要求 `status = 0` 且 `order_id IS NULL`，否則 409。
+7. **會員訂單列表的 tie-break 已存在**（計畫 P6；修正 §8 第 4 點的現況描述）：`controllers/orders.js:57` 已是 `ORDER BY o.created_at DESC, o.order_id`；仍要修的是 `COUNT` 與資料分屬兩個查詢（`:61`），以及明細的付款紀錄排序沒有 tie-break（`:115`）。
+8. **矩陣不把 500 當預期值**（計畫不確定點 1；補充 §9.1 與 §12 最後一點）：每支端點「通過守衛後的預期狀態碼」只能是 validator 的 400、查無資料的 404 或唯讀 GET 的 200。找不到這種探測請求的端點（例如 P6b 尚未修好的端點只會 500），該格只斷言「不是 401、也不是 403」，並在測試與報告標記 P6b。
+9. **不新增索引**（計畫 P8；§3.1 第 3 點的結論）：後台訂單列表的篩選都在 `orders` 上，資料量是展示等級，V7、V8 都不加索引。
