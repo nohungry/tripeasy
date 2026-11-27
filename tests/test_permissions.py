@@ -55,7 +55,7 @@ def test_role_check_accepts_staff_roles(tx):
         tx.execute(
             'INSERT INTO "user" (name, email, role, preference1, preference2, preference3) '
             "VALUES (%s, %s, %s, 1, 2, 3)",
-            ("P6a 測試", f"p6a-role-{i}@example.com", role),
+            ("P6a 測試", f"p0-role-{i}@example.com", role),
         )
 
 

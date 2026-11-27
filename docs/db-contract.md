@@ -1817,3 +1817,11 @@ seed 的 `payment`（§0.1 第 9 項）與 `point_record`（§0.1 第 10 項）�
 | 3 | `auto_setting_user_id_key UNIQUE (user_id)`；預檢有重複就 `RAISE EXCEPTION`，不自動合併 | 一位會員一組通知設定；seed 改為 3 列（§0.1 第 1 項） | `test_migrations.py::test_auto_setting_user_unique`、`test_build_seed.py::test_alice_auto_settings_merged` 等 |
 
 V6 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V6 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。既有 volume 若 alice 仍有兩筆 `auto_setting`，V6 預檢會失敗，要 `docker compose down -v` 重建。
+
+### V7（P6a Task 1）：`user.role` 的值與約束
+
+| # | 約束 | 說明 | 測試 |
+|---|---|---|---|
+| 1 | `user_role_check CHECK (role IN ('admin','product_manager','marketing','support','User'))`；加約束前 `DO $$` 預檢，有清單外的值就 `RAISE EXCEPTION 'V7：user.role 有不在清單內的值：%（P6a spec §3.1）'` 並列出，不自動修正 | 五個角色值見 P6a spec §2.1；小寫 `'user'` 不是合法的 DB 值，`PATCH /api/v1/admin/members/roles` 仍接受 `'user'`，controller 寫入前正規化成 `'User'`（`controllers/admin.js` `patch_userPurview`）。這取代上文「`role` 的值與大小寫」表中「`user`（小寫）可被管理者 PATCH 寫入」的歷史敘述 | `test_permissions.py::test_role_check_rejects_unknown`、`::test_role_check_accepts_staff_roles`、`::test_change_role_accepts_each_role` |
+
+V7 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V7 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。角色與權限的對照表單一來源是 `backend/src/utils/permissions.js`，測試端另有手抄的 `tests/permission_table.py`（`test_backend_permissions_match_expected` 比對）。
