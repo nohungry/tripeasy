@@ -1,6 +1,37 @@
+# 可重跑：把下列內容存成 tests/test_zz_tmp.py（臨時，不入 git），執行
+#   uv run pytest tests/test_zz_tmp.py -q -s ; rm tests/test_zz_tmp.py ; 並確認容器內沒有 /usr/backend/uploads/products
+#   uv run pytest tests/test_permission_matrix.py -k listing -v   （find 出錯與 compose 警告的永久測試，已入 git）
+# ---- test_zz_tmp.py ----
+import subprocess
+import test_permission_matrix as m
+from conftest import ROOT
+
+
+def dx(cmd):
+    return subprocess.run(["docker", "compose", "exec", "-T", "backend", "sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
+
+
+def test_detects_file():
+    b = m._uploaded_files(); print("EV before(no dir)", b)
+    dx(f"mkdir -p {m.UPLOAD_ROOT}/p_probe && echo x > {m.UPLOAD_ROOT}/p_probe/leak.txt")
+    try:
+        a = m._uploaded_files(); print("EV after(file)", a)
+        assert a != b
+        dx(f"echo y > {m.UPLOAD_ROOT}/p_probe/leak2.txt")
+        print("EV after(2 files)", m._uploaded_files())
+    finally:
+        dx(f"rm -rf {m.UPLOAD_ROOT}")
+    print("EV restored", m._uploaded_files())
+# ---- 輸出（fix round 2 重跑）----
 EV before(no dir) ['__NO_UPLOAD_DIR__']
 EV after(file) ['/usr/backend/uploads/products/p_probe/leak.txt']
 EV after(2 files) ['/usr/backend/uploads/products/p_probe/leak.txt', '/usr/backend/uploads/products/p_probe/leak2.txt']
 EV restored ['__NO_UPLOAD_DIR__']
-2 passed in 1.36s
-# find 出錯不被吞：test_find_error_not_swallowed（LIST_UPLOADS 換成 find /nonexistent_dir）pytest.raises(AssertionError) 通過（上方 2 passed）
+1 passed in 1.04s
+# ---- 永久測試 ----
+tests/test_permission_matrix.py::test_upload_listing_ignores_compose_warnings_but_not_find_errors PASSED [ 50%]
+tests/test_permission_matrix.py::test_upload_listing_does_not_swallow_find_errors PASSED [100%]
+====================== 2 passed, 197 deselected in 0.18s =======================
+# ---- find 對不存在目錄的實際行為 ----
+find: '/nonexistent_dir': No such file or directory
+rc=1

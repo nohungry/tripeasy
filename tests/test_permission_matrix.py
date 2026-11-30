@@ -8,6 +8,7 @@ ENDPOINTS 是單一來源：每支後台路由一列，permission 取自 spec §
 import json
 import re
 import subprocess
+import sys
 import uuid
 from typing import NamedTuple
 
@@ -202,14 +203,34 @@ NO_DIR = "__NO_UPLOAD_DIR__"
 LIST_UPLOADS = f"if [ -d {UPLOAD_ROOT} ]; then find {UPLOAD_ROOT} -type f; else echo {NO_DIR}; fi"
 
 
+def _assert_listing_ok(returncode: int, stderr: str) -> None:
+    """只擋 find 自己的錯誤；docker compose CLI 的警告（stderr 其他行）不算。"""
+    assert returncode == 0, stderr
+    find_errors = [l for l in stderr.splitlines() if l.startswith("find:")]
+    assert not find_errors, find_errors
+
+
 def _uploaded_files() -> list[str]:
     proc = subprocess.run(
         ["docker", "compose", "exec", "-T", "backend", "sh", "-c", LIST_UPLOADS],
         cwd=ROOT, capture_output=True, text=True, timeout=30,
     )  # fmt: skip
-    assert proc.returncode == 0, proc.stderr
-    assert proc.stderr == "", proc.stderr
+    _assert_listing_ok(proc.returncode, proc.stderr)
     return sorted(proc.stdout.splitlines())
+
+
+def test_upload_listing_ignores_compose_warnings_but_not_find_errors():
+    _assert_listing_ok(0, "time=... level=warning msg=\"the attribute `version` is obsolete\"\n")
+    with pytest.raises(AssertionError):
+        _assert_listing_ok(0, "find: '/usr/backend/uploads/products': Permission denied\n")
+    with pytest.raises(AssertionError):
+        _assert_listing_ok(1, "")
+
+
+def test_upload_listing_does_not_swallow_find_errors(monkeypatch):
+    monkeypatch.setattr(sys.modules[__name__], "LIST_UPLOADS", "find /nonexistent_dir -type f")
+    with pytest.raises(AssertionError):
+        _uploaded_files()
 
 
 @pytest.mark.parametrize("path", ["/product/add"])  # Task 17 加 /product/images
