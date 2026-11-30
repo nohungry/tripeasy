@@ -233,7 +233,7 @@ tests/test_permission_matrix.py:265: in test_demoted_support_old_token_refund_is
     assert api.post(url, headers=headers).status_code == 404
 E   AssertionError: assert 403 == 404
 E    +  where 403 = <Response [403]>.status_code
-E    +    where <Response [403]> = post('/api/v1/admin/orders/7883ad76-62ea-4d46-976e-e8366d351cd7/refund', headers={'Authorization': 'Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpZCI6IjdkYzFiNzM4LTViZGUtNDQzNi1iNTA0LTFhYzllMWVlNWU...HlwIjoibG9naW4iLCJwd3YiOiI5YjVkMWNiMDM4MGJlNmI3IiwiZXhwIjoxNzk4MzY1NDUxfQ.6QjS60LQ4RcVNTU-UCx90FfLm6SjbWRg2Ww0Rr-B_go'})
+E    +    where <Response [403]> = post('/api/v1/admin/orders/7883ad76-62ea-4d46-976e-e8366d351cd7/refund', headers={'Authorization': 'Bearer <JWT 已遮蔽>'})
 E    +      where post = <conftest.Api object at 0x7f68ef59c2f0>.post
 =========================== short test summary info ============================
 FAILED tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post]
