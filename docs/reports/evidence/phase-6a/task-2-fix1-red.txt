@@ -1,0 +1,10 @@
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_____________________ test_matrix_covers_every_admin_route _____________________
+tests/test_permission_matrix.py:171: in test_matrix_covers_every_admin_route
+    assert not no_guard, f"這些路由找不到帶 perms 的 requirePermission 守衛：{no_guard}"
+E   AssertionError: 這些路由找不到帶 perms 的 requirePermission 守衛：[('GET', '/members'), ('GET', '/members/:user_id'), ('PATCH', '/members/roles'), ('GET', '/members/list/:user_id'), ('POST', '/change-info'), ('GET', '/change-info'), ('PATCH', '/change-info'), ('DELETE', '/change-info'), ('GET', '/members/:user_id/coupons'), ('DELETE', '/members/:user_id/coupons/unbind'), ('POST', '/orders/:order_id/refund'), ('POST', '/product/add'), ('GET', '/product'), ('PATCH', '/product/status'), ('GET', '/product/:tour_id'), ('PATCH', '/product/:tour_id'), ('DELETE', '/product'), ('GET', '/promotions'), ('POST', '/promotions/upsert'), ('DELETE', '/promotions'), ('POST', '/coupons'), ('GET', '/coupons'), ('GET', '/coupons/:coupon_id'), ('PATCH', '/coupons/update/:coupon_id'), ('PATCH', '/coupons/expiry'), ('DELETE', '/coupons'), ('POST', '/coupons/assign')]
+E   assert not [('GET', '/members'), ('GET', '/members/:user_id'), ('PATCH', '/members/roles'), ('GET', '/members/list/:user_id'), ('POST', '/change-info'), ('GET', '/change-info'), ...]
+=========================== short test summary info ============================
+FAILED tests/test_permission_matrix.py::test_matrix_covers_every_admin_route
+1 failed, 195 deselected in 0.41s

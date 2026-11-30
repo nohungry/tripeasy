@@ -144,7 +144,8 @@ for (const [prefix, file] of mounts) {
   for (const layer of router.stack) {
     if (!layer.route) continue;
     for (const m of Object.keys(layer.route.methods)) {
-      out.push([m.toUpperCase(), prefix + (layer.route.path === '/' ? '' : layer.route.path)]);
+      const perms = layer.route.stack.flatMap((h) => h.handle.perms || []);
+      out.push([m.toUpperCase(), prefix + (layer.route.path === '/' ? '' : layer.route.path), perms]);
     }
   }
 }
@@ -159,10 +160,19 @@ def test_matrix_covers_every_admin_route():
     )  # fmt: skip
     assert proc.returncode == 0, proc.stderr
     line = next(l for l in proc.stdout.splitlines() if l.startswith("ROUTES"))
-    routes = {(m, re.sub(r":\w+", "{uuid}", p)) for m, p in json.loads(line[len("ROUTES"):])}
+    raw = json.loads(line[len("ROUTES"):])
+    routes = {(m, re.sub(r":\w+", "{uuid}", p)) for m, p, _ in raw}
     matrix = {(e.method, e.path) for e in ENDPOINTS}
     assert len(matrix) == len(ENDPOINTS), "ENDPOINTS 有重複的 (方法, 路徑)"
     assert routes == matrix, (sorted(routes - matrix), sorted(matrix - routes))
+
+    # 路由實際掛的權限字串（requirePermission 掛在 middleware 上的 perms）要和 ENDPOINTS 的 perm 一致
+    no_guard = [(m, p) for m, p, perms in raw if not perms]
+    assert not no_guard, f"這些路由找不到帶 perms 的 requirePermission 守衛：{no_guard}"
+    expected = {(e.method, e.path): {e.perm} for e in ENDPOINTS}
+    actual = {(m, re.sub(r":\w+", "{uuid}", p)): set(perms) for m, p, perms in raw}
+    wrong = {k: (sorted(actual[k]), sorted(expected[k])) for k in expected if actual[k] != expected[k]}
+    assert not wrong, f"路由權限與 ENDPOINTS 不符（實際, 預期）：{wrong}"
 
 
 # ---- 上傳守衛要在 multer 之前
