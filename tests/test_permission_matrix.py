@@ -175,6 +175,24 @@ def test_matrix_covers_every_admin_route():
     assert not wrong, f"路由權限與 ENDPOINTS 不符（實際, 預期）：{wrong}"
 
 
+EMPTY_PERMS_JS = r"""
+const requirePermission = require('./src/middlewares/requirePermission');
+let msg = null;
+try { requirePermission(); } catch (e) { msg = e.message; }
+process.stdout.write('THROWN' + JSON.stringify(msg) + '\n', () => process.exit(0));
+"""
+
+
+def test_require_permission_without_perms_throws_at_startup():
+    proc = subprocess.run(
+        ["docker", "compose", "exec", "-T", "backend", "node", "-e", EMPTY_PERMS_JS],
+        cwd=ROOT, capture_output=True, text=True, timeout=60,
+    )  # fmt: skip
+    assert proc.returncode == 0, proc.stderr
+    line = next(l for l in proc.stdout.splitlines() if l.startswith("THROWN"))
+    assert json.loads(line[len("THROWN"):]) == "requirePermission 至少需要一個權限"
+
+
 # ---- 上傳守衛要在 multer 之前
 
 BIG_PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * (6 * 1024 * 1024)

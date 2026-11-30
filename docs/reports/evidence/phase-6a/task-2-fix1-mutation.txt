@@ -1,0 +1,3 @@
+# 暫時把 admin.js:56（GET /members/:user_id/coupons）的 coupon:read 改 coupon:write
+tests/test_permission_matrix.py:175: AssertionError: 路由權限與 ENDPOINTS 不符（實際, 預期）：{('GET', '/members/{uuid}/coupons'): (['coupon:write'], ['coupon:read'])}
+1 failed, 195 deselected in 0.37s

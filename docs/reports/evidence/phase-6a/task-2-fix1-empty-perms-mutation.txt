@@ -1,0 +1,2 @@
+/home/nohungry/project/tripeasy/tests/test_permission_matrix.py:193: AssertionError: assert None == 'requirePermission 至少需要一個權限'
+1 failed, 196 deselected in 0.21s
