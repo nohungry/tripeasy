@@ -1,0 +1,6 @@
+# 實際寫入路徑確認：用與 uploadImageToFirebase 相同的 key 形狀呼叫 storage.upload（測前 products 目錄不存在）
+ls: cannot access '/usr/backend/uploads/products': No such file or directory
+STORAGE_DRIVER=local
+http://localhost:3000/uploads/products/p_probe/cover_probe.txt
+/usr/backend/uploads/products/p_probe/cover_probe.txt
+ls: cannot access '/usr/backend/uploads/products': No such file or directory

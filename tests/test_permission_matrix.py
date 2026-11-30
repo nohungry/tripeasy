@@ -168,7 +168,10 @@ def test_matrix_covers_every_admin_route():
 # ---- 上傳守衛要在 multer 之前
 
 BIG_PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * (6 * 1024 * 1024)
-LIST_UPLOADS = "find /usr/backend/uploads/products -type f 2>/dev/null; true"
+UPLOAD_ROOT = "/usr/backend/uploads/products"  # 本機儲存第一次上傳才 mkdir -p（storage/local.js），乾淨環境沒有這個目錄
+NO_DIR = "__NO_UPLOAD_DIR__"
+# 目錄不存在 → 印出 NO_DIR 並成功結束；目錄存在 → find 的結束碼就是指令的結束碼（find 出錯會讓測試失敗）
+LIST_UPLOADS = f"if [ -d {UPLOAD_ROOT} ]; then find {UPLOAD_ROOT} -type f; else echo {NO_DIR}; fi"
 
 
 def _uploaded_files() -> list[str]:
@@ -177,7 +180,8 @@ def _uploaded_files() -> list[str]:
         cwd=ROOT, capture_output=True, text=True, timeout=30,
     )  # fmt: skip
     assert proc.returncode == 0, proc.stderr
-    return sorted(proc.stdout.split())
+    assert proc.stderr == "", proc.stderr
+    return sorted(proc.stdout.splitlines())
 
 
 @pytest.mark.parametrize("path", ["/product/add"])  # Task 17 加 /product/images
@@ -210,6 +214,7 @@ def test_upload_guard_runs_before_multer(api, role_users, path):
 def test_staff_roles_rejected_by_member_apis(api, role_users, role, method, path):
     r = api.request(method, path, headers=auth_header(role_users[role]))
     assert r.status_code == 403, r.text
+    assert r.json()["message"] == DENIED_MSG
 
 
 # ---- S1：沒有權限的角色送「有權限就會成功」的有效請求，資料不變
@@ -268,3 +273,4 @@ def test_demoted_support_old_token_refund_is_403(api, db, make_user):
     db.execute('UPDATE "user" SET role = %s WHERE user_id = %s', ("User", support["user_id"]))
     r = api.post(url, headers=headers)
     assert r.status_code == 403, r.text
+    assert r.json()["message"] == DENIED_MSG

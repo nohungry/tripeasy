@@ -1,0 +1,6 @@
+EV before(no dir) ['__NO_UPLOAD_DIR__']
+EV after(file) ['/usr/backend/uploads/products/p_probe/leak.txt']
+EV after(2 files) ['/usr/backend/uploads/products/p_probe/leak.txt', '/usr/backend/uploads/products/p_probe/leak2.txt']
+EV restored ['__NO_UPLOAD_DIR__']
+2 passed in 1.36s
+# find 出錯不被吞：test_find_error_not_swallowed（LIST_UPLOADS 換成 find /nonexistent_dir）pytest.raises(AssertionError) 通過（上方 2 passed）
