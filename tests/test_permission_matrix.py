@@ -29,7 +29,7 @@ class Endpoint(NamedTuple):
     json: dict | None = None
     params: dict | None = None
     p6b: bool = False
-    data: dict | None = None  # multipart 表單欄位（不帶檔案）
+    files: dict | None = None  # multipart 表單欄位（不帶檔案）：{"欄位": (None, "值")}
 
 
 ENDPOINTS: list[Endpoint] = [
@@ -44,7 +44,7 @@ ENDPOINTS: list[Endpoint] = [
     Endpoint("changeinfo.patch", "PATCH", "/change-info", "changeinfo:write", 400, json={}),  # 欄位未填寫正確
     Endpoint("changeinfo.delete", "DELETE", "/change-info", "changeinfo:write", 400, json={"tour_ids": []}),  # 欄位未填寫正確
     Endpoint("orders.refund", "POST", "/orders/{uuid}/refund", "order:refund", 404),  # 查無此訂單項目
-    Endpoint("product.add", "POST", "/product/add", "product:write", 400, data={"x": "1"}),  # 請提供以下圖片: ...
+    Endpoint("product.add", "POST", "/product/add", "product:write", 400, files={"x": (None, "1")}),  # 請提供以下圖片: ...
     Endpoint("product.list", "GET", "/product", "product:read", 200, params={"page": 1, "limit": 1}),
     Endpoint("product.detail", "GET", "/product/{uuid}", "product:read", 200),  # 隨機 uuid 仍回 200 查詢成功
     Endpoint("product.status", "PATCH", "/product/status", "product:write", 400, json={}),  # 欄位未填寫正確
@@ -103,8 +103,8 @@ def _send(api, ep: Endpoint, headers=None):
         kwargs["json"] = ep.json
     if ep.params is not None:
         kwargs["params"] = ep.params
-    if ep.data is not None:
-        kwargs["data"] = ep.data
+    if ep.files is not None:
+        kwargs["files"] = ep.files
     return api.request(ep.method, f"{ADMIN}{path}", headers=headers, **kwargs)
 
 
@@ -114,6 +114,8 @@ def test_matrix(api, db, role_users, ep, role, record_property):
     before = db_fingerprint(db)
     r = _send(api, ep, auth_header(role_users[role]))
     record_property("status", r.status_code)
+    if ep.files is not None:
+        assert r.request.headers["Content-Type"].startswith("multipart/form-data"), r.request.headers["Content-Type"]
     if ep.perm in EXPECTED[role]:
         assert r.status_code not in (401, 403), (r.status_code, r.text)
         if ep.passed is None:
