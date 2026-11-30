@@ -76,7 +76,7 @@
 | `members.unbind` | DELETE `/members/{uuid}/coupons/unbind` | `coupon:write` | `json={}` |
 | `changeinfo.post`／`.get`／`.patch`／`.delete` | POST／GET／PATCH／DELETE `/change-info` | write／read／write／write | post／delete 用 `json={"tour_ids": []}`（`json={}` 會 500，Task 0 實測）、patch 用 `json={}`；GET `params=PAGING`（`test_api_smoke.py` 的 `PAGING`） |
 | `orders.refund` | POST `/orders/{uuid}/refund` | `order:refund` | — |
-| `product.add` | POST `/product/add` | `product:write` | 不帶檔案的 multipart（`data={"x":"1"}`） |
+| `product.add` | POST `/product/add` | `product:write` | 不帶檔案的 multipart（`files={"x": (None, "1")}`；fix round 1 已更正：`data=` 實際送出的是 urlencoded，不是 multipart） |
 | `product.list` | GET `/product` | `product:read` | `params={"page":1,"limit":1}` |
 | `product.detail` | GET `/product/{uuid}` | `product:read` | — |
 | `product.status` | PATCH `/product/status` | `product:write` | `json={}` |
@@ -87,7 +87,7 @@
 
 **漂移規則**：之後的 Task 若改變了某個探測請求的回應（例如 Task 5 讓 `members.list` 的參數選填、Task 15 改寫 PATCH 驗證），在**同一個 Task** 更新該列的 `passed` 並在 commit 訊息註明；新端點在自己的 Task 加列。
 
-新端點的列：`orders.list`（GET `/orders`，不帶參數，Task 11）、`orders.detail`（GET `/orders/{uuid}`，Task 11）、`orders.cancel`（POST `/orders/{uuid}/cancel`，Task 12）、`product.images`（POST `/product/images`，不帶檔案的 multipart，Task 17）；合計 31 支。
+新端點的列：`orders.list`（GET `/orders`，不帶參數，Task 11）、`orders.detail`（GET `/orders/{uuid}`，Task 11）、`orders.cancel`（POST `/orders/{uuid}/cancel`，Task 12）、`product.images`（POST `/product/images`，不帶檔案的 multipart，須用 `files={"x": (None, "1")}`，不可用 `data=`（urlencoded）；Task 17）；合計 31 支。
 
 ## Review Focus
 
