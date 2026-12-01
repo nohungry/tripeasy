@@ -184,10 +184,14 @@ def test_expired_token_opening_admin_directly_goes_login(page: Page, make_user):
     assert page.evaluate("localStorage.getItem('authToken')") is None
 
 
-def test_expired_token_home_then_in_site_navigation_goes_login(page: Page, make_user):
+def test_expired_token_other_page_then_in_site_navigation_goes_login(page: Page, make_user):
     _login_expired(page, make_user(role="product_manager"))
+    # forgotpw 不會發帶 token 的其他 API（首頁的 401 會被 interceptor 登出，破壞情境）；
+    # 等頁面內容出現代表 router 已就緒，之後的 hash 變更才會被當成站內導覽。
     with page.expect_response("**/login/status"):
-        _open(page, "#/")
+        _open(page, "#/admin/forgotpw")
+    expect(page.get_by_role("heading", name="忘記密碼")).to_be_visible()
+    assert page.evaluate("localStorage.getItem('authToken')") is not None
     page.evaluate("location.hash = '#/admin/manage/dashboard'")
     expect(page).to_have_url(re.compile(r"/#/admin/login$"))
     expect(page.get_by_role("heading", name="會員登入")).to_be_visible()
