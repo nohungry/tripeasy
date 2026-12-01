@@ -143,10 +143,10 @@ def test_admin_orders_date_filter_uses_taipei_day(api, db, make_user, make_tour,
     assert [o["order_id"] for o in only_from["data"]] == [late] and only_from["total"] == 1
     only_to = _data(_list(api, admin, keyword=user["email"], date_to="2026-01-10"))
     assert [o["order_id"] for o in only_to["data"]] == [early] and only_to["total"] == 1
-    both = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-10"))
-    assert {o["order_id"] for o in both["data"]} == {early, late}
-    both = _data(_list(api, admin, keyword=user["email"], date_to="2026-01-11"))
-    assert {o["order_id"] for o in both["data"]} == {early, late}
+    from_covers_both = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-10"))
+    assert {o["order_id"] for o in from_covers_both["data"]} == {early, late}
+    to_covers_both = _data(_list(api, admin, keyword=user["email"], date_to="2026-01-11"))
+    assert {o["order_id"] for o in to_covers_both["data"]} == {early, late}
 
 
 def test_admin_orders_total_matches_and_stable_order(api, db, make_user, make_tour, make_order):
@@ -299,12 +299,19 @@ def test_admin_order_detail_refunded_coupon_is_null_known_gap(api, db, make_user
         api, db, make_user, make_tour, {"type": "coupon", "coupon_id": coupon["coupon_id"]}, user=user
     )  # fmt: skip
     mon, amt, _ = start_payment(api, user, order_id)
+    assert amt == 900  # 實付：tour 1000 - 券 100（金流端的金額，不是後台詳情的回應）
     assert notify(api, success_notify(mon, amt)).status_code == 200
     assert _data(_detail(api, admin, order_id))["discount"]["coupon"]["code"] == coupon["code"]
     assert refund(api, admin, order_id).status_code == 200
     d = _data(_detail(api, admin, order_id))
     assert d["status_label"] == "已退款"
     assert d["discount"]["coupon"] is None
+    # money 不受影響（spec §13 第 11 點）：仍以券折抵後的金額計算，discount_type 為 coupon
+    assert d["money"] == {
+        "total_price": 1000, "promo_subtotal": 1000, "discount_amount": coupon["discount"], "payable": amt,
+        "discount_type": "coupon",
+    }  # fmt: skip
+    assert d["money"]["payable"] == 900
 
 
 def test_admin_order_detail_payments_tie_break(request, api, db, make_user, make_tour, make_order):
