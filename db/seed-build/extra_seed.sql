@@ -4,6 +4,18 @@
 -- orders / order_item / point_record 取代來源檔的列（build_seed.py 會先丟掉來源檔那些列）。
 -- payment.return_data 留 NULL：內含新的 order_id，由 build_seed.py 在 id 換完後填入。
 
+---- 1. 會員基本資料 "user"（P6a Task 8：新增三個工作人員，密碼同 seed；user_id 佔位字面值由 remap_ids 依 email 換成 v4）
+INSERT INTO "user" (user_id, name, email, role, password, login_attempts, locked_datetime, avatar_url, preference1, preference2, preference3, login_method, created_at, updated_at) VALUES
+('extra-user-pm', '商品管理員', 'pm@example.com', 'product_manager', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('extra-user-marketing', '行銷人員', 'marketing@example.com', 'marketing', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('extra-user-support', '客服人員', 'support@example.com', 'support', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
+---- 3. 會員等級資料 "user_level"（P6a Task 8：工作人員各一列）
+INSERT INTO "user_level" (level_id, user_id, level, name, badge_url, travel_point, benefits, created_at, updated_at) VALUES
+('extra-level-pm', 'extra-user-pm', 'Level 1', '初心旅人', 'https://example.com/badges/level1.png', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('extra-level-marketing', 'extra-user-marketing', 'Level 1', '初心旅人', 'https://example.com/badges/level1.png', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('extra-level-support', 'extra-user-support', 'Level 1', '初心旅人', 'https://example.com/badges/level1.png', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP);
+
 ---- 5. 旅遊項目資料 "tour"（新增 13 個）
 INSERT INTO "tour" (tour_id, type, item, status, title, slogan, tour_start_date, tour_end_date, days, price, country, region, address, google_map_url, calendar_url, preference1, preference2, preference3, notice, description, cover_image, img1, img1_desc, img2, img2_desc, img3, img3_desc, img4, img4_desc, img5, img5_desc, img6, img6_desc, created_at, updated_at) VALUES
 ('extra-tour-01', 'tourgroup', 'travel', 1, '冰島極光 8 日探索', '追逐綠色光幕的極地冒險', '2025-12-26 00:00:00', '2026-01-02 23:59:59', 8, 120000, 'Iceland', 'Reykjavik', '雷克雅維克港區', 'https://goo.gl/maps/extra1', 'https://calendar.google.com/event?extra1', 4, 5, 1, '請攜帶保暖衣物與防滑鞋。', '環島追極光、藍湖溫泉與冰河健行。', 'https://example.com/images/cover11.jpg', 'https://example.com/images/11-1.jpg', 'Reykjavik景點1', 'https://example.com/images/11-2.jpg', 'Reykjavik景點2', 'https://example.com/images/11-3.jpg', 'Reykjavik景點3', 'https://example.com/images/11-4.jpg', 'Reykjavik景點4', 'https://example.com/images/11-5.jpg', 'Reykjavik景點5', 'https://example.com/images/11-6.jpg', 'Reykjavik景點6', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
@@ -103,26 +115,26 @@ INSERT INTO "notification" (notification_id, tour_id, type, start_date, end_date
 
 ---- 17. 訂單大項目資料 "orders"（取代來源檔的 5 列）
 INSERT INTO orders (order_id, user_id, address, phone, payment_type, discount_type, payment_status, total_price, discount_price, created_at, updated_at) VALUES
-('extra-order-01', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '9 days', CURRENT_TIMESTAMP - INTERVAL '9 days'),
+('extra-order-01', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '9 days', CURRENT_TIMESTAMP - INTERVAL '9 days'),
 ('extra-order-02', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'coupon', 1, 45000, 40490, CURRENT_TIMESTAMP - INTERVAL '8 days', CURRENT_TIMESTAMP - INTERVAL '8 days'),
-('extra-order-03', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '7 days'),
+('extra-order-03', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '7 days'),
 ('extra-order-04', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'coupon', 1, 98000, 83000, CURRENT_TIMESTAMP - INTERVAL '4 days', CURRENT_TIMESTAMP - INTERVAL '4 days'),
-('extra-order-05', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'atm', 'none', 1, 98000, NULL, CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+('extra-order-05', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'atm', NULL, 1, 98000, NULL, CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '3 days'),
 ('extra-order-06', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'coupon', 1, 85000, 84700, CURRENT_TIMESTAMP - INTERVAL '30 days', CURRENT_TIMESTAMP - INTERVAL '30 days'),
 ('extra-order-07', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'point', 1, 8400, 8200, CURRENT_TIMESTAMP - INTERVAL '29 days', CURRENT_TIMESTAMP - INTERVAL '29 days'),
-('extra-order-08', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'cvs', 'none', 1, 12600, NULL, CURRENT_TIMESTAMP - INTERVAL '28 days', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+('extra-order-08', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'cvs', NULL, 1, 12600, NULL, CURRENT_TIMESTAMP - INTERVAL '28 days', CURRENT_TIMESTAMP - INTERVAL '28 days'),
 ('extra-order-09', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'point', 1, 30000, 29680, CURRENT_TIMESTAMP - INTERVAL '27 days', CURRENT_TIMESTAMP - INTERVAL '27 days'),
-('extra-order-10', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 19000, NULL, CURRENT_TIMESTAMP - INTERVAL '26 days', CURRENT_TIMESTAMP - INTERVAL '26 days'),
-('extra-order-11', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 9500, NULL, CURRENT_TIMESTAMP - INTERVAL '25 days', CURRENT_TIMESTAMP - INTERVAL '25 days'),
-('extra-order-12', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'none', 1, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '24 days', CURRENT_TIMESTAMP - INTERVAL '24 days'),
+('extra-order-10', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 19000, NULL, CURRENT_TIMESTAMP - INTERVAL '26 days', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+('extra-order-11', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 9500, NULL, CURRENT_TIMESTAMP - INTERVAL '25 days', CURRENT_TIMESTAMP - INTERVAL '25 days'),
+('extra-order-12', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', NULL, 1, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '24 days', CURRENT_TIMESTAMP - INTERVAL '24 days'),
 ('extra-order-13', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'point', 1, 18000, 17600, CURRENT_TIMESTAMP - INTERVAL '23 days', CURRENT_TIMESTAMP - INTERVAL '23 days'),
-('extra-order-14', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 9000, NULL, CURRENT_TIMESTAMP - INTERVAL '22 days', CURRENT_TIMESTAMP - INTERVAL '22 days'),
-('extra-order-15', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 17600, NULL, CURRENT_TIMESTAMP - INTERVAL '21 days', CURRENT_TIMESTAMP - INTERVAL '21 days'),
+('extra-order-14', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 9000, NULL, CURRENT_TIMESTAMP - INTERVAL '22 days', CURRENT_TIMESTAMP - INTERVAL '22 days'),
+('extra-order-15', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 17600, NULL, CURRENT_TIMESTAMP - INTERVAL '21 days', CURRENT_TIMESTAMP - INTERVAL '21 days'),
 ('extra-order-16', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', NULL, NULL, NULL, NULL, -1, 72000, NULL, CURRENT_TIMESTAMP - INTERVAL '20 days', CURRENT_TIMESTAMP - INTERVAL '20 days'),
-('extra-order-17', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'atm', 'none', 0, 15000, NULL, CURRENT_TIMESTAMP - INTERVAL '19 days', CURRENT_TIMESTAMP - INTERVAL '19 days'),
-('extra-order-18', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 2, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '18 days', CURRENT_TIMESTAMP - INTERVAL '18 days'),
-('extra-order-19', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 3, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '17 days', CURRENT_TIMESTAMP - INTERVAL '17 days'),
-('extra-order-20', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'cvs', 'none', 4, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '16 days', CURRENT_TIMESTAMP - INTERVAL '16 days');
+('extra-order-17', 'b2c3d4e5-f678-90ab-cdef-234567890abc', '高雄市鼓山區美術館路45號', '0912345678', 'atm', NULL, 0, 15000, NULL, CURRENT_TIMESTAMP - INTERVAL '19 days', CURRENT_TIMESTAMP - INTERVAL '19 days'),
+('extra-order-18', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 2, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '18 days', CURRENT_TIMESTAMP - INTERVAL '18 days'),
+('extra-order-19', 'c3d4e5f6-7890-abcd-ef12-34567890abcd', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 3, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '17 days', CURRENT_TIMESTAMP - INTERVAL '17 days'),
+('extra-order-20', 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', '台北市中山區南京東路3段123號', '0987654321', 'cvs', NULL, 4, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '16 days', CURRENT_TIMESTAMP - INTERVAL '16 days');
 
 ---- 18. 訂單細項資料 "order_item"（取代來源檔的 10 列）
 INSERT INTO order_item (order_item_id, order_id, tour_id, total_price, discount_price, payment_status, quantity, start_date, end_date, room_type, created_at, updated_at) VALUES

@@ -90,7 +90,7 @@ DATE_COUNT = 75  # 來源檔 53 個，扣掉被移除的購物車項目 8 個、
 IMAGE_BASE = "http://localhost:3000/uploads/seed"
 IMAGE_URL = re.compile(r"'https://example\.com/(images|avatar|badges|feature|hidden)/[^']*'")
 IMAGE_FILE = {"images": "tour", "feature": "feature", "hidden": "hidden", "badges": "badge", "avatar": "avatar"}
-IMAGE_COUNT = 241  # 來源檔 103 個，加上 extra_seed.sql 的 138 個
+IMAGE_COUNT = 244  # 來源檔 103 個，加上 extra_seed.sql 的 141 個（含 P6a 工作人員 user_level 的 3 個 badge）
 
 HEADER = """\
 -- 本檔由 db/seed-build/build_seed.py 產生，請勿手動修改；要改請改腳本後重新產生。

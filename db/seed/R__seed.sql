@@ -10,7 +10,10 @@
 INSERT INTO "user" (user_id, name, email, role, password, login_attempts, locked_datetime, avatar_url, preference1, preference2, preference3, login_method, created_at, updated_at) VALUES
 ('c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', 'Alice Wang', 'alice@example.com', 'User', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, 'http://localhost:3000/uploads/seed/avatar.svg', 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('c35f34c3-337f-410b-b57a-e439a7ba969b', 'Bob Chen', 'bob@example.com', 'admin', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 1, NULL, 'http://localhost:3000/uploads/seed/avatar.svg', 2, 1, 3, 2, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('568ed618-7b23-4b88-a2fb-d519d1176a63', 'Carol Lin', 'carol@example.com', 'User', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', NULL, NULL, NULL, 3, 2, 1, 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+('568ed618-7b23-4b88-a2fb-d519d1176a63', 'Carol Lin', 'carol@example.com', 'User', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', NULL, NULL, NULL, 3, 2, 1, 3, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('9e1ad618-b3f5-442a-8ba8-311e5de0b46e', '商品管理員', 'pm@example.com', 'product_manager', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('2a9aa587-6cca-4f32-99dd-5762a6a5a8b1', '行銷人員', 'marketing@example.com', 'marketing', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('3e1ab223-62fc-4614-b00b-aafd04c205e9', '客服人員', 'support@example.com', 'support', '$2b$10$9Bd0v0X7eLfhzEL5BC8pROe7OWUfOq4rFDMi.8K/Gg7prMuyn8OKi', 0, NULL, NULL, 1, 2, 3, 1, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT DO NOTHING;
 
 ---- 2. 會員第三方登入資料 "socialLogin"
@@ -24,7 +27,10 @@ ON CONFLICT DO NOTHING;
 INSERT INTO "user_level" (level_id, user_id, level, name, badge_url, travel_point, benefits, created_at, updated_at) VALUES
 ('f4bae213-bb36-481f-9cef-8d991dbd8761', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', 'Level 3', 'Explorer', 'http://localhost:3000/uploads/seed/badge.svg', 1500, 'Free airport lounge access; 10% discount on tours', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
 ('e6480f7d-1571-45ef-a9f2-952d75e07d4d', 'c35f34c3-337f-410b-b57a-e439a7ba969b', 'Level 5', 'Adventure Master', 'http://localhost:3000/uploads/seed/badge.svg', 3000, 'VIP travel concierge; Free travel insurance', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
-('ba5c7244-2adc-4240-8167-8c446056c193', '568ed618-7b23-4b88-a2fb-d519d1176a63', 'Level 2', 'Rookie Traveler', 'http://localhost:3000/uploads/seed/badge.svg', 800, 'Priority customer support; Welcome gift', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+('ba5c7244-2adc-4240-8167-8c446056c193', '568ed618-7b23-4b88-a2fb-d519d1176a63', 'Level 2', 'Rookie Traveler', 'http://localhost:3000/uploads/seed/badge.svg', 800, 'Priority customer support; Welcome gift', CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('6b2af844-ef17-4f68-abda-20d9b95a0a6b', '9e1ad618-b3f5-442a-8ba8-311e5de0b46e', 'Level 1', '初心旅人', 'http://localhost:3000/uploads/seed/badge.svg', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('a40606db-1d32-43e4-9db8-9370273b5587', '2a9aa587-6cca-4f32-99dd-5762a6a5a8b1', 'Level 1', '初心旅人', 'http://localhost:3000/uploads/seed/badge.svg', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP),
+('ed0b652e-bc72-4b45-a50d-cf76ffeb8220', '3e1ab223-62fc-4614-b00b-aafd04c205e9', 'Level 1', '初心旅人', 'http://localhost:3000/uploads/seed/badge.svg', 0, NULL, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
 ON CONFLICT DO NOTHING;
 
 ---- 4. 優惠卷資料 "coupon"
@@ -340,26 +346,26 @@ ON CONFLICT DO NOTHING;
 
 ---- 17. 訂單大項目資料 "orders"
 INSERT INTO orders (order_id, user_id, address, phone, payment_type, discount_type, payment_status, total_price, discount_price, created_at, updated_at) VALUES
-('b294a0bd-a29b-40c9-8228-721c0e31899e', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '9 days', CURRENT_TIMESTAMP - INTERVAL '9 days'),
+('b294a0bd-a29b-40c9-8228-721c0e31899e', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '9 days', CURRENT_TIMESTAMP - INTERVAL '9 days'),
 ('271f2096-cf89-428c-8087-5647fdc99339', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'coupon', 1, 45000, 40490, CURRENT_TIMESTAMP - INTERVAL '8 days', CURRENT_TIMESTAMP - INTERVAL '8 days'),
-('b020fdc5-5c7d-419d-b24f-fde477c82d27', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '7 days'),
+('b020fdc5-5c7d-419d-b24f-fde477c82d27', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 45000, NULL, CURRENT_TIMESTAMP - INTERVAL '7 days', CURRENT_TIMESTAMP - INTERVAL '7 days'),
 ('e3447913-9796-456b-a66b-dce3aafbbb8b', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'coupon', 1, 98000, 83000, CURRENT_TIMESTAMP - INTERVAL '4 days', CURRENT_TIMESTAMP - INTERVAL '4 days'),
-('14dcadc5-26be-4868-8b84-c6651b2452a5', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'atm', 'none', 1, 98000, NULL, CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '3 days'),
+('14dcadc5-26be-4868-8b84-c6651b2452a5', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'atm', NULL, 1, 98000, NULL, CURRENT_TIMESTAMP - INTERVAL '3 days', CURRENT_TIMESTAMP - INTERVAL '3 days'),
 ('ffc9a14e-0f11-43ce-9b7a-588c52ca02dc', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'coupon', 1, 85000, 84700, CURRENT_TIMESTAMP - INTERVAL '30 days', CURRENT_TIMESTAMP - INTERVAL '30 days'),
 ('9fa3756a-2625-4c3e-8581-d44f032c5894', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'point', 1, 8400, 8200, CURRENT_TIMESTAMP - INTERVAL '29 days', CURRENT_TIMESTAMP - INTERVAL '29 days'),
-('991f0bb9-e8fd-47b4-9019-6fbd7952dbe1', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'cvs', 'none', 1, 12600, NULL, CURRENT_TIMESTAMP - INTERVAL '28 days', CURRENT_TIMESTAMP - INTERVAL '28 days'),
+('991f0bb9-e8fd-47b4-9019-6fbd7952dbe1', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'cvs', NULL, 1, 12600, NULL, CURRENT_TIMESTAMP - INTERVAL '28 days', CURRENT_TIMESTAMP - INTERVAL '28 days'),
 ('3a2ca85d-2384-40a7-b970-69821733277a', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'point', 1, 30000, 29680, CURRENT_TIMESTAMP - INTERVAL '27 days', CURRENT_TIMESTAMP - INTERVAL '27 days'),
-('c50b5a31-084a-4071-a1bc-ed84b2dfdf03', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 19000, NULL, CURRENT_TIMESTAMP - INTERVAL '26 days', CURRENT_TIMESTAMP - INTERVAL '26 days'),
-('5a8d9174-3da6-4cb7-b3f6-ceb395dfba50', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 9500, NULL, CURRENT_TIMESTAMP - INTERVAL '25 days', CURRENT_TIMESTAMP - INTERVAL '25 days'),
-('a1efba0e-62f7-4234-91ce-25eb8caa57ce', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'none', 1, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '24 days', CURRENT_TIMESTAMP - INTERVAL '24 days'),
+('c50b5a31-084a-4071-a1bc-ed84b2dfdf03', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 19000, NULL, CURRENT_TIMESTAMP - INTERVAL '26 days', CURRENT_TIMESTAMP - INTERVAL '26 days'),
+('5a8d9174-3da6-4cb7-b3f6-ceb395dfba50', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 9500, NULL, CURRENT_TIMESTAMP - INTERVAL '25 days', CURRENT_TIMESTAMP - INTERVAL '25 days'),
+('a1efba0e-62f7-4234-91ce-25eb8caa57ce', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', NULL, 1, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '24 days', CURRENT_TIMESTAMP - INTERVAL '24 days'),
 ('7650668e-16e8-4107-a63c-56e49805705a', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'credit_card', 'point', 1, 18000, 17600, CURRENT_TIMESTAMP - INTERVAL '23 days', CURRENT_TIMESTAMP - INTERVAL '23 days'),
-('229652ef-084a-411d-8564-614aefe78256', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 1, 9000, NULL, CURRENT_TIMESTAMP - INTERVAL '22 days', CURRENT_TIMESTAMP - INTERVAL '22 days'),
-('75ae017f-9925-4728-98cc-f4cdf1e726f3', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', 'none', 1, 17600, NULL, CURRENT_TIMESTAMP - INTERVAL '21 days', CURRENT_TIMESTAMP - INTERVAL '21 days'),
+('229652ef-084a-411d-8564-614aefe78256', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 1, 9000, NULL, CURRENT_TIMESTAMP - INTERVAL '22 days', CURRENT_TIMESTAMP - INTERVAL '22 days'),
+('75ae017f-9925-4728-98cc-f4cdf1e726f3', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'credit_card', NULL, 1, 17600, NULL, CURRENT_TIMESTAMP - INTERVAL '21 days', CURRENT_TIMESTAMP - INTERVAL '21 days'),
 ('69a683cb-c098-4461-87f2-7b1d3ed3dad8', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', NULL, NULL, NULL, NULL, -1, 72000, NULL, CURRENT_TIMESTAMP - INTERVAL '20 days', CURRENT_TIMESTAMP - INTERVAL '20 days'),
-('9e639d53-e3a4-440a-ad9e-3b9512081540', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'atm', 'none', 0, 15000, NULL, CURRENT_TIMESTAMP - INTERVAL '19 days', CURRENT_TIMESTAMP - INTERVAL '19 days'),
-('72bb7891-162f-4139-8792-656452d1532b', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 2, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '18 days', CURRENT_TIMESTAMP - INTERVAL '18 days'),
-('e4802aa7-13ba-46da-840f-5b08d623fb8d', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', 'none', 3, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '17 days', CURRENT_TIMESTAMP - INTERVAL '17 days'),
-('523421dc-62eb-4c8a-866c-0a68d503ffcb', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'cvs', 'none', 4, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '16 days', CURRENT_TIMESTAMP - INTERVAL '16 days')
+('9e639d53-e3a4-440a-ad9e-3b9512081540', 'c35f34c3-337f-410b-b57a-e439a7ba969b', '高雄市鼓山區美術館路45號', '0912345678', 'atm', NULL, 0, 15000, NULL, CURRENT_TIMESTAMP - INTERVAL '19 days', CURRENT_TIMESTAMP - INTERVAL '19 days'),
+('72bb7891-162f-4139-8792-656452d1532b', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 2, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '18 days', CURRENT_TIMESTAMP - INTERVAL '18 days'),
+('e4802aa7-13ba-46da-840f-5b08d623fb8d', '568ed618-7b23-4b88-a2fb-d519d1176a63', '台中市西區公益路321巷9號', '0987654321', 'credit_card', NULL, 3, 22000, NULL, CURRENT_TIMESTAMP - INTERVAL '17 days', CURRENT_TIMESTAMP - INTERVAL '17 days'),
+('523421dc-62eb-4c8a-866c-0a68d503ffcb', 'c3d1513b-b8f0-48de-b7c3-3a75485f8ae6', '台北市中山區南京東路3段123號', '0987654321', 'cvs', NULL, 4, 85000, NULL, CURRENT_TIMESTAMP - INTERVAL '16 days', CURRENT_TIMESTAMP - INTERVAL '16 days')
 ON CONFLICT DO NOTHING;
 
 ---- 18. 訂單細項資料 "order_item"
