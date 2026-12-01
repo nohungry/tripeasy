@@ -79,7 +79,7 @@
 
 - coupon 路徑：`user_coupon` `FOR UPDATE`（`:303`）→ 重新 `evaluateDiscount`（`:306`）→ `releaseReservations`（`:325`；`point_record` DELETE `:108`、`user_coupon` UPDATE `:111`）→ `user_coupon` UPDATE（`:328`）→ `orders` UPDATE（`:342`）
 - point 路徑（例外 B）：`user_level` `FOR UPDATE`，`ORDER BY level_id` 鎖該會員所有列（`:314`）→ 重新 `evaluateDiscount`（`:317`）→ `releaseReservations`（`:325`）→ `point_record` INSERT（`:335`）→ `orders` UPDATE（`:342`）
-- 為什麼無環：point 路徑持有 `user_level` 時，除了本訂單的子列（只有持有本訂單 `orders` 鎖的交易能動），唯一可能等的是 `point_record` INSERT（`:335`）的外鍵檢查對 `user` 取的 KEY SHARE，它可能在等 Google 登入（`controllers/userinfo.js:156`）；Google 登入之後不會再取任何交易表的鎖，所以不成環。另一張訂單的 `settlePaidOrder`／`refundOrder` 持有的是它自己訂單的子列，等的是 `user_level`，不會反過來等本訂單的子列。多列 `user_level` 鎖定一律 `ORDER BY level_id`，兩個 point 路徑之間順序一致。
+- 為什麼無環：point 路徑持有 `user_level` 時，除了本訂單的子列（只有持有本訂單 `orders` 鎖的交易能動），唯一可能等的是 `point_record` INSERT（`:335`）的外鍵檢查對 `user` 取的 KEY SHARE，它可能在等 Google 登入（`controllers/userinfo.js:159`）；Google 登入之後不會再取任何交易表的鎖，所以不成環。另一張訂單的 `settlePaidOrder`／`refundOrder` 持有的是它自己訂單的子列，等的是 `user_level`，不會反過來等本訂單的子列。多列 `user_level` 鎖定一律 `ORDER BY level_id`，兩個 point 路徑之間順序一致。
 
 ### 5. 發起付款：`POST /newebpay/payment`
 
@@ -108,7 +108,7 @@
   1. `orders`／`order_item` UPDATE（`setOrderStatus`，`utils/trade.js:355`）
   2. `user_coupon` UPDATE（`:357`）
   3. `point_record` UPDATE（`:362`）、INSERT（`:371`）
-  4. `user_level` UPDATE（`:376`；`travel_point` 在 `user_level`，不在 `user`；`point_record` INSERT 對 `user` 只取 FK 的 KEY SHARE，與 checkout 的 `NO KEY UPDATE` 相容，但會被 Google 登入的 `FOR UPDATE`（`controllers/userinfo.js:156`）擋住，見第 10 節）
+  4. `user_level` UPDATE（`:376`；`travel_point` 在 `user_level`，不在 `user`；`point_record` INSERT 對 `user` 只取 FK 的 KEY SHARE，與 checkout 的 `NO KEY UPDATE` 相容，但會被 Google 登入的 `FOR UPDATE`（`controllers/userinfo.js:159`）擋住，見第 10 節）
   5. `cart` `FOR UPDATE`，該會員所有列 `ORDER BY cart_id`（`:384`）
   6. `cart_item` DELETE（`:385-393`）
   7. `cart` UPDATE（重算總額，`:394-399`）
@@ -160,14 +160,14 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 
 ### 10. 不在交易主線上、但碰到相關表的路徑
 
-- `controllers/userinfo.js:156`：Google 登入 `user` `FOR UPDATE`（以 email）。不碰交易表，但會擋住交易路徑因外鍵檢查（`point_record`、`payment`、`user_coupon`、`orders` 的 INSERT）對 `user` 取的 KEY SHARE。Google 登入取得 `user` 鎖後不會再取交易相關表的鎖，所以只是排隊、不成環。
+- `controllers/userinfo.js:159`：Google 登入 `user` `FOR UPDATE`（以 email）。不碰交易表，但會擋住交易路徑因外鍵檢查（`point_record`、`payment`、`user_coupon`、`orders` 的 INSERT）對 `user` 取的 KEY SHARE。Google 登入取得 `user` 鎖後不會再取交易相關表的鎖，所以只是排隊、不成環。
 - `controllers/userinfo.js:32`、`:38`、`:210`、`:214`：新會員建立時 INSERT `user_level`／`point_record`，是新列，不與交易競爭。（P5 Task 2：新會員 INSERT `user` 的 name 改為 `googleDisplayName(name, email)`，只換參數值，不新增鎖或查詢；`controllers/userinfo.js` 頂端多一行 require，行號整體 +1。）
 - `controllers/userinfo.js:88`：`BEGIN` 開在 `client` 上，但後面的查詢都走 `pool.query`，各自自動提交，不碰交易表。其中 `:93-96` UPDATE `user`，取 `NO KEY UPDATE`，會與 checkout 的 `user` 鎖短暫排隊，不成環。
 - `controllers/userProfile.js:52-58`（BEGIN `:52`，UPDATE `:54-57`）：UPDATE `user`，取 `NO KEY UPDATE`，會與 checkout 建單的 `user` 鎖互相排隊，但後續不取其他鎖，不成環。
 - `controllers/product.js:626-630`（BEGIN `:630`）：交易只寫 tour 相關表，不碰交易表。
 - `controllers/admin.js:274`：解除優惠券綁定，單一 `DELETE user_coupon`、不開交易、不鎖 `orders`，可刪掉被保留（-1）的券（已知限制）。
 - `controllers/coupon.js:209`（`post_admin_assigncoupon`）：管理員批次綁定券，INSERT `user_coupon ... ON CONFLICT DO NOTHING`，不開交易。
-- `controllers/automation.js:74-78`（`patch_early_notifiSettings`）、`:126-139`（`patch_price_notifiSettings`）：通知設定寫入 `auto_setting`，是單一 `INSERT … ON CONFLICT (user_id) DO UPDATE` 語句、不開交易（P5 Task 6；V6 `auto_setting_user_id_key`）。只鎖該會員自己的那一列，併發首次寫入由唯一索引收斂成一列（後到者等先到者提交後走 UPDATE），不碰交易表，除了下一句說明的 INSERT 分支外鍵檢查（對 `user` 取 KEY SHARE）之外不再取其他鎖，所以不成環。`auto_setting.user_id` 有外鍵指向 `user`（V1），INSERT 分支（首次寫入、沒有衝突）的外鍵檢查會對 `user` 列取 KEY SHARE，所以會被 Google 登入的 `user` `FOR UPDATE`（`controllers/userinfo.js:156`）擋住，只是排隊、不成環（Google 登入取得 `user` 鎖後不再取其他鎖）；衝突走 UPDATE 分支時不改 `user_id`，不做外鍵檢查（讀碼與 Postgres 行為推定，未另寫測試）；與 checkout 的 `FOR NO KEY UPDATE` 相容。price-tracking 在寫入前另有兩個不加鎖的讀取（`auto_setting` 目前值、`tour` 上架地區），各自獨立自動提交。
+- `controllers/automation.js:74-78`（`patch_early_notifiSettings`）、`:126-139`（`patch_price_notifiSettings`）：通知設定寫入 `auto_setting`，是單一 `INSERT … ON CONFLICT (user_id) DO UPDATE` 語句、不開交易（P5 Task 6；V6 `auto_setting_user_id_key`）。只鎖該會員自己的那一列，併發首次寫入由唯一索引收斂成一列（後到者等先到者提交後走 UPDATE），不碰交易表，除了下一句說明的 INSERT 分支外鍵檢查（對 `user` 取 KEY SHARE）之外不再取其他鎖，所以不成環。`auto_setting.user_id` 有外鍵指向 `user`（V1），INSERT 分支（首次寫入、沒有衝突）的外鍵檢查會對 `user` 列取 KEY SHARE，所以會被 Google 登入的 `user` `FOR UPDATE`（`controllers/userinfo.js:159`）擋住，只是排隊、不成環（Google 登入取得 `user` 鎖後不再取其他鎖）；衝突走 UPDATE 分支時不改 `user_id`，不做外鍵檢查（讀碼與 Postgres 行為推定，未另寫測試）；與 checkout 的 `FOR NO KEY UPDATE` 相容。price-tracking 在寫入前另有兩個不加鎖的讀取（`auto_setting` 目前值、`tour` 上架地區），各自獨立自動提交。
 
 ### 11. 收藏新增與刪除
 
@@ -186,13 +186,19 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 
 ### 12. 換角色：`PATCH /admin/members/roles`
 
-`controllers/admin.js` `patch_userPurview`（P6a Task 6；backend `f34e153`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
+`controllers/admin.js` `patch_userPurview`（P6a Task 6 與 fix round 1；backend `9eef693`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
 
-1. 不取鎖的前置檢查：`userIds` 含操作者 → 400 `不能修改自己的角色`：`utils/roles.js:10`
-2. `SELECT user_id FROM "user" WHERE role = 'admin' ORDER BY user_id FOR UPDATE`：`utils/roles.js:12-14`。鎖住**所有** admin 列，操作者不在結果中（已被別人降級）→ 403 `您沒有權限進行此操作`（`:15-17`）。
-3. `UPDATE "user" SET role = $1, updated_at = now() WHERE user_id = ANY($2) RETURNING …`：`utils/roles.js:19-22`，只動同一張表。
+1. 不取鎖的前置檢查：`userIds` 含操作者 → 400 `不能修改自己的角色`：`utils/roles.js:10`（middleware 已把 `user_ids` 轉成小寫標準 UUID 寫回 `req.body`，`middlewares/admin/index.js` `patchUserPurview`，所以字串比對不會被大小寫、大括號、無連字號繞過）。
+2. 一趟鎖：`SELECT user_id, role FROM "user" WHERE role = 'admin' OR user_id = ANY($1) ORDER BY user_id FOR NO KEY UPDATE`：`utils/roles.js:12-17`。鎖住**所有 admin 列與全部目標列**，依 `user_id` 遞增（`LockRows` 在 `Sort` 之上，依排序後順序取鎖）。鎖後明確檢查操作者那一列存在且 `role = 'admin'`，否則 403 `您沒有權限進行此操作`（`:18-21`）。
+3. `UPDATE "user" SET role = $1, updated_at = now() WHERE user_id = ANY($2) RETURNING …`：`utils/roles.js:23-27`，只更新步驟 2 已鎖住的列。
 
-無環的理由：整條路徑只碰 `user`（規範第 1 位）一張表，先鎖 admin 列再 UPDATE 同表，取得鎖後不再等其他表的鎖；兩個換角色請求都以 `ORDER BY user_id` 鎖同一批 admin 列，順序相同，不成環。因為操作者在鎖內仍是 admin 且不能改自己，結束時至少保留操作者本人，admin 歸零在結構上不可能，所以沒有「只剩一位 admin」的 409 分支。互相降級（A 降 B、B 降 A）時，先取得鎖的請求成功，後到者取得鎖後重新評估 `WHERE role = 'admin'`，發現自己已被降級而回 403。與 §10 Google 登入的 `user` `FOR UPDATE`（`controllers/userinfo.js:156`）、checkout 的 `FOR NO KEY UPDATE` 只會排隊（它們取得鎖後不再回頭等 admin 列），不成環。測試：`tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（決定性：holder 先鎖全部 admin 列，請求卡在鎖上，holder 在同一交易內降級操作者後提交，請求回 403）、`::test_mutual_demotion_one_200_one_403`（8 輪 Barrier，每輪一個 200、一個 403）、`::test_demoted_operator_sequential_is_403`。
+為什麼無環，建立在兩件可查證的事：
+- **換角色在一趟內以遞增 `user_id` 鎖完它會碰的所有 `user` 列**，之後只 UPDATE 已鎖的列，不再取新的 `user` 鎖。兩個換角色請求的鎖集合可能不同（admin 快照與目標不同），但各自都依全域遞增順序取鎖，且目標與 admin 在同一趟、同一個遞增順序內，不會出現「我持有較大 id、等較小 id」的反向（舊版先鎖 admin 再 UPDATE 目標會在三方交錯時成環，已排除）。
+- **其他路徑對 `user` 最多只鎖一列，或只取 KEY SHARE**。`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 在 `user` 上的結果只有：`controllers/userinfo.js:159`（Google 登入，依 email 一列 `FOR UPDATE`）、`controllers/checkout.js:29`（一列 `FOR NO KEY UPDATE`）、`utils/roles.js:15`（本節）；其餘結果都在 `cart`、`cart_item`、`orders`、`payment`、`user_coupon`、`user_level` 等其他表（對照上文各節，沒有再鎖別的 `user` 列）。沒有 `FOR SHARE`／`FOR KEY SHARE`。語句層級的隱含鎖：`UPDATE "user" … WHERE user_id = $n` 都是單列（`controllers/userinfo.js:95`、`:176`、`:190`；`controllers/userProfile.js:55`；`middlewares/userinfo/index.js:122`、`:316`、`:394`），不改鍵欄位，取 `FOR NO KEY UPDATE` 等級的列鎖。FK 檢查取 KEY SHARE：包含 `controllers/coupon.js:209-214` 的多列 `INSERT INTO user_coupon`（依傳入順序對多個 `user` 列取 KEY SHARE），但 KEY SHARE 與 `FOR NO KEY UPDATE` 相容，所以不會與換角色互卡（`FOR UPDATE` 會，所以換角色用 `FOR NO KEY UPDATE`，同 P4 checkout）。**例外：** 只有 Google 登入（`:159`）的 `FOR UPDATE` 會與換角色互相排隊，但它只鎖一列、取得後只更新同一列與新增子資料，不會再等別的 `user` 列，所以只排隊、不成環。
+
+沒有「只剩一位 admin」的 409 分支：操作者在鎖內仍是 admin 且不能改自己，結束時至少保留操作者本人。互相降級（A 降 B、B 降 A）時先取得鎖的請求成功，後到者取得鎖後重新讀到自己已被降級而回 403。
+
+測試：`tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（決定性：holder 鎖住所有 admin 列，請求卡住，holder 降級操作者後提交，回 403）、`::test_mutual_demotion_one_200_one_403`（8 輪 Barrier）、`::test_demoted_operator_sequential_is_403`、`::test_role_change_does_not_conflict_with_key_share_lock`（holder 對 admin 列取 KEY SHARE 不放，換角色仍回 200）、`::test_target_is_locked_in_same_ordered_pass`（holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住，`NOWAIT` 拿不到）。
 
 ## 已知問題（已解決）
 

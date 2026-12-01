@@ -50,3 +50,41 @@ FAILED tests/test_admin_members.py::test_own_id_in_braces_or_without_hyphens_is_
       4 1 failed in 10.11s
       5 1 failed in 10.12s
       1 1 failed in 10.13s
+
+## 突變 1（第一版移除參數會讓 SQL 參數數量不符、整批 500，不乾淨，改為下方 1b）
+
+## 突變 2：FOR NO KEY UPDATE 改回 FOR UPDATE
+4:// 一趟依 user_id 遞增順序鎖住「所有 admin 列 ∪ 目標列」（FOR UPDATE：不與 FK 檢查的 KEY SHARE 互卡），
+15:     ORDER BY user_id FOR UPDATE`,
+................F....                                                    [100%]
+=================================== FAILURES ===================================
+tests/test_admin_members.py:265: AssertionError: 換角色被 KEY SHARE 擋住（鎖太強）
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock
+1 failed, 20 passed in 11.68s
+
+## 突變 3：只檢查操作者在結果中（不檢查 role）
+.....................                                                    [100%]
+21 passed in 1.67s
+
+## 突變 1b：目標條件恆為 false（SQL 仍合法）
+.................F...                                                    [100%]
+=================================== FAILURES ===================================
+tests/test_admin_members.py:302: AssertionError: 目標列沒有和 admin 列在同一趟鎖住
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass
+1 failed, 20 passed in 1.71s
+
+## 突變 3 註：只檢查操作者在結果中、不檢查 role，21 passed 未被殺死。操作者若在結果中只有兩種可能（admin，或為目標），後者已被自我檢查擋下，所以 role 比對是不可達的防禦性檢查（依主對話指示保留）。
+
+## 修正後 10 次 test_demoted_operator_blocked_inside_lock_is_403
+     10 1 passed
+
+## 修正後 10 次 test_mutual_demotion_one_200_one_403
+     10 1 passed
+
+## 修正後 10 次 test_role_change_does_not_conflict_with_key_share_lock
+     10 1 passed
+
+## 修正後 10 次 test_target_is_locked_in_same_ordered_pass
+     10 1 passed

@@ -1823,6 +1823,6 @@ V6 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V
 
 | # | 約束 | 說明 | 測試 |
 |---|---|---|---|
-| 1 | `user_role_check CHECK (role IN ('admin','product_manager','marketing','support','User'))`；加約束前 `DO $$` 預檢，有清單外的值就 `RAISE EXCEPTION 'V7：user.role 有不在清單內的值：%（P6a spec §3.1）'` 並列出，不自動修正 | 五個角色值見 P6a spec §2.1；小寫 `'user'` 不是合法的 DB 值，`PATCH /api/v1/admin/members/roles` 仍接受 `'user'`，controller 寫入前正規化成 `'User'`（`controllers/admin.js` `patch_userPurview`）。這取代上文「`role` 的值與大小寫」表中「`user`（小寫）可被管理者 PATCH 寫入」的歷史敘述 | `test_permissions.py::test_role_check_rejects_unknown`、`::test_role_check_accepts_staff_roles`、`::test_change_role_accepts_each_role` |
+| 1 | `user_role_check CHECK (role IN ('admin','product_manager','marketing','support','User'))`；加約束前 `DO $$` 預檢，有清單外的值就 `RAISE EXCEPTION 'V7：user.role 有不在清單內的值：%（P6a spec §3.1）'` 並列出，不自動修正 | 五個角色值見 P6a spec §2.1；小寫 `'user'` 不是合法的 DB 值，`PATCH /api/v1/admin/members/roles` 仍接受 `'user'`，`changeRoles` 寫入前正規化成 `'User'`（P6a Task 6 起在 `utils/roles.js`，不再是 `controllers/admin.js` `patch_userPurview`）。這取代上文「`role` 的值與大小寫」表中「`user`（小寫）可被管理者 PATCH 寫入」的歷史敘述 | `test_permissions.py::test_role_check_rejects_unknown`、`::test_role_check_accepts_staff_roles`、`::test_change_role_accepts_each_role` |
 
 V7 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V7 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。角色與權限的對照表單一來源是 `backend/src/utils/permissions.js`，測試端另有手抄的 `tests/permission_table.py`（`test_backend_permissions_match_expected` 比對）。
