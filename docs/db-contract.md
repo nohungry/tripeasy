@@ -77,7 +77,7 @@
 
 | 表 | 筆數 | 說明 |
 |---|---|---|
-| `"user"`／`user_level` | 3／3 | 不變（來源檔 `:30–:82`、`:116–:152`）；`user_level.travel_point` 不變：alice 1500、bob 3000、carol 800（見第 10 項） |
+| `"user"`／`user_level` | 6／6 | 三位會員不變（來源檔 `:30–:82`、`:116–:152`）；`user_level.travel_point` 不變：alice 1500、bob 3000、carol 800（見第 10 項）。P6a Task 8 新增三位工作人員（`extra_seed.sql`）：`pm@example.com`（`product_manager`，商品管理員）、`marketing@example.com`（`marketing`，行銷人員）、`support@example.com`（`support`，客服人員），密碼同 seed，各一列 `user_level`（`Level 1`／`初心旅人`／`travel_point = 0`） |
 | `coupon` | 5 | 不變（第 2 項只改代碼與一則 `description`） |
 | `tour` | 23 | `status = 1` 共 22、`status = 2` 共 1（第 3 項） |
 | `notification` | 9 | `促銷` 7、`異動` 2（第 6 項） |
@@ -212,30 +212,32 @@
 
 `order_item.payment_status` 與其所屬 `orders.payment_status` 相同（消除來源檔「訂單與項目付款狀態不一致」，#6 定案 B 以項目層級篩選）。`order_item.total_price` ＝ `orders.total_price` ＝ 行程 `price × quantity`；`order_item.discount_price` 對期間內促銷的行程（北海道、馬爾地夫）＝ `promo_price × quantity`，其餘 `NULL`（#13：`價錢` ＝ `total_price / quantity`，`促銷價錢` ＝ `NULLIF(discount_price, 0) / quantity`）。
 
+P6a Task 8：seed 訂單的無折扣一律存 `discount_type = NULL`（不再用 `'none'`），故 seed 的 `discount_type` 只有 `NULL`、`coupon`、`point`。
+
 各付款狀態的筆數：`1` 15 筆、`-1`／`0`／`2`／`3`／`4` 各 1 筆（共 20）。`orders` 的 `address`／`phone`（`payment_status = -1` 的訂單為 `NULL`，因為 `checkout.js:36–39` 建立時沒有寫）依使用者固定：alice `台北市中山區南京東路3段123號`／`0987654321`（來源檔 `:798`）、bob `高雄市鼓山區美術館路45號`／`0912345678`（`:794`）、carol `台中市西區公益路321巷9號`／`0987654321`（`:795`）。
 
 | # | 使用者 | 行程 | `payment_status` | `quantity` | `total_price` | `order_item.discount_price` | `payment_type` | `discount_type` | `orders.discount_price` |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | alice | 北海道雪景 5 日深度遊 | 1 | 1 | 45000 | 40500 | `credit_card` | `none` | `NULL` |
+| 1 | alice | 北海道雪景 5 日深度遊 | 1 | 1 | 45000 | 40500 | `credit_card` | `NULL` | `NULL` |
 | 2 | bob | 北海道雪景 5 日深度遊 | 1 | 1 | 45000 | 40500 | `credit_card` | `coupon` | 40490（`TRV010`，促銷後 40500 − 10） |
-| 3 | carol | 北海道雪景 5 日深度遊 | 1 | 1 | 45000 | 40500 | `credit_card` | `none` | `NULL` |
+| 3 | carol | 北海道雪景 5 日深度遊 | 1 | 1 | 45000 | 40500 | `credit_card` | `NULL` | `NULL` |
 | 4 | alice | 馬爾地夫蜜月天堂 6 日 | 1 | 1 | 98000 | 83300 | `credit_card` | `coupon` | 83000（`VIP300`，促銷後 83300 − 300） |
-| 5 | carol | 馬爾地夫蜜月天堂 6 日 | 1 | 1 | 98000 | 83300 | `atm` | `none` | `NULL` |
+| 5 | carol | 馬爾地夫蜜月天堂 6 日 | 1 | 1 | 98000 | 83300 | `atm` | `NULL` | `NULL` |
 | 6 | bob | 紐西蘭壯麗景觀自駕遊 | 1 | 1 | 85000 | `NULL` | `credit_card` | `coupon` | 84700（`VIP300`，85000 − 300） |
 | 7 | alice | 高雄夜市美食攻略 | 1 | 2 | 8400 | `NULL` | `credit_card` | `point` | 8200（用 250 點） |
-| 8 | bob | 高雄夜市美食攻略 | 1 | 3 | 12600 | `NULL` | `cvs` | `none` | `NULL` |
+| 8 | bob | 高雄夜市美食攻略 | 1 | 3 | 12600 | `NULL` | `cvs` | `NULL` | `NULL` |
 | 9 | carol | 大阪美食自由行 | 1 | 2 | 30000 | `NULL` | `credit_card` | `point` | 29680（用 400 點） |
-| 10 | alice | 首爾咖啡文青小旅行 | 1 | 2 | 19000 | `NULL` | `credit_card` | `none` | `NULL` |
-| 11 | carol | 首爾咖啡文青小旅行 | 1 | 1 | 9500 | `NULL` | `credit_card` | `none` | `NULL` |
-| 12 | bob | 巴黎歷史建築巡禮 | 1 | 1 | 22000 | `NULL` | `credit_card` | `none` | `NULL` |
+| 10 | alice | 首爾咖啡文青小旅行 | 1 | 2 | 19000 | `NULL` | `credit_card` | `NULL` | `NULL` |
+| 11 | carol | 首爾咖啡文青小旅行 | 1 | 1 | 9500 | `NULL` | `credit_card` | `NULL` | `NULL` |
+| 12 | bob | 巴黎歷史建築巡禮 | 1 | 1 | 22000 | `NULL` | `credit_card` | `NULL` | `NULL` |
 | 13 | bob | 曼谷設計旅店探索 | 1 | 2 | 18000 | `NULL` | `credit_card` | `point` | 17600（用 500 點） |
-| 14 | carol | 曼谷設計旅店探索 | 1 | 1 | 9000 | `NULL` | `credit_card` | `none` | `NULL` |
-| 15 | alice | 沖繩海景度假旅店 | 1 | 2 | 17600 | `NULL` | `credit_card` | `none` | `NULL` |
+| 14 | carol | 曼谷設計旅店探索 | 1 | 1 | 9000 | `NULL` | `credit_card` | `NULL` | `NULL` |
+| 15 | alice | 沖繩海景度假旅店 | 1 | 2 | 17600 | `NULL` | `credit_card` | `NULL` | `NULL` |
 | 16 | alice | 義大利深度文化之旅 | **-1** | 1 | 72000 | `NULL` | `NULL` | `NULL` | `NULL` |
-| 17 | bob | 大阪美食自由行 | **0** | 1 | 15000 | `NULL` | `atm` | `none` | `NULL` |
-| 18 | carol | 紐西蘭壯麗景觀自駕遊 | **2** | 1 | 85000 | `NULL` | `credit_card` | `none` | `NULL` |
-| 19 | carol | 巴黎歷史建築巡禮 | **3** | 1 | 22000 | `NULL` | `credit_card` | `none` | `NULL` |
-| 20 | alice | 紐西蘭壯麗景觀自駕遊 | **4** | 1 | 85000 | `NULL` | `cvs` | `none` | `NULL` |
+| 17 | bob | 大阪美食自由行 | **0** | 1 | 15000 | `NULL` | `atm` | `NULL` | `NULL` |
+| 18 | carol | 紐西蘭壯麗景觀自駕遊 | **2** | 1 | 85000 | `NULL` | `credit_card` | `NULL` | `NULL` |
+| 19 | carol | 巴黎歷史建築巡禮 | **3** | 1 | 22000 | `NULL` | `credit_card` | `NULL` | `NULL` |
+| 20 | alice | 紐西蘭壯麗景觀自駕遊 | **4** | 1 | 85000 | `NULL` | `cvs` | `NULL` | `NULL` |
 
 - 價格依據：行程 `price`（來源檔 `:204–:403` 的 tour 區段）北海道 45000、馬爾地夫 98000、義大利 72000、紐西蘭 85000、大阪 15000、高雄 4200、巴黎 22000、首爾 9500、曼谷 9000，加上第 3 項固定的沖繩 8800；`total_price` 都是整數且為 10 的倍數。
 - 篩選結果（#6 定案 B，只含 `order_item.payment_status = 1`）：`user_orders`／`user_order_item` 對 alice 5 筆（#1、#4、#7、#10、#15）、bob 5 筆（#2、#6、#8、#12、#13）、carol 5 筆（#3、#5、#9、#11、#14）。#16、#17 的狀態落在 #5 定案 C（`IN (-1, 0, 1)`）的範圍內，#18、#19、#20 不在；`hotel_booking`／`restaurant_booking` 只數住宿與餐廳類項目，且訂單項目的出發日期由 Task 3 決定，所以這裡不定 `booking_count` 的目標值。
