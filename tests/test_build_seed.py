@@ -143,7 +143,7 @@ def _built():
 
 
 def _table_rows(text, table):
-    block = re.search(rf'INSERT INTO "{table}".*?ON CONFLICT DO NOTHING;', text, re.S).group(0)
+    block = re.search(rf'INSERT INTO "?{table}"? .*?ON CONFLICT DO NOTHING;', text, re.S).group(0)
     [ins] = build_seed.parse_inserts(block.replace("ON CONFLICT DO NOTHING", ""))
     return [dict(zip(ins.columns, (build_seed.unquote(v) if v.startswith("'") else v for v in row))) for row in ins.rows]
 

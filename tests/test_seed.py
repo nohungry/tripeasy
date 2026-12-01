@@ -601,7 +601,9 @@ def test_seed_points_follow_rules(db):
     # 餘額取 user_level.travel_point，不加總 point_record（#2 定案 A），維持不變
     assert dict(db.execute(
         'SELECT u.email, ul.travel_point FROM user_level ul JOIN "user" u USING (user_id)'
-    ).fetchall()) == {EMAIL["alice"]: 1500, EMAIL["bob"]: 3000, EMAIL["carol"]: 800}
+    ).fetchall()) == {
+        EMAIL["alice"]: 1500, EMAIL["bob"]: 3000, EMAIL["carol"]: 800, **{e: 0 for e in SEED_STAFF},
+    }
 
 
 def _paid_by_order(db):
