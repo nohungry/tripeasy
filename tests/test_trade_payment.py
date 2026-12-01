@@ -29,6 +29,7 @@ from conftest import (
     success_notify,
     summary,
     travel_point,
+    wait_until_blocked_by,
 )
 
 RETURN_API = "/api/v1/user/newebpay/return"
@@ -562,21 +563,6 @@ def _cart_item_id_of(db, user, tour):
     )
 
 
-def _wait_until_blocked_by(db, holder_pid: int, timeout: float = 10.0) -> None:
-    """有期限地輪詢，直到有連線正在等 holder_pid 持有的鎖。"""
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        row = db.execute(
-            "SELECT count(*) FROM pg_stat_activity "
-            "WHERE wait_event_type = 'Lock' AND %s = ANY(pg_blocking_pids(pid))",
-            (holder_pid,),
-        ).fetchone()
-        if row[0] > 0:
-            return
-        time.sleep(0.05)
-    pytest.fail("請求沒有在期限內被 holder 的 cart 鎖擋住")
-
-
 def _assert_waits_on_cart_not_cart_item(db, user, cart_item_id, fire):
     """鎖順序（cart 先於 cart_item）的決定性檢查。
 
@@ -589,7 +575,7 @@ def _assert_waits_on_cart_not_cart_item(db, user, cart_item_id, fire):
     try:
         holder.execute("SELECT cart_id FROM cart WHERE user_id = %s FOR UPDATE", (user["user_id"],))
         future = pool.submit(fire)
-        _wait_until_blocked_by(db, holder.info.backend_pid)  # 請求確實正在等 cart 的鎖
+        wait_until_blocked_by(db, holder.info.backend_pid)  # 請求確實正在等 cart 的鎖
         assert not future.done()
         probe.execute("SELECT 1 FROM cart_item WHERE cart_item_id = %s FOR UPDATE NOWAIT", (cart_item_id,))
         probe.rollback()  # 立刻放掉

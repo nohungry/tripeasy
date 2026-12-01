@@ -88,3 +88,5 @@ FAILED tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass
 
 ## 修正後 10 次 test_target_is_locked_in_same_ordered_pass
      10 1 passed
+
+## test_trade_payment.py 全檔（去重後）: 49 passed；全套 1089 passed in 51.49s
