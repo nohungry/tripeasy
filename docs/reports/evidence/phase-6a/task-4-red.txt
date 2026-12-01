@@ -1,0 +1,1016 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 16 items
+
+e2e/test_admin_access.py::test_member_typing_admin_url_goes_home[chromium] FAILED [  6%]
+e2e/test_admin_access.py::test_guest_admin_url_goes_login[chromium] FAILED [ 12%]
+e2e/test_admin_access.py::test_staff_sees_admin_link_not_member_links[chromium] FAILED [ 18%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-admin] FAILED [ 25%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-product_manager] FAILED [ 31%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-marketing] FAILED [ 37%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-support] FAILED [ 43%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-website] PASSED [ 50%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-service] PASSED [ 56%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-website] FAILED [ 62%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-service] FAILED [ 68%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-website] FAILED [ 75%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-service] FAILED [ 81%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-website] FAILED [ 87%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-service] FAILED [ 93%]
+e2e/test_admin_access.py::test_staff_login_lands_on_dashboard[chromium] FAILED [100%]
+
+=================================== FAILURES ===================================
+_______________ test_member_typing_admin_url_goes_home[chromium] _______________
+e2e/test_admin_access.py:41: in test_member_typing_admin_url_goes_home
+    expect(page).to_have_url(re.compile(r"/#/$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/$')'
+E   Actual value: http://localhost:5173/#/admin/manage/dashboard 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/dashboard"
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+__________________ test_guest_admin_url_goes_login[chromium] ___________________
+e2e/test_admin_access.py:46: in test_guest_admin_url_goes_login
+    expect(page).to_have_url(re.compile(r"/#/admin/login$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/login$')'
+E   Actual value: http://localhost:5173/#/admin/manage/dashboard 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/dashboard"
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+____________ test_staff_sees_admin_link_not_member_links[chromium] _____________
+e2e/test_admin_access.py:52: in test_staff_sees_admin_link_not_member_links
+    expect(page.get_by_test_id("header-admin-link").first).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_test_id("header-admin-link").first with timeout 5000ms
+E     - waiting for get_by_test_id("header-admin-link").first
+E   
+E   Aria snapshot:
+E   - heading "TripEasy" [level=1]:
+E     - link "TripEasy":
+E       - /url: "#/"
+E       - img "TripEasy"
+E   - textbox "今天要去哪裡呢？"
+E   - button "Submit"
+E   - text: 中 英
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "下拉式按鈕"
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - list:
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E     - listitem:
+E       - link "登出":
+E         - /url: "#"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - link "下拉式按鈕":
+E     - /url: "#/admin/userprofile"
+E     - img "下拉式按鈕"
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E   - link "登出":
+E     - /url: "#"
+E   - list:
+E     - listitem:
+E       - img
+E     - listitem:
+E       - img
+E     - listitem:
+E       - img
+E     - listitem:
+E       - img
+E   - paragraph: 讓旅行更輕鬆
+E   - paragraph: 讓世界更近!
+E   - text: 開始旅行
+E   - heading "矚目功能" [level=2]
+E   - list:
+E     - listitem:
+E       - heading "旅遊探索和即時預訂" [level=3]
+E       - paragraph: 想去世界的某個角落？我們提供精選旅遊行程，依據地點、價格、興趣快速篩選，發掘當地隱藏玩法！即將開賣的行程不再錯過，還能及時掌握優惠
+E     - listitem:
+E       - heading "個人化會員體驗" [level=3]
+E       - paragraph: 註冊成為會員，追蹤旅遊積分、VIP等級，累積專屬優惠！收藏你感興趣的旅程，設定價格追蹤，當行程降價或有新優惠，我們及時通知，讓你的旅行更划算、更自由！
+E     - listitem:
+E       - heading "安心支付" [level=3]
+E       - paragraph: 選擇你的旅遊項目，透過信用卡、Apple Pay、Google Pay等安全支付結帳，支援促銷折扣與點數兌換！
+E   - heading "購物專區" [level=2]
+E   - tablist "商品分類":
+E     - listitem:
+E       - tab "旅行團" [selected]
+E     - listitem:
+E       - tab "背包客"
+E   - tablist "子分類":
+E     - listitem:
+E       - tab "熱門專區" [selected]
+E     - listitem:
+E       - tab "促銷專區"
+E     - listitem:
+E       - tab "多人收藏"
+E   - list:
+E     - listitem:
+E       - list:
+E         - listitem: 探索冒險
+E         - listitem: 放鬆療癒
+E         - listitem: 文化體驗
+E       - heading "北海道雪景 5 日深度遊" [level=3]
+E       - paragraph: "出發日 : 2027-06-10"
+E       - paragraph: NT$40,500
+E       - button "加入收藏"
+E     - listitem:
+E       - list:
+E         - listitem: 放鬆療癒
+E         - listitem: 探索冒險
+E         - listitem: 文化體驗
+E       - heading "馬爾地夫蜜月天堂 6 日" [level=3]
+E       - paragraph: "出發日 : 2027-05-20"
+E       - paragraph: NT$83,300
+E       - button "加入收藏"
+E     - listitem:
+E       - list:
+E         - listitem: 文化體驗
+E         - listitem: 探索冒險
+E         - listitem: 放鬆療癒
+E       - heading "紐西蘭壯麗景觀自駕遊" [level=3]
+E       - paragraph: "出發日 : 2027-05-15"
+E       - paragraph: NT$85,000
+E       - button "加入收藏"
+E     - listitem:
+E       - list:
+E         - listitem: 探索冒險
+E         - listitem: 放鬆療癒
+E         - listitem: 文化體驗
+E       - heading "義大利深度文化之旅" [level=3]
+E       - paragraph: "出發日 : 2027-04-24"
+E       - paragraph: NT$72,000
+E       - button "加入收藏"
+E   - list:
+E     - listitem:
+E       - button "上一頁" [disabled]
+E     - listitem: "1"
+E     - listitem:
+E       - button "下一頁"
+E   - img "產品主圖"
+E   - link "查看更多":
+E     - /url: "#/search"
+E   - heading "旅遊神器" [level=2]
+E   - list:
+E     - listitem:
+E       - link "天氣查詢":
+E         - /url: "#"
+E     - listitem:
+E       - link "匯率查詢":
+E         - /url: "#"
+E     - listitem:
+E       - link "機票/租車查詢":
+E         - /url: "#"
+E     - listitem:
+E       - link "互動地圖":
+E         - /url: "#"
+E     - listitem:
+E       - link "文化介紹":
+E         - /url: "#"
+E   - list:
+E     - listitem
+E     - listitem
+E     - listitem
+E     - listitem
+E     - listitem
+E   - img
+E   - text: 快速查詢各國匯率，幫助你即時掌握幣值變化，精打細算旅費 開始體驗
+E   - heading "好評專區" [level=2]
+E   - list:
+E     - listitem:
+E       - img "avatar"
+E       - text: 王小明
+E       - img "badge"
+E       - text: 世界探索者
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - text: "#旅遊神器讚讚！ 旅遊神器太好用了！非常適合旅遊中毒者使用，到了一個國家，能夠馬上顯示天氣預報，非常方便！"
+E     - listitem:
+E       - img "avatar"
+E       - text: 劉小芬
+E       - img "badge"
+E       - text: 初心旅人
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - text: "#真人客服解決了我的問題！ TripEasy五星級服務，24小時皆有真人客服，不會操作，馬上就有人可詢問解決！要安排行程肯定要來..."
+E     - listitem:
+E       - img "avatar"
+E       - text: 陳小花
+E       - img "badge"
+E       - text: 熱血旅遊家
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - text: "#行程推薦 首頁的朋友專區超適合旅遊規劃新手，推薦的行程真的非常適合朋友旅遊，價格也很合理！"
+E     - listitem:
+E       - img "avatar"
+E       - text: 游小彥
+E       - img "badge"
+E       - text: 世界探索者
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - img "star"
+E       - text: "#資深旅遊者大力推 身為資深背包客，真的非常推薦這個平台！安排購買行程一次到位，讓出去玩更能輕鬆自在"
+E   - link "TripEasy":
+E     - /url: "#/"
+E     - img "TripEasy"
+E   - list:
+E     - listitem: 公司地址：台北市中山區忠孝東路二段211號
+E     - listitem: 電話：02-1234-5678
+E     - listitem: 公司統編：12345678
+E   - paragraph: © Copyright 2025 TripEasy
+E   - list:
+E     - listitem:
+E       - heading "公司資訊" [level=4]
+E     - listitem:
+E       - link "關於我們":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "客戶服務" [level=4]
+E     - listitem:
+E       - link "常見問題":
+E         - /url: "#/admin/manage/service"
+E     - listitem:
+E       - link "旅遊回饋":
+E         - /url: "#"
+E     - listitem:
+E       - link "退款政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "合作與業務" [level=4]
+E     - listitem:
+E       - link "商務合作洽談":
+E         - /url: "#"
+E     - listitem:
+E       - link "成為供應商":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "法律與條款" [level=4]
+E     - listitem:
+E       - link "隱私權政策":
+E         - /url: "#"
+E     - listitem:
+E       - link "使用者條款":
+E         - /url: "#"
+E     - listitem:
+E       - link "Cookie 政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - link "facebook":
+E         - /url: "#"
+E         - img "facebook"
+E     - listitem:
+E       - link "instagram":
+E         - /url: "#"
+E         - img "instagram"
+E     - listitem:
+E       - link "twitter":
+E         - /url: "#"
+E         - img "twitter"
+E   - text: Hi! 需要幫忙嗎？
+E   - img "客服按鈕"
+E   - img
+E   - img
+______________ test_dashboard_shows_role_and_menu[chromium-admin] ______________
+e2e/test_admin_access.py:61: in test_dashboard_shows_role_and_menu
+    expect(page.get_by_test_id("admin-current-role")).to_have_text(ROLE_LABEL[role])
+E   AssertionError: Locator expected to have text '超級管理員'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-current-role") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-current-role")
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+_________ test_dashboard_shows_role_and_menu[chromium-product_manager] _________
+e2e/test_admin_access.py:61: in test_dashboard_shows_role_and_menu
+    expect(page.get_by_test_id("admin-current-role")).to_have_text(ROLE_LABEL[role])
+E   AssertionError: Locator expected to have text '商品管理員'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-current-role") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-current-role")
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+____________ test_dashboard_shows_role_and_menu[chromium-marketing] ____________
+e2e/test_admin_access.py:61: in test_dashboard_shows_role_and_menu
+    expect(page.get_by_test_id("admin-current-role")).to_have_text(ROLE_LABEL[role])
+E   AssertionError: Locator expected to have text '行銷'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-current-role") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-current-role")
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+_____________ test_dashboard_shows_role_and_menu[chromium-support] _____________
+e2e/test_admin_access.py:61: in test_dashboard_shows_role_and_menu
+    expect(page.get_by_test_id("admin-current-role")).to_have_text(ROLE_LABEL[role])
+E   AssertionError: Locator expected to have text '客服'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-current-role") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-current-role")
+E   
+E   Aria snapshot:
+E   - heading "這是儀表板分析頁面" [level=1]
+E   - img
+E   - img
+_ test_only_admin_can_open_website_and_service[chromium-product_manager-website] _
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/website 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/website"
+E   
+E   Aria snapshot:
+E   - heading "這是網站管理頁面" [level=1]
+E   - img
+E   - img
+_ test_only_admin_can_open_website_and_service[chromium-product_manager-service] _
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/service 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/service"
+E   
+E   Aria snapshot:
+E   - heading "TripEasy" [level=1]:
+E     - link "TripEasy":
+E       - /url: "#/"
+E       - img "TripEasy"
+E   - textbox "今天要去哪裡呢？"
+E   - button "Submit"
+E   - text: 中 英
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "下拉式按鈕"
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - list:
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E     - listitem:
+E       - link "登出":
+E         - /url: "#"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - link "下拉式按鈕":
+E     - /url: "#/admin/userprofile"
+E     - img "下拉式按鈕"
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E   - link "登出":
+E     - /url: "#"
+E   - textbox "我想問..."
+E   - button ""
+E   - heading "常見問題" [level=5]
+E   - list:
+E     - listitem: 🧭 行程安排相關
+E     - listitem: ✈️ 交通與接送
+E     - listitem: 💳 報名與付款
+E     - listitem: 🛡 旅遊安全與保險
+E     - listitem: 提出問題
+E   - heading "🧭 行程安排相關" [level=2]
+E   - 'heading "Q : 是否提供機票與接送服務？ +" [level=2]':
+E     - 'button "Q : 是否提供機票與接送服務？ +"'
+E   - 'heading "Q : 需要準備什麼證件或旅遊文件？ +" [level=2]':
+E     - 'button "Q : 需要準備什麼證件或旅遊文件？ +"'
+E   - link "TripEasy":
+E     - /url: "#/"
+E     - img "TripEasy"
+E   - list:
+E     - listitem: 公司地址：台北市中山區忠孝東路二段211號
+E     - listitem: 電話：02-1234-5678
+E     - listitem: 公司統編：12345678
+E   - paragraph: © Copyright 2025 TripEasy
+E   - list:
+E     - listitem:
+E       - heading "公司資訊" [level=4]
+E     - listitem:
+E       - link "關於我們":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "客戶服務" [level=4]
+E     - listitem:
+E       - link "常見問題":
+E         - /url: "#/admin/manage/service"
+E     - listitem:
+E       - link "旅遊回饋":
+E         - /url: "#"
+E     - listitem:
+E       - link "退款政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "合作與業務" [level=4]
+E     - listitem:
+E       - link "商務合作洽談":
+E         - /url: "#"
+E     - listitem:
+E       - link "成為供應商":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "法律與條款" [level=4]
+E     - listitem:
+E       - link "隱私權政策":
+E         - /url: "#"
+E     - listitem:
+E       - link "使用者條款":
+E         - /url: "#"
+E     - listitem:
+E       - link "Cookie 政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - link "facebook":
+E         - /url: "#"
+E         - img "facebook"
+E     - listitem:
+E       - link "instagram":
+E         - /url: "#"
+E         - img "instagram"
+E     - listitem:
+E       - link "twitter":
+E         - /url: "#"
+E         - img "twitter"
+E   - text: Hi! 需要幫忙嗎？
+E   - img "客服按鈕"
+E   - img
+E   - img
+___ test_only_admin_can_open_website_and_service[chromium-marketing-website] ___
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/website 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/website"
+E   
+E   Aria snapshot:
+E   - heading "這是網站管理頁面" [level=1]
+E   - img
+E   - img
+___ test_only_admin_can_open_website_and_service[chromium-marketing-service] ___
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/service 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/service"
+E   
+E   Aria snapshot:
+E   - heading "TripEasy" [level=1]:
+E     - link "TripEasy":
+E       - /url: "#/"
+E       - img "TripEasy"
+E   - textbox "今天要去哪裡呢？"
+E   - button "Submit"
+E   - text: 中 英
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "下拉式按鈕"
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - list:
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E     - listitem:
+E       - link "登出":
+E         - /url: "#"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - link "下拉式按鈕":
+E     - /url: "#/admin/userprofile"
+E     - img "下拉式按鈕"
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E   - link "登出":
+E     - /url: "#"
+E   - textbox "我想問..."
+E   - button ""
+E   - heading "常見問題" [level=5]
+E   - list:
+E     - listitem: 🧭 行程安排相關
+E     - listitem: ✈️ 交通與接送
+E     - listitem: 💳 報名與付款
+E     - listitem: 🛡 旅遊安全與保險
+E     - listitem: 提出問題
+E   - heading "🧭 行程安排相關" [level=2]
+E   - 'heading "Q : 是否提供機票與接送服務？ +" [level=2]':
+E     - 'button "Q : 是否提供機票與接送服務？ +"'
+E   - 'heading "Q : 需要準備什麼證件或旅遊文件？ +" [level=2]':
+E     - 'button "Q : 需要準備什麼證件或旅遊文件？ +"'
+E   - link "TripEasy":
+E     - /url: "#/"
+E     - img "TripEasy"
+E   - list:
+E     - listitem: 公司地址：台北市中山區忠孝東路二段211號
+E     - listitem: 電話：02-1234-5678
+E     - listitem: 公司統編：12345678
+E   - paragraph: © Copyright 2025 TripEasy
+E   - list:
+E     - listitem:
+E       - heading "公司資訊" [level=4]
+E     - listitem:
+E       - link "關於我們":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "客戶服務" [level=4]
+E     - listitem:
+E       - link "常見問題":
+E         - /url: "#/admin/manage/service"
+E     - listitem:
+E       - link "旅遊回饋":
+E         - /url: "#"
+E     - listitem:
+E       - link "退款政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "合作與業務" [level=4]
+E     - listitem:
+E       - link "商務合作洽談":
+E         - /url: "#"
+E     - listitem:
+E       - link "成為供應商":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "法律與條款" [level=4]
+E     - listitem:
+E       - link "隱私權政策":
+E         - /url: "#"
+E     - listitem:
+E       - link "使用者條款":
+E         - /url: "#"
+E     - listitem:
+E       - link "Cookie 政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - link "facebook":
+E         - /url: "#"
+E         - img "facebook"
+E     - listitem:
+E       - link "instagram":
+E         - /url: "#"
+E         - img "instagram"
+E     - listitem:
+E       - link "twitter":
+E         - /url: "#"
+E         - img "twitter"
+E   - text: Hi! 需要幫忙嗎？
+E   - img "客服按鈕"
+E   - img
+E   - img
+____ test_only_admin_can_open_website_and_service[chromium-support-website] ____
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/website 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/website"
+E   
+E   Aria snapshot:
+E   - heading "這是網站管理頁面" [level=1]
+E   - img
+E   - img
+____ test_only_admin_can_open_website_and_service[chromium-support-service] ____
+e2e/test_admin_access.py:78: in test_only_admin_can_open_website_and_service
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/dashboard$"))
+E   AssertionError: Page URL expected to be 're.compile('/#/admin/manage/dashboard$')'
+E   Actual value: http://localhost:5173/#/admin/manage/service 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html lang="en">…</html>
+E          - unexpected value "http://localhost:5173/#/admin/manage/service"
+E   
+E   Aria snapshot:
+E   - heading "TripEasy" [level=1]:
+E     - link "TripEasy":
+E       - /url: "#/"
+E       - img "TripEasy"
+E   - textbox "今天要去哪裡呢？"
+E   - button "Submit"
+E   - text: 中 英
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "下拉式按鈕"
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - list:
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E     - listitem:
+E       - link "登出":
+E         - /url: "#"
+E   - img "頭像"
+E   - text: 嗨！e2e-user
+E   - img "等級圖示"
+E   - text: 初心旅人
+E   - link "下拉式按鈕":
+E     - /url: "#/admin/userprofile"
+E     - img "下拉式按鈕"
+E   - list:
+E     - listitem:
+E       - link "購物專區":
+E         - /url: "#/search"
+E     - listitem:
+E       - link "旅遊神器":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "行事曆":
+E         - /url: "#/admin/manage/service#"
+E     - listitem:
+E       - link "購物車":
+E         - /url: "#/cart"
+E     - listitem:
+E       - link "會員資訊":
+E         - /url: "#/admin/userprofile?tab=info"
+E     - listitem:
+E       - link "會員等級":
+E         - /url: "#/admin/userprofile?tab=level"
+E     - listitem:
+E       - link "個人偏好設定":
+E         - /url: "#/admin/userprofile?tab=preference"
+E     - listitem:
+E       - link "個人訂單查看":
+E         - /url: "#/admin/userprofile?tab=orders"
+E     - listitem:
+E       - link "收藏":
+E         - /url: "#/admin/collect"
+E   - link "登出":
+E     - /url: "#"
+E   - textbox "我想問..."
+E   - button ""
+E   - heading "常見問題" [level=5]
+E   - list:
+E     - listitem: 🧭 行程安排相關
+E     - listitem: ✈️ 交通與接送
+E     - listitem: 💳 報名與付款
+E     - listitem: 🛡 旅遊安全與保險
+E     - listitem: 提出問題
+E   - heading "🧭 行程安排相關" [level=2]
+E   - 'heading "Q : 是否提供機票與接送服務？ +" [level=2]':
+E     - 'button "Q : 是否提供機票與接送服務？ +"'
+E   - 'heading "Q : 需要準備什麼證件或旅遊文件？ +" [level=2]':
+E     - 'button "Q : 需要準備什麼證件或旅遊文件？ +"'
+E   - link "TripEasy":
+E     - /url: "#/"
+E     - img "TripEasy"
+E   - list:
+E     - listitem: 公司地址：台北市中山區忠孝東路二段211號
+E     - listitem: 電話：02-1234-5678
+E     - listitem: 公司統編：12345678
+E   - paragraph: © Copyright 2025 TripEasy
+E   - list:
+E     - listitem:
+E       - heading "公司資訊" [level=4]
+E     - listitem:
+E       - link "關於我們":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "客戶服務" [level=4]
+E     - listitem:
+E       - link "常見問題":
+E         - /url: "#/admin/manage/service"
+E     - listitem:
+E       - link "旅遊回饋":
+E         - /url: "#"
+E     - listitem:
+E       - link "退款政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "合作與業務" [level=4]
+E     - listitem:
+E       - link "商務合作洽談":
+E         - /url: "#"
+E     - listitem:
+E       - link "成為供應商":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - heading "法律與條款" [level=4]
+E     - listitem:
+E       - link "隱私權政策":
+E         - /url: "#"
+E     - listitem:
+E       - link "使用者條款":
+E         - /url: "#"
+E     - listitem:
+E       - link "Cookie 政策":
+E         - /url: "#"
+E   - list:
+E     - listitem:
+E       - link "facebook":
+E         - /url: "#"
+E         - img "facebook"
+E     - listitem:
+E       - link "instagram":
+E         - /url: "#"
+E         - img "instagram"
+E     - listitem:
+E       - link "twitter":
+E         - /url: "#"
+E         - img "twitter"
+E   - text: Hi! 需要幫忙嗎？
+E   - img "客服按鈕"
+E   - img
+E   - img
+________________ test_staff_login_lands_on_dashboard[chromium] _________________
+e2e/test_admin_access.py:87: in test_staff_login_lands_on_dashboard
+    page.wait_for_url("**/#/admin/manage/dashboard", timeout=10_000)
+.venv/lib/python3.13/site-packages/playwright/sync_api/_generated.py:21479: in wait_for_url
+    self._sync(
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:713: in wait_for_url
+    return await self._main_frame.wait_for_url(
+.venv/lib/python3.13/site-packages/playwright/_impl/frame.py:356: in wait_for_url
+    await self.wait_for_navigation(url=url, wait_until=wait_until, timeout=timeout)
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/frame.py:285: in rest
+    navigated_event: "channels.FrameNavigatedEvent" = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.wait_for_url: Timeout 10000ms exceeded.
+E   =========================== logs ===========================
+E   waiting for navigation to "**/#/admin/manage/dashboard" until "load"
+E     navigated to "http://localhost:5173/#/admin/login"
+E     navigated to "http://localhost:5173/#/admin/userprofile"
+E   ============================================================
+=========================== short test summary info ============================
+FAILED e2e/test_admin_access.py::test_member_typing_admin_url_goes_home[chromium]
+FAILED e2e/test_admin_access.py::test_guest_admin_url_goes_login[chromium] - ...
+FAILED e2e/test_admin_access.py::test_staff_sees_admin_link_not_member_links[chromium]
+FAILED e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-admin]
+FAILED e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-product_manager]
+FAILED e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-marketing]
+FAILED e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-support]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-website]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-service]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-website]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-service]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-website]
+FAILED e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-service]
+FAILED e2e/test_admin_access.py::test_staff_login_lands_on_dashboard[chromium]
+=================== 14 failed, 2 passed in 80.38s (0:01:20) ====================
