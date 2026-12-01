@@ -38,7 +38,7 @@ FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_coupon
 FAILED tests/test_order_cancel.py::test_member_cancel_others_order_is_404
 1 failed, 249 passed in 10.70s
 
-## M6a 會員端逾時分支 COMMIT 改 ROLLBACK
+## M6a 會員端整段 COMMIT 改 ROLLBACK
 FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[-1]
 FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[0]
 FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member]
@@ -47,7 +47,7 @@ FAILED tests/test_order_cancel.py::test_concurrent_cancel_once
 FAILED tests/test_order_cancel.py::test_cancel_and_summary_no_deadlock
 6 failed, 244 passed in 10.07s
 
-## M6b 後台端逾時分支 COMMIT 改 ROLLBACK
+## M6b 後台端整段 COMMIT 改 ROLLBACK
 FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[-1]
 FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[0]
 FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin]
@@ -67,3 +67,11 @@ FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member]
 ## M6d 後台端只在逾時分支 COMMIT 改 ROLLBACK
 FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin]
 1 failed, 249 passed in 10.66s
+
+# Fix round 1
+
+## M8 cancelOrder 內「有任何付款嘗試就 409」（忽略交易時限，取代 paymentInProgress）
+FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notify_does_not_revive[member]
+FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notify_does_not_revive[admin]
+2 failed, 30 passed in 4.08s
+（test_cancel_in_progress_is_409 在此突變下仍綠，因此新測試不是重複覆蓋；還原後 32 passed。）

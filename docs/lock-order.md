@@ -1,6 +1,6 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`）。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
@@ -237,8 +237,8 @@ P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trad
 
 - 取消與另一個取消：兩者都在 `orders` 上排隊，後到者鎖到之後讀到 2 → 409，不會同時改子列。
 - 取消與結帳摘要（`GET /checkout/summary/:order_id`，§3，`controllers/checkout.js:244` 取 `orders` `FOR UPDATE`、`:246` `expireIfOverdue`、持有到 `:266` COMMIT）：兩者第一個鎖都是同一張 `orders` 列，後者等前者；摘要只讀（逾時才寫，同樣是例外 A 的三步）。沒有第二個鎖，不成環。
-- 取消與 preview／付款／notify／退款／取消折扣：同樣第一個鎖是 `orders`，且都在持有它之後才碰 `user_coupon`／`point_record`／`user_level`（§2、§5、§6、§8、§3）。取消只在持有 `orders` 之後做 `DELETE point_record`、`UPDATE user_coupon`、UPDATE `orders`／`order_item`，這些子列只會被持有該訂單鎖的交易修改，所以取消不會等別人持有的子列鎖。
-- 唯一一個「不先鎖 `orders`」就取子列鎖的路徑是 §13 解除綁定（`controllers/admin.js:304` 對 `user_coupon` `FOR UPDATE`）與 §4 `reserveDiscount` 對「別張訂單保留的券」（`utils/trade.js:303`）：它們只持有一把鎖、取得後不再等，取消路徑等的是 `orders`，不會反向等它們；取消 `UPDATE user_coupon`（`releaseReservations`）只會碰 `order_id = 本訂單` 的列，不會碰到被別張訂單保留的那一列。
+- 取消與 preview／付款／notify／退款／取消折扣：同樣第一個鎖是 `orders`，且都在持有它之後才碰 `user_coupon`／`point_record`／`user_level`（§2、§5、§6、§8、§3）。取消只在持有 `orders` 之後做 `DELETE point_record`、`UPDATE user_coupon`、UPDATE `orders`／`order_item`，取消的這些寫入會單向等待另兩類持有者，見下一條。
+- 取消在 `releaseReservations`（`utils/trade.js:464` 呼叫、函式本體 `:106-116`，其中 `:111-115` 是 `UPDATE user_coupon`）可能單向等待兩類已持有該 `user_coupon` 列的交易：`reserveDiscount`（`utils/trade.js:303`，只依 `user_id` + `coupon_id` 上 `FOR UPDATE`；持有者事先已用 `lockOrder` 鎖住自己訂單的 `orders`）與 §13 解除綁定（`controllers/admin.js:304`）。這些持有者拿到該 `user_coupon` 列之後，只會讀取後回 409（`utils/trade.js:264-267`，`evaluateDiscount`）、直接刪除（`controllers/admin.js:316`），或只動自己訂單的列，不會再等取消方持有的 `orders` 或其子列，所以只會單向等待、不形成環。
 - `cancelPendingOrders`（`utils/trade.js:229`，checkout 建單時）以 `ORDER BY created_at FOR UPDATE` 鎖該會員全部未付款訂單，已持有 `user` 的 `NO KEY UPDATE`（`controllers/checkout.js:29`）；取消路徑不取 `user` 鎖，且只鎖一張 `orders`，所以不會與它互等成環：兩者在 `orders` 上，最多一方等另一方 COMMIT。
 
 付款成功通知打到已取消訂單：沿用 P4 §5.5 第 7 步（§6「訂單不是 0」分支），只記錄 `payment`、訂單維持原狀。既有測試涵蓋「訂單已被取消（狀態 2）」這個前提：`tests/test_trade_payment.py::test_success_after_cancel_is_recorded_only`、`::test_success_after_cancel_with_discount_is_recorded_only`、`::test_failure_notify_after_cancel_with_discount_is_recorded_only`（這三個以建新單取消舊單造出狀態 2，不是走本節的取消 API；本 Task 沒有新增「手動取消後再收到通知」的測試，因為兩者的訂單狀態與子列結果相同，不擴大範圍）。
