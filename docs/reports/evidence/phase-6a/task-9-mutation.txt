@@ -1,0 +1,52 @@
+=== M1 isMemberApi 拿掉 /admin ===
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.wait_for_url: Timeout 10000ms exceeded.
+E   =========================== logs ===========================
+E   waiting for navigation to "**/#/admin/login" until "load"
+E   ============================================================
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_admin_api_401_redirects_to_login[chromium]
+1 failed in 11.22s
+=== M2 全部角色帶 role='' ===
+e2e/test_admin_members.py:60: in test_admin_lists_and_filters_members
+    expect(rows).to_have_count(20)
+E   AssertionError: Locator expected to have count '20'
+E   Actual value: 0 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("admin-member-row") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-member-row")
+E       14 × locator resolved to 0 elements
+E          - unexpected value "0"
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_admin_lists_and_filters_members[chromium]
+1 failed in 6.25s
+=== M3 儲存角色不看 can('role:write') ===
+E       - combobox:
+E         - option "超級管理員"
+E         - option "商品管理員"
+E         - option "行銷"
+E         - option "客服" [selected]
+E         - option "一般會員"
+E       - button "儲存角色"
+E   - img
+E   - img
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_marketing_can_view_but_not_change_role[chromium]
+1 failed in 5.90s
+=== M4 操作者本人仍顯示下拉 ===
+E       - combobox:
+E         - option "超級管理員" [selected]
+E         - option "商品管理員"
+E         - option "行銷"
+E         - option "客服"
+E         - option "一般會員"
+E       - button "儲存角色"
+E   - img
+E   - img
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_admin_cannot_change_own_role_in_ui[chromium]
+1 failed in 5.93s
