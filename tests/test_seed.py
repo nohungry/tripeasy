@@ -7,15 +7,17 @@ from collections import Counter, defaultdict
 from typing import NamedTuple
 
 import jwt
+import pytest
 
-from conftest import BUILD_SCRIPT, ROOT, load_build_seed
+from conftest import BUILD_SCRIPT, ROOT, load_build_seed, login_token
+from permission_table import EXPECTED
 
 SEED = ROOT / "db" / "seed" / "R__seed.sql"
 
 # 每張表的確切筆數（契約 §0.1 seed 目標值第 1 項；契約沒列的子表筆數由 extra_seed.sql 決定）。
 # 重複的 volume 或殘留的舊列都會讓筆數不符，所以用 exact count
 SEED_COUNTS = {
-    "user": 3, "socialLogin": 3, "user_level": 3, "coupon": 5,
+    "user": 6, "socialLogin": 3, "user_level": 6, "coupon": 5,
     "tour": 23, "tour_detail": 19, "restaurant": 5, "restaurant_business": 35,
     "restaurant_menu": 12, "hotel": 6, "hotel_room": 12, "notification": 9,
     "country": 37, "region": 87, "cart": 3, "cart_item": 6,
@@ -53,6 +55,9 @@ def test_seed_is_rerunnable(tx):
 
 SEED_PASSWORD = "Tripeasy123"  # 跟 .env.example 的註解一致
 SEED_USERS = {"alice@example.com": "User", "bob@example.com": "admin", "carol@example.com": "User"}
+SEED_STAFF = {
+    "pm@example.com": "product_manager", "marketing@example.com": "marketing", "support@example.com": "support",
+}
 IMAGE_NAMES = ("tour", "feature", "hidden", "badge", "avatar")
 
 
@@ -78,9 +83,36 @@ def test_seed_user_can_login(api):
 
 def test_seed_roles_match_authorize_roles(db):
     rows = db.execute(
-        'SELECT email, role FROM "user" WHERE email = ANY(%s)', (list(SEED_USERS),)
+        'SELECT email, role FROM "user" WHERE email = ANY(%s)', (list(SEED_USERS | SEED_STAFF),)
     ).fetchall()
-    assert dict(rows) == SEED_USERS
+    assert dict(rows) == SEED_USERS | SEED_STAFF
+
+
+def test_seed_staff_have_level_row(db):
+    rows = db.execute(
+        'SELECT u.email, count(l.level_id), min(l.travel_point), min(l.level), min(l.name)'
+        ' FROM "user" u LEFT JOIN user_level l USING (user_id) WHERE u.email = ANY(%s) GROUP BY u.email',
+        (list(SEED_STAFF),),
+    ).fetchall()
+    assert {r[0]: r[1:] for r in rows} == {e: (1, 0, "Level 1", "初心旅人") for e in SEED_STAFF}
+
+
+@pytest.mark.parametrize("email", list(SEED_STAFF))
+def test_seed_staff_can_get_login_status(api, db, email):
+    user_id, role = db.execute('SELECT user_id::text, role FROM "user" WHERE email = %s', (email,)).fetchone()
+    token = login_token({"user_id": user_id, "role": role})
+    r = api.get("/api/v1/auth/userinfo/login/status", headers={"Authorization": f"Bearer {token}"})
+    assert r.status_code == 200, r.text
+    user = r.json()["data"]["user"]
+    assert user["role"] == SEED_STAFF[email]
+    assert set(user["permissions"]) == EXPECTED[SEED_STAFF[email]]
+
+
+def test_seed_orders_have_no_none_discount_type(db):
+    (n,) = db.execute("SELECT count(*) FROM orders WHERE discount_type = 'none'").fetchone()
+    assert n == 0
+    rows = db.execute("SELECT DISTINCT discount_type FROM orders").fetchall()
+    assert {r[0] for r in rows} == {None, "coupon", "point"}
 
 
 def test_seed_admin_passes_authorize_roles(api):
@@ -272,26 +304,26 @@ class Order(NamedTuple):
 
 # 第 9 項的 20 張訂單
 ORDERS = [Order(*row) for row in (
-    (1, "alice", HOKKAIDO, 1, 1, 45000, 40500, "credit_card", "none", None),
+    (1, "alice", HOKKAIDO, 1, 1, 45000, 40500, "credit_card", None, None),
     (2, "bob", HOKKAIDO, 1, 1, 45000, 40500, "credit_card", "coupon", 40490),
-    (3, "carol", HOKKAIDO, 1, 1, 45000, 40500, "credit_card", "none", None),
+    (3, "carol", HOKKAIDO, 1, 1, 45000, 40500, "credit_card", None, None),
     (4, "alice", MALDIVES, 1, 1, 98000, 83300, "credit_card", "coupon", 83000),
-    (5, "carol", MALDIVES, 1, 1, 98000, 83300, "atm", "none", None),
+    (5, "carol", MALDIVES, 1, 1, 98000, 83300, "atm", None, None),
     (6, "bob", NZ, 1, 1, 85000, None, "credit_card", "coupon", 84700),
     (7, "alice", KAOHSIUNG, 1, 2, 8400, None, "credit_card", "point", 8200),
-    (8, "bob", KAOHSIUNG, 1, 3, 12600, None, "cvs", "none", None),
+    (8, "bob", KAOHSIUNG, 1, 3, 12600, None, "cvs", None, None),
     (9, "carol", OSAKA, 1, 2, 30000, None, "credit_card", "point", 29680),
-    (10, "alice", SEOUL, 1, 2, 19000, None, "credit_card", "none", None),
-    (11, "carol", SEOUL, 1, 1, 9500, None, "credit_card", "none", None),
-    (12, "bob", PARIS, 1, 1, 22000, None, "credit_card", "none", None),
+    (10, "alice", SEOUL, 1, 2, 19000, None, "credit_card", None, None),
+    (11, "carol", SEOUL, 1, 1, 9500, None, "credit_card", None, None),
+    (12, "bob", PARIS, 1, 1, 22000, None, "credit_card", None, None),
     (13, "bob", BANGKOK, 1, 2, 18000, None, "credit_card", "point", 17600),
-    (14, "carol", BANGKOK, 1, 1, 9000, None, "credit_card", "none", None),
-    (15, "alice", OKINAWA, 1, 2, 17600, None, "credit_card", "none", None),
+    (14, "carol", BANGKOK, 1, 1, 9000, None, "credit_card", None, None),
+    (15, "alice", OKINAWA, 1, 2, 17600, None, "credit_card", None, None),
     (16, "alice", ITALY, -1, 1, 72000, None, None, None, None),
-    (17, "bob", OSAKA, 0, 1, 15000, None, "atm", "none", None),
-    (18, "carol", NZ, 2, 1, 85000, None, "credit_card", "none", None),
-    (19, "carol", PARIS, 3, 1, 22000, None, "credit_card", "none", None),
-    (20, "alice", NZ, 4, 1, 85000, None, "cvs", "none", None),
+    (17, "bob", OSAKA, 0, 1, 15000, None, "atm", None, None),
+    (18, "carol", NZ, 2, 1, 85000, None, "credit_card", None, None),
+    (19, "carol", PARIS, 3, 1, 22000, None, "credit_card", None, None),
+    (20, "alice", NZ, 4, 1, 85000, None, "cvs", None, None),
 )]
 ADDRESS_PHONE = {
     "alice": ("台北市中山區南京東路3段123號", "0987654321"),

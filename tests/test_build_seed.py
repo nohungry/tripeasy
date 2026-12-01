@@ -129,3 +129,46 @@ def test_merge_auto_settings_tie_takes_smaller_id():
     build_seed.merge_duplicate_auto_settings(by)
     [row] = by["auto_setting"].rows
     assert row[0] == "'a'" and row[2] == "0" and row[4] == "'Small'"
+
+
+# ---- P6a Task 8：工作人員帳號與無折扣 NULL ----
+
+STAFF = {"pm@example.com": "product_manager", "marketing@example.com": "marketing", "support@example.com": "support"}
+
+
+def _built():
+    return build_seed.build(
+        build_seed.SOURCE.read_text(encoding="utf-8"), build_seed.EXTRA.read_text(encoding="utf-8")
+    )
+
+
+def _table_rows(text, table):
+    block = re.search(rf'INSERT INTO "{table}".*?ON CONFLICT DO NOTHING;', text, re.S).group(0)
+    [ins] = build_seed.parse_inserts(block.replace("ON CONFLICT DO NOTHING", ""))
+    return [dict(zip(ins.columns, (build_seed.unquote(v) if v.startswith("'") else v for v in row))) for row in ins.rows]
+
+
+def test_build_includes_staff_users_with_roles():
+    users = {r["email"]: r for r in _table_rows(_built(), "user")}
+    assert {e: users[e]["role"] for e in STAFF if e in users} == STAFF
+    assert all(V4.match(users[e]["user_id"]) for e in STAFF if e in users)
+    assert all(users[e]["password"] == build_seed.SEED_PASSWORD_HASH for e in STAFF if e in users)
+
+
+def test_build_staff_have_level_row_with_remapped_user_id():
+    text = _built()
+    users = {r["email"]: r["user_id"] for r in _table_rows(text, "user")}
+    levels = _table_rows(text, "user_level")
+    by_user = {r["user_id"]: r for r in levels}
+    for email in STAFF:
+        row = by_user.get(users.get(email))
+        assert row is not None, email
+        assert (row["level"], row["name"], row["travel_point"]) == ("Level 1", "初心旅人", "0")
+        assert V4.match(row["level_id"])
+
+
+def test_build_orders_have_no_none_discount_type():
+    orders = _table_rows(_built(), "orders")
+    assert len(orders) == 20
+    assert "none" not in {r["discount_type"] for r in orders}
+    assert {r["discount_type"] for r in orders} == {"NULL", "coupon", "point"}

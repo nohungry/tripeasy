@@ -1,0 +1,202 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 94 items
+
+tests/test_seed.py::test_flyway_applied_seed PASSED                      [  1%]
+tests/test_seed.py::test_seed_loaded_every_table FAILED                  [  2%]
+tests/test_seed.py::test_seed_is_rerunnable PASSED                       [  3%]
+tests/test_seed.py::test_seed_file_is_generated_from_source PASSED       [  4%]
+tests/test_seed.py::test_seed_user_can_login PASSED                      [  5%]
+tests/test_seed.py::test_seed_roles_match_authorize_roles FAILED         [  6%]
+tests/test_seed.py::test_seed_staff_have_level_row FAILED                [  7%]
+tests/test_seed.py::test_seed_staff_can_get_login_status[pm@example.com] FAILED [  8%]
+tests/test_seed.py::test_seed_staff_can_get_login_status[marketing@example.com] FAILED [  9%]
+tests/test_seed.py::test_seed_staff_can_get_login_status[support@example.com] FAILED [ 10%]
+tests/test_seed.py::test_seed_orders_have_no_none_discount_type FAILED   [ 11%]
+tests/test_seed.py::test_seed_admin_passes_authorize_roles PASSED        [ 12%]
+tests/test_seed.py::test_seed_dates_are_relative_to_load_day PASSED      [ 13%]
+tests/test_seed.py::test_seed_uses_local_placeholder_images PASSED       [ 14%]
+tests/test_seed.py::test_seed_primary_keys_are_v4 PASSED                 [ 15%]
+tests/test_seed.py::test_seed_natural_keys_are_not_duplicated PASSED     [ 17%]
+tests/test_seed.py::test_seed_coupon_codes_match_validator PASSED        [ 18%]
+tests/test_seed.py::test_seed_one_cart_per_user PASSED                   [ 19%]
+tests/test_seed.py::test_seed_foreign_keys_follow_column_owner PASSED    [ 20%]
+tests/test_seed.py::test_seed_source_ids_are_all_remapped PASSED         [ 21%]
+tests/test_seed.py::test_seed_home_sections_have_two_pages PASSED        [ 22%]
+tests/test_seed.py::test_seed_search_list_has_two_pages PASSED           [ 23%]
+tests/test_seed.py::test_seed_rankings_are_distinct PASSED               [ 24%]
+tests/test_seed.py::test_seed_promotions_cover_in_and_out_of_period PASSED [ 25%]
+tests/test_seed.py::test_seed_travel_tours_have_distinct_start_dates PASSED [ 26%]
+tests/test_seed.py::test_seed_cart_items_start_in_future PASSED          [ 27%]
+tests/test_seed.py::test_seed_favorite_times_are_distinct PASSED         [ 28%]
+tests/test_seed.py::test_seed_orders_match_contract FAILED               [ 29%]
+tests/test_seed.py::test_seed_promo_orders_fall_inside_promo_window PASSED [ 30%]
+tests/test_seed.py::test_seed_alice_paid_orders_newest_first PASSED      [ 31%]
+tests/test_seed.py::test_seed_payment_status_coverage PASSED             [ 32%]
+tests/test_seed.py::test_seed_points_follow_rules PASSED                 [ 34%]
+tests/test_seed.py::test_seed_reward_points_by_paid_amount PASSED        [ 35%]
+tests/test_seed.py::test_seed_payment_amount_matches_paid PASSED         [ 36%]
+tests/test_seed.py::test_seed_user_coupons_point_to_rebuilt_orders PASSED [ 37%]
+tests/test_seed.py::test_seed_web_reviews_for_home PASSED                [ 38%]
+tests/test_build_seed.py::test_seed_id_is_deterministic_v4 PASSED        [ 39%]
+tests/test_build_seed.py::test_parse_inserts_round_trip PASSED           [ 40%]
+tests/test_build_seed.py::test_remap_follows_column_owner PASSED         [ 41%]
+tests/test_build_seed.py::test_emit_round_trip PASSED                    [ 42%]
+tests/test_build_seed.py::test_remap_asserts_when_foreign_key_has_no_mapping PASSED [ 43%]
+tests/test_build_seed.py::test_remap_keeps_null_foreign_keys PASSED      [ 44%]
+tests/test_build_seed.py::test_remap_asserts_on_unknown_user_with_message PASSED [ 45%]
+tests/test_build_seed.py::test_alice_auto_settings_merged PASSED         [ 46%]
+tests/test_build_seed.py::test_merge_auto_settings_prefers_newer_updated_at PASSED [ 47%]
+tests/test_build_seed.py::test_merge_auto_settings_tie_takes_smaller_id PASSED [ 48%]
+tests/test_build_seed.py::test_build_includes_staff_users_with_roles FAILED [ 50%]
+tests/test_build_seed.py::test_build_staff_have_level_row_with_remapped_user_id FAILED [ 51%]
+tests/test_build_seed.py::test_build_orders_have_no_none_discount_type FAILED [ 52%]
+tests/test_db_contract.py::test_normalize_type PASSED                    [ 53%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[hotel_booking] PASSED [ 54%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[restaurant_booking] PASSED [ 55%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[restaurant_business_parsed] PASSED [ 56%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[restaurant_isclosed] PASSED [ 57%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_base] PASSED [ 58%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_hotel] PASSED [ 59%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_restaurant] PASSED [ 60%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_tour_detail] PASSED [ 61%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_travel] PASSED [ 62%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_travel_most_favorited] PASSED [ 63%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[tour_travel_popular] PASSED [ 64%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_adminList] PASSED [ 65%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_cartList] PASSED [ 67%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_couponList] PASSED [ 68%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_favorite] PASSED [ 69%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_level_point_coupon] PASSED [ 70%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_level_review_forHome] PASSED [ 71%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_orderList] PASSED [ 72%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_order_item] PASSED [ 73%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_orders] PASSED [ 74%]
+tests/test_db_contract.py::test_object_exists_with_exact_identifier[user_user_level] PASSED [ 75%]
+tests/test_db_contract.py::test_view_columns_match_contract[restaurant_business_parsed] PASSED [ 76%]
+tests/test_db_contract.py::test_view_columns_match_contract[tour_base] PASSED [ 77%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_adminList] PASSED [ 78%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_cartList] PASSED [ 79%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_couponList] PASSED [ 80%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_favorite] PASSED [ 81%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_level_point_coupon] PASSED [ 82%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_level_review_forHome] PASSED [ 84%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_orderList] PASSED [ 85%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_order_item] PASSED [ 86%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_orders] PASSED [ 87%]
+tests/test_db_contract.py::test_view_columns_match_contract[user_user_level] PASSED [ 88%]
+tests/test_db_contract.py::test_function_signature_matches_contract[hotel_booking] PASSED [ 89%]
+tests/test_db_contract.py::test_function_signature_matches_contract[restaurant_booking] PASSED [ 90%]
+tests/test_db_contract.py::test_function_signature_matches_contract[restaurant_isclosed] PASSED [ 91%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_hotel] PASSED [ 92%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_restaurant] PASSED [ 93%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_tour_detail] PASSED [ 94%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_travel] PASSED [ 95%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_travel_most_favorited] PASSED [ 96%]
+tests/test_db_contract.py::test_function_signature_matches_contract[tour_travel_popular] PASSED [ 97%]
+tests/test_db_contract.py::test_views_functions_file_is_rerunnable PASSED [ 98%]
+tests/test_db_contract.py::test_contract_lists_all_21_objects PASSED     [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_seed_loaded_every_table _________________________
+tests/test_seed.py:46: in test_seed_loaded_every_table
+    assert not wrong, f"（實際, 預期）：{wrong}"
+E   AssertionError: （實際, 預期）：{'user': (3, 6), 'user_level': (3, 6)}
+E   assert not {'user': (3, 6), 'user_level': (3, 6)}
+____________________ test_seed_roles_match_authorize_roles _____________________
+tests/test_seed.py:88: in test_seed_roles_match_authorize_roles
+    assert dict(rows) == SEED_USERS | SEED_STAFF
+E   AssertionError: assert {'alice@examp....com': 'User'} == {'alice@examp...rketing', ...}
+E     
+E     Omitting 3 identical items, use -vv to show
+E     Right contains 3 more items:
+E     {'marketing@example.com': 'marketing',
+E      'pm@example.com': 'product_manager',
+E      'support@example.com': 'support'}
+E     ...
+E     
+E     ...Full output truncated (9 lines hidden), use '-vv' to show
+________________________ test_seed_staff_have_level_row ________________________
+tests/test_seed.py:97: in test_seed_staff_have_level_row
+    assert {r[0]: r[1:] for r in rows} == {e: (1, 0, "Level 1", "初心旅人") for e in SEED_STAFF}
+E   AssertionError: assert {} == {'marketing@e...l 1', '初心旅人')}
+E     
+E     Right contains 3 more items:
+E     {'marketing@example.com': (1, 0, 'Level 1', '初心旅人'),
+E      'pm@example.com': (1, 0, 'Level 1', '初心旅人'),
+E      'support@example.com': (1, 0, 'Level 1', '初心旅人')}
+E     
+E     Full diff:...
+E     
+E     ...Full output truncated (21 lines hidden), use '-vv' to show
+_____________ test_seed_staff_can_get_login_status[pm@example.com] _____________
+tests/test_seed.py:102: in test_seed_staff_can_get_login_status
+    user_id, role = db.execute('SELECT user_id::text, role FROM "user" WHERE email = %s', (email,)).fetchone()
+E   TypeError: cannot unpack non-iterable NoneType object
+_________ test_seed_staff_can_get_login_status[marketing@example.com] __________
+tests/test_seed.py:102: in test_seed_staff_can_get_login_status
+    user_id, role = db.execute('SELECT user_id::text, role FROM "user" WHERE email = %s', (email,)).fetchone()
+E   TypeError: cannot unpack non-iterable NoneType object
+__________ test_seed_staff_can_get_login_status[support@example.com] ___________
+tests/test_seed.py:102: in test_seed_staff_can_get_login_status
+    user_id, role = db.execute('SELECT user_id::text, role FROM "user" WHERE email = %s', (email,)).fetchone()
+E   TypeError: cannot unpack non-iterable NoneType object
+_________________ test_seed_orders_have_no_none_discount_type __________________
+tests/test_seed.py:113: in test_seed_orders_have_no_none_discount_type
+    assert n == 0
+E   assert 13 == 0
+_______________________ test_seed_orders_match_contract ________________________
+tests/test_seed.py:507: in test_seed_orders_match_contract
+    assert r[2:] == want, f"#{o.n}：{r[2:]} != {want}"
+E   AssertionError: #1：(1, 1, 1, 45000.0, 45000.0, 40500.0, 'credit_card', 'none', None, '台北市中山區南京東路3段123號', '0987654321', 9, 9) != (1, 1, 1, 45000, 45000, 40500, 'credit_card', None, None, '台北市中山區南京東路3段123號', '0987654321', 9, 9)
+E   assert (1, 1, 1, 450... 40500.0, ...) == (1, 1, 1, 450...0, 40500, ...)
+E     
+E     At index 7 diff: 'none' != None
+E     
+E     Full diff:
+E       (
+E           1,
+E           1,...
+E     
+E     ...Full output truncated (21 lines hidden), use '-vv' to show
+__________________ test_build_includes_staff_users_with_roles __________________
+tests/test_build_seed.py:153: in test_build_includes_staff_users_with_roles
+    assert {e: users[e]["role"] for e in STAFF if e in users} == STAFF
+E   AssertionError: assert {} == {'marketing@e...m': 'support'}
+E     
+E     Right contains 3 more items:
+E     {'marketing@example.com': 'marketing',
+E      'pm@example.com': 'product_manager',
+E      'support@example.com': 'support'}
+E     
+E     Full diff:...
+E     
+E     ...Full output truncated (6 lines hidden), use '-vv' to show
+____________ test_build_staff_have_level_row_with_remapped_user_id _____________
+tests/test_build_seed.py:165: in test_build_staff_have_level_row_with_remapped_user_id
+    assert row is not None, email
+E   AssertionError: pm@example.com
+E   assert None is not None
+_________________ test_build_orders_have_no_none_discount_type _________________
+tests/test_build_seed.py:171: in test_build_orders_have_no_none_discount_type
+    orders = _table_rows(_built(), "orders")
+tests/test_build_seed.py:146: in _table_rows
+    block = re.search(rf'INSERT INTO "{table}".*?ON CONFLICT DO NOTHING;', text, re.S).group(0)
+E   AttributeError: 'NoneType' object has no attribute 'group'
+=========================== short test summary info ============================
+FAILED tests/test_seed.py::test_seed_loaded_every_table - AssertionError: （...
+FAILED tests/test_seed.py::test_seed_roles_match_authorize_roles - AssertionE...
+FAILED tests/test_seed.py::test_seed_staff_have_level_row - AssertionError: a...
+FAILED tests/test_seed.py::test_seed_staff_can_get_login_status[pm@example.com]
+FAILED tests/test_seed.py::test_seed_staff_can_get_login_status[marketing@example.com]
+FAILED tests/test_seed.py::test_seed_staff_can_get_login_status[support@example.com]
+FAILED tests/test_seed.py::test_seed_orders_have_no_none_discount_type - asse...
+FAILED tests/test_seed.py::test_seed_orders_match_contract - AssertionError: ...
+FAILED tests/test_build_seed.py::test_build_includes_staff_users_with_roles
+FAILED tests/test_build_seed.py::test_build_staff_have_level_row_with_remapped_user_id
+FAILED tests/test_build_seed.py::test_build_orders_have_no_none_discount_type
+======================== 11 failed, 83 passed in 0.79s =========================
