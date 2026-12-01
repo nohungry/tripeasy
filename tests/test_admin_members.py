@@ -1,6 +1,7 @@
 """P6a Task 5：後台會員列表（角色、總數、關鍵字、角色篩選、穩定排序、超出頁數、LIKE 跳脫）。
 P6a Task 6：換角色（不能改自己、鎖內確認操作者仍是 admin、鎖模式、user_ids 正規化、併發）。"""
 import threading
+import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -240,8 +241,6 @@ def test_role_change_takes_effect_immediately(api, db, make_user):
 
 def _wait_done(future, timeout=10.0):
     """有期限地輪詢 future，不用固定秒數；逾時回 False。"""
-    import time
-
     deadline = time.monotonic() + timeout
     while time.monotonic() < deadline:
         if future.done():
@@ -274,10 +273,15 @@ def test_role_change_does_not_conflict_with_key_share_lock(api, db, make_user):
 def test_target_is_locked_in_same_ordered_pass(api, db, make_user):
     """目標與 admin 列在同一趟依 user_id 遞增順序鎖：請求卡在較大的 admin 列時，較小的目標列已被鎖住。"""
     a = make_user(role="admin")
-    x, y = make_user(role="admin"), make_user(role="support")
-    d, c = sorted([x, y], key=lambda u: u["user_id"], reverse=True)  # d.id > c.id
-    db.execute('UPDATE "user" SET role = \'admin\' WHERE user_id = %s', (d["user_id"],))
-    db.execute('UPDATE "user" SET role = \'support\' WHERE user_id = %s', (c["user_id"],))
+    # 先建 d（較大 id 的 admin）再建 c（較小 id 的目標），讓堆積實體順序是 d 先 c 後：
+    # 若查詢沒有 ORDER BY user_id，會先掃到 d 而卡住，c 還沒被鎖，測試必紅。
+    for _ in range(40):
+        d = make_user(role="admin")
+        c = make_user(role="support")
+        if d["user_id"] > c["user_id"]:
+            break
+    else:
+        raise AssertionError("找不到 d.id > c.id 的組合")
     holder = psycopg.connect(**_db_params())
     probe = psycopg.connect(**_db_params())
     pool = ThreadPoolExecutor(max_workers=1)
@@ -305,7 +309,7 @@ def test_target_is_locked_in_same_ordered_pass(api, db, make_user):
 
 def test_uppercase_own_id_is_400_self(api, db, make_user):
     a = make_user(role="admin")
-    r = _patch_roles(api, {**a, "user_id": a["user_id"]}, [{"user_id": a["user_id"].upper()}], "User")
+    r = _patch_roles(api, a, [{"user_id": a["user_id"].upper()}], "User")
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "不能修改自己的角色"
     assert _role(db, a) == "admin"
@@ -324,5 +328,5 @@ def test_own_id_in_braces_or_without_hyphens_is_400(api, db, make_user):
     for variant in ("{" + a["user_id"] + "}", a["user_id"].replace("-", "")):
         r = _patch_roles(api, a, [{"user_id": variant}], "User")
         assert r.status_code == 400, (variant, r.text)
-        assert "user_id" not in r.json()["message"]
+        assert r.json()["message"] == "「使用者」必須是標準格式的 UUID"
         assert _role(db, a) == "admin"

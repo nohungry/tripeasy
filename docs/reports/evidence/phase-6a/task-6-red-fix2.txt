@@ -1,0 +1,15 @@
+## 正常程式 10 次 test_target_is_locked_in_same_ordered_pass
+     10 1 passed
+0
+
+## 突變：拿掉 ORDER BY user_id，10 次 test_target_is_locked_in_same_ordered_pass
+     10 1 failed
+
+## 突變：拿掉 ORDER BY，test_admin_members.py 全檔
+tests/test_admin_members.py:306: AssertionError: 目標列沒有和 admin 列在同一趟鎖住
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass
+1 failed, 20 passed in 2.01s
+
+## 還原並重建後 10 次 test_target_is_locked_in_same_ordered_pass
+     10 1 passed
