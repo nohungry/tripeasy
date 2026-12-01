@@ -1,0 +1,247 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 40 items
+
+e2e/test_admin_members.py::test_admin_lists_and_filters_members[chromium] FAILED [  2%]
+e2e/test_admin_members.py::test_marketing_can_view_but_not_change_role[chromium] FAILED [  5%]
+e2e/test_admin_members.py::test_admin_cannot_change_own_role_in_ui[chromium] FAILED [  7%]
+e2e/test_admin_members.py::test_admin_changes_role_and_demoted_staff_reload_loses_menu[chromium] FAILED [ 10%]
+e2e/test_admin_members.py::test_admin_api_401_redirects_to_login[chromium] FAILED [ 12%]
+e2e/test_admin_access.py::test_member_typing_admin_url_goes_home[chromium] PASSED [ 15%]
+e2e/test_admin_access.py::test_guest_admin_url_goes_login[chromium] PASSED [ 17%]
+e2e/test_admin_access.py::test_staff_sees_admin_link_not_member_links[chromium] PASSED [ 20%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-admin] PASSED [ 22%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-product_manager] PASSED [ 25%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-marketing] PASSED [ 27%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-support] PASSED [ 30%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-website] PASSED [ 32%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-service] PASSED [ 35%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-website] PASSED [ 37%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-service] PASSED [ 40%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-website] PASSED [ 42%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-service] PASSED [ 45%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-website] PASSED [ 47%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-service] PASSED [ 50%]
+e2e/test_admin_access.py::test_staff_login_lands_on_dashboard[chromium] PASSED [ 52%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-product_manager-orders] PASSED [ 55%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-product_manager-members] PASSED [ 57%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-marketing-products] PASSED [ 60%]
+e2e/test_admin_access.py::test_member_opening_products_goes_home[chromium] PASSED [ 62%]
+e2e/test_admin_access.py::test_staff_with_permission_opens_placeholder[chromium-product_manager-products] PASSED [ 65%]
+e2e/test_admin_access.py::test_staff_with_permission_opens_placeholder[chromium-support-orders] PASSED [ 67%]
+e2e/test_admin_access.py::test_role_page_redirects_to_members_for_admin[chromium] FAILED [ 70%]
+e2e/test_admin_access.py::test_role_page_redirects_product_manager_to_dashboard[chromium] PASSED [ 72%]
+e2e/test_admin_access.py::test_logged_in_staff_opening_login_goes_dashboard[chromium] PASSED [ 75%]
+e2e/test_admin_access.py::test_guest_opening_manage_root_goes_login[chromium] PASSED [ 77%]
+e2e/test_admin_access.py::test_staff_opening_manage_root_goes_dashboard[chromium] PASSED [ 80%]
+e2e/test_admin_access.py::test_expired_token_opening_admin_directly_goes_login[chromium] PASSED [ 82%]
+e2e/test_admin_access.py::test_expired_token_other_page_then_in_site_navigation_goes_login[chromium] PASSED [ 85%]
+e2e/test_admin_access.py::test_staff_header_hides_cart_and_all_member_links[chromium] PASSED [ 87%]
+e2e/test_admin_access.py::test_member_header_shows_cart_and_member_links_without_admin_link[chromium] PASSED [ 90%]
+e2e/test_admin_access.py::test_staff_mobile_header_has_admin_link_only[chromium] PASSED [ 92%]
+e2e/test_admin_access.py::test_member_mobile_header_shows_profile_arrow[chromium] PASSED [ 95%]
+e2e/test_admin_access.py::test_staff_logout_from_admin_layout_restores_member_header[chromium] PASSED [ 97%]
+e2e/test_admin_access.py::test_staff_login_does_not_persist_role_or_permissions[chromium] PASSED [100%]
+
+=================================== FAILURES ===================================
+________________ test_admin_lists_and_filters_members[chromium] ________________
+e2e/test_admin_members.py:60: in test_admin_lists_and_filters_members
+    expect(rows).to_have_count(20)
+E   AssertionError: Locator expected to have count '20'
+E   Actual value: 0 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("admin-member-row") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-member-row")
+E       14 × locator resolved to 0 elements
+E          - unexpected value "0"
+____________ test_marketing_can_view_but_not_change_role[chromium] _____________
+e2e/test_admin_members.py:93: in test_marketing_can_view_but_not_change_role
+    expect(page.get_by_text(target["email"])).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("p0-79d50ac7@example.com") with timeout 5000ms
+E     - waiting for get_by_text("p0-79d50ac7@example.com")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 行銷
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+______________ test_admin_cannot_change_own_role_in_ui[chromium] _______________
+e2e/test_admin_members.py:104: in test_admin_cannot_change_own_role_in_ui
+    expect(page.get_by_text(admin["email"])).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("p0-d3c655fe@example.com") with timeout 5000ms
+E     - waiting for get_by_text("p0-d3c655fe@example.com")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 超級管理員
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+____ test_admin_changes_role_and_demoted_staff_reload_loses_menu[chromium] _____
+e2e/test_admin_members.py:132: in test_admin_changes_role_and_demoted_staff_reload_loses_menu
+    expect(page.get_by_text(support["email"])).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("p0-027c8f6d@example.com") with timeout 5000ms
+E     - waiting for get_by_text("p0-027c8f6d@example.com")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 超級管理員
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+_______________ test_admin_api_401_redirects_to_login[chromium] ________________
+e2e/test_admin_members.py:155: in test_admin_api_401_redirects_to_login
+    expect(page.get_by_test_id("admin-member-row").first).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_test_id("admin-member-row").first with timeout 5000ms
+E     - waiting for get_by_test_id("admin-member-row").first
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 超級管理員
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+___________ test_role_page_redirects_to_members_for_admin[chromium] ____________
+e2e/test_admin_access.py:137: in test_role_page_redirects_to_members_for_admin
+    expect(page.get_by_role("heading", name="會員管理")).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_role("heading", name="會員管理") with timeout 5000ms
+E     - waiting for get_by_role("heading", name="會員管理")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 超級管理員
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_admin_lists_and_filters_members[chromium]
+FAILED e2e/test_admin_members.py::test_marketing_can_view_but_not_change_role[chromium]
+FAILED e2e/test_admin_members.py::test_admin_cannot_change_own_role_in_ui[chromium]
+FAILED e2e/test_admin_members.py::test_admin_changes_role_and_demoted_staff_reload_loses_menu[chromium]
+FAILED e2e/test_admin_members.py::test_admin_api_401_redirects_to_login[chromium]
+FAILED e2e/test_admin_access.py::test_role_page_redirects_to_members_for_admin[chromium]
+======================== 6 failed, 34 passed in 54.45s =========================

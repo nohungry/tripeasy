@@ -122,7 +122,7 @@ def test_member_opening_products_goes_home(page: Page, make_user):
 
 @pytest.mark.parametrize(
     "role,target",
-    [("product_manager", "products"), ("support", "orders"), ("marketing", "members")],
+    [("product_manager", "products"), ("support", "orders")],
 )
 def test_staff_with_permission_opens_placeholder(page: Page, make_user, role, target):
     _login(page, make_user(role=role))
@@ -134,7 +134,7 @@ def test_staff_with_permission_opens_placeholder(page: Page, make_user, role, ta
 def test_role_page_redirects_to_members_for_admin(page: Page, make_user):
     _login(page, make_user(role="admin"))
     _open(page, "#/admin/manage/role")
-    expect(page.get_by_text("建置中")).to_be_visible()
+    expect(page.get_by_role("heading", name="會員管理")).to_be_visible()
     expect(page).to_have_url(re.compile(r"/#/admin/manage/members$"))
 
 
