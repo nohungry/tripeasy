@@ -1,0 +1,37 @@
+=== 新紅燈（詳情頁錯誤處理）===
+.....FF                                                                  [100%]
+=================================== FAILURES ===================================
+_______ test_member_detail_not_found_shows_inline_message_only[chromium] _______
+e2e/test_admin_members.py:181: in test_member_detail_not_found_shows_inline_message_only
+    expect(page.get_by_text("查無此會員")).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("查無此會員") with timeout 5000ms
+E     - waiting for get_by_text("查無此會員")
+E   
+E   Aria snapshot:
+E   - dialog "failed":
+E     - heading "failed" [level=2]
+E     - text: ID 格式不正確，需為 UUID 格式
+E     - button "OK"
+________ test_member_detail_server_error_shows_inline_failure[chromium] ________
+e2e/test_admin_members.py:194: in test_member_detail_server_error_shows_inline_failure
+    expect(page.get_by_text("會員資料載入失敗，請稍後再試")).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("會員資料載入失敗，請稍後再試") with timeout 5000ms
+E     - waiting for get_by_text("會員資料載入失敗，請稍後再試")
+E   
+E   Aria snapshot:
+E   - dialog "error":
+E     - heading "error" [level=2]
+E     - text: x
+E     - button "OK"
+=========================== short test summary info ============================
+FAILED e2e/test_admin_members.py::test_member_detail_not_found_shows_inline_message_only[chromium]
+FAILED e2e/test_admin_members.py::test_member_detail_server_error_shows_inline_failure[chromium]
+2 failed, 5 passed in 13.91s

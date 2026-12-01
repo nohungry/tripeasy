@@ -59,8 +59,13 @@ def test_admin_lists_and_filters_members(page: Page, db, make_user):
     # 錨點：列表載入完成（第 1 頁滿 20 筆，limit=20）
     expect(rows).to_have_count(20)
 
-    _search(page, f"e2e-{tag}")
-    # 錨點：搜尋結果載入（最新建立的 support 排第一；全庫尚有其他會員時列數不能當錨點）
+    with page.expect_response(
+        lambda r: r.request.method == "GET" and "/admin/members" in r.url and f"keyword=e2e-{tag}" in r.url
+    ) as resp:
+        _search(page, f"e2e-{tag}")
+    assert resp.value.status == 200
+    # 只有搜尋完成才成立：總數為 21（搜尋前是全庫會員數）
+    expect(page.get_by_text("共 21 位")).to_be_visible()
     expect(rows.first).to_contain_text(f"e2e-{tag}-20")
     expect(rows).to_have_count(20)
 
@@ -88,6 +93,10 @@ def test_marketing_can_view_but_not_change_role(page: Page, db, make_user):
     marketing = make_user(role="marketing")
     (target,) = _tagged_members(db, make_user, uuid.uuid4().hex[:8], ["support"])
     _login(page, marketing)
+    # 行銷可開會員列表（member:read）：等到有列才算載入完成
+    _open(page, "#/admin/manage/members")
+    expect(page.get_by_test_id("admin-member-row").first).to_be_visible()
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/members$"))
     _open(page, f"#/admin/manage/members/{target['user_id']}")
     # 錨點：詳情載入完成（Email 出現）
     expect(page.get_by_text(target["email"])).to_be_visible()
@@ -162,3 +171,25 @@ def test_admin_api_401_redirects_to_login(page: Page, db, make_user):
 
     page.wait_for_url("**/#/admin/login", timeout=10_000)
     assert page.evaluate("localStorage.getItem('authToken')") is None
+
+
+def test_member_detail_not_found_shows_inline_message_only(page: Page, make_user):
+    """網址 user_id 非 UUID（400）或查無此人（404）：只顯示行內訊息，不跳 Swal。"""
+    _login(page, make_user(role="admin"))
+    for user_id in ("not-a-uuid", str(uuid.uuid4())):
+        _open(page, f"#/admin/manage/members/{user_id}")
+        expect(page.get_by_text("查無此會員")).to_be_visible()
+        # 對照：行內訊息已出現（回應已處理完）才斷言沒有 Swal
+        expect(page.locator(".swal2-popup")).to_have_count(0)
+        expect(page.get_by_role("button", name="儲存角色")).to_have_count(0)
+
+
+def test_member_detail_server_error_shows_inline_failure(page: Page, make_user):
+    _login(page, make_user(role="admin"))
+    page.route(
+        re.compile(r".*/admin/members/[^/?]+\?.*"),
+        lambda route: route.fulfill(status=500, content_type="application/json", body='{"status":"error","message":"x"}'),
+    )
+    _open(page, f"#/admin/manage/members/{uuid.uuid4()}")
+    expect(page.get_by_text("會員資料載入失敗，請稍後再試")).to_be_visible()
+    expect(page.get_by_text("查無此會員")).to_have_count(0)
