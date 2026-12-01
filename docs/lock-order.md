@@ -24,7 +24,7 @@
 
 所有會改訂單狀態、保留或點數的路徑，都先 `lockOrder`（`utils/trade.js:21-30`，`SELECT ... FROM orders WHERE order_id = $1 FOR UPDATE`）。一張訂單的子列（`order_item`、該訂單的 `user_coupon`／`point_record`）因此只會被持有該訂單鎖的交易修改。下列各節的「無環」判斷都建立在這個前提上。以「誰會取得鎖」為準，前提有兩條例外：
 1. 訂單 B 的 preview 會對「被訂單 A 保留的券」取 `FOR UPDATE`（`utils/trade.js:303`），隨後在 `utils/trade.js:266-268` 回 409 並 rollback。B 取得的是 A 的子列鎖。無環：B 持有的只有 B 自己的 `orders` 與這張券，A 的任何路徑在持有 A 的 `orders` 之後取的是自己的券，不會等 B 的列；B 也在拿到券之後就結束。
-2. `controllers/admin.js:274` 直接 `DELETE user_coupon`，不鎖 `orders`。無環：它是單一語句、只取一個鎖、取得後不再等其他鎖，不可能形成等待環（代價是可刪掉被保留的券，已知限制）。
+2. 解除優惠券綁定（P6a Task 7，`controllers/admin.js:283-319`，§13）先對一列 `user_coupon` `FOR UPDATE`（`:292-295`），取得後依 `status`／`order_id` 判斷，只在未使用、未保留時 DELETE 同一列，不鎖 `orders`。無環：它只取這一個鎖，取得後不再等其他鎖，不可能在環上；它等的是 `reserveDiscount`（`utils/trade.js:303`）等路徑持有的券列鎖，而那些路徑都是持有本訂單 `orders` 鎖之後才取券列，不會反過來等解除綁定。因此不會刪掉被保留或已使用的券（P6a 前是單一 `DELETE`，可刪掉被保留的券，已知限制，現已移除）。
 
 ## 各路徑
 
@@ -123,7 +123,7 @@
 
 ### 8. 退款 refundOrder
 
-HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；邏輯 `utils/trade.js:406-448`。
+HTTP 入口 `controllers/admin.js:321-346`（BEGIN `:327`、COMMIT `:329`；P6a Task 7 改寫解除綁定後行號下移）；邏輯 `utils/trade.js:406-448`。
 
 1. `orders` `FOR UPDATE`：`utils/trade.js:407`
 2. `orders`／`order_item` UPDATE 轉 3：`:413`
@@ -165,7 +165,7 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 - `controllers/userinfo.js:88`：`BEGIN` 開在 `client` 上，但後面的查詢都走 `pool.query`，各自自動提交，不碰交易表。其中 `:93-96` UPDATE `user`，取 `NO KEY UPDATE`，會與 checkout 的 `user` 鎖短暫排隊，不成環。
 - `controllers/userProfile.js:52-58`（BEGIN `:52`，UPDATE `:54-57`）：UPDATE `user`，取 `NO KEY UPDATE`，會與 checkout 建單的 `user` 鎖互相排隊，但後續不取其他鎖，不成環。
 - `controllers/product.js:626-630`（BEGIN `:630`）：交易只寫 tour 相關表，不碰交易表。
-- `controllers/admin.js:274`：解除優惠券綁定，單一 `DELETE user_coupon`、不開交易、不鎖 `orders`，可刪掉被保留（-1）的券（已知限制）。
+- `controllers/admin.js:283-319`：解除優惠券綁定（P6a Task 7）：`BEGIN` → 一列 `user_coupon` `FOR UPDATE` → 未使用且未保留才 DELETE → `COMMIT`，不鎖 `orders`；見 §13。（P6a 前是單一 `DELETE`，可刪掉被保留的券，已移除。）
 - `controllers/coupon.js:209`（`post_admin_assigncoupon`）：管理員批次綁定券，INSERT `user_coupon ... ON CONFLICT DO NOTHING`，不開交易。
 - `controllers/automation.js:74-78`（`patch_early_notifiSettings`）、`:126-139`（`patch_price_notifiSettings`）：通知設定寫入 `auto_setting`，是單一 `INSERT … ON CONFLICT (user_id) DO UPDATE` 語句、不開交易（P5 Task 6；V6 `auto_setting_user_id_key`）。只鎖該會員自己的那一列，併發首次寫入由唯一索引收斂成一列（後到者等先到者提交後走 UPDATE），不碰交易表，除了下一句說明的 INSERT 分支外鍵檢查（對 `user` 取 KEY SHARE）之外不再取其他鎖，所以不成環。`auto_setting.user_id` 有外鍵指向 `user`（V1），INSERT 分支（首次寫入、沒有衝突）的外鍵檢查會對 `user` 列取 KEY SHARE，所以會被 Google 登入的 `user` `FOR UPDATE`（`controllers/userinfo.js:159`）擋住，只是排隊、不成環（Google 登入取得 `user` 鎖後不再取其他鎖）；衝突走 UPDATE 分支時不改 `user_id`，不做外鍵檢查（讀碼與 Postgres 行為推定，未另寫測試）；與 checkout 的 `FOR NO KEY UPDATE` 相容。price-tracking 在寫入前另有兩個不加鎖的讀取（`auto_setting` 目前值、`tour` 上架地區），各自獨立自動提交。
 
@@ -199,6 +199,24 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 沒有「只剩一位 admin」的 409 分支：操作者在鎖內仍是 admin 且不能改自己，結束時至少保留操作者本人。互相降級（A 降 B、B 降 A）時先取得鎖的請求成功，後到者取得鎖後重新讀到自己已被降級而回 403。
 
 測試：`tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（決定性：holder 鎖住所有 admin 列，請求卡住，holder 降級操作者後提交，回 403）、`::test_mutual_demotion_one_200_one_403`（8 輪 Barrier）、`::test_demoted_operator_sequential_is_403`、`::test_role_change_does_not_conflict_with_key_share_lock`（holder 對 admin 列取 KEY SHARE 不放，換角色仍回 200）、`::test_target_is_locked_in_same_ordered_pass`（holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住，`NOWAIT` 拿不到）。
+
+### 13. 解除優惠券綁定：`DELETE /admin/members/:user_id/coupons/unbind`
+
+`controllers/admin.js` `delete_user_couponAssign`（P6a Task 7；backend `7fdb116`）：單一交易，`BEGIN` `:290`、`COMMIT` `:309`；不符條件時 `ROLLBACK` 並回應，例外時 `ROLLBACK` 後交給錯誤處理（`:311-318`）。
+
+1. middleware（`middlewares/admin/index.js` `delete_userCoupon`）的存在檢查是不加鎖的前置讀取，查無回 404 `查無此優惠卷綁定`。
+2. `SELECT user_coupon_id, status, order_id FROM "user_coupon" WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`：`:292-295`。`(user_id, coupon_id)` 有唯一約束（V1 `UNIQUE (user_id, coupon_id)`），至多鎖一列。查無（middleware 檢查之後被併發刪除）→ `ROLLBACK`、404 `查無此優惠卷綁定`（`:297-300`）。
+3. 鎖定後才判斷：`status !== 0` 或 `order_id !== null` → `ROLLBACK`、409 `只能解除未使用的優惠券`（`:302-305`）。`status` 為 -1（保留中）或 1（已使用）都擋下；`order_id` 條件是防禦性檢查（系統內 `status = 0` 時 `order_id` 一律為 NULL，兩欄由 `releaseReservations` 一起還原）。
+4. `DELETE FROM "user_coupon" WHERE user_coupon_id = $1`（`:306-308`）：只刪步驟 2 已鎖的那一列，之後 `COMMIT`。
+
+為什麼無環，建立在 grep 結果上：`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 對 `user_coupon` 的明確上鎖只有兩處：`utils/trade.js:303`（`reserveDiscount`，已持有本訂單 `orders` 鎖）與本節 `admin.js:294`；沒有 `FOR SHARE`／`FOR KEY SHARE`。其他碰 `user_coupon` 的語句都是 UPDATE／INSERT 的隱含列鎖：`releaseReservations` UPDATE（`utils/trade.js:112`、`:416`，退款 `:415` 附近同一路徑）、`settlePaidOrder` UPDATE（`:358`），三者都在已持有該訂單 `orders` `FOR UPDATE` 之後；`controllers/coupon.js:209` 的 `INSERT … ON CONFLICT DO NOTHING` 不鎖既有列，只會在唯一索引上等待另一個未提交的同鍵 INSERT。沒有任何表以外鍵指向 `user_coupon`（`grep` migrations 無 `REFERENCES "user_coupon"`），DELETE 這一列不需對其他表取鎖；`user_coupon.order_id` 外鍵指向 `orders` 只在 INSERT／UPDATE `order_id` 時取 `orders` 的 KEY SHARE，解除綁定只 SELECT FOR UPDATE 與 DELETE 該列，不碰 `orders`。
+
+- 解除綁定在取得券列鎖之前不持有任何鎖，取得後不再等任何其他鎖，所以它不可能在等待環上。
+- `reserveDiscount` 的順序是 `orders` → `user_coupon`（規範順序），解除綁定只有 `user_coupon`，不會反向等待 `orders`。
+- 競爭：解除綁定先到，保留者的 `FOR UPDATE`（`utils/trade.js:303`）等它；它 COMMIT 後該列消失，`reserveDiscount` 重新 `evaluateDiscount`（`:306`）會查不到這張券而回錯誤，不會保留到已刪除的券。保留者先到：解除綁定在 `FOR UPDATE` 等保留者 COMMIT，之後讀到 `status = -1` 回 409，列仍在。（沒有加鎖就判斷的版本，會先讀到未使用、再去 DELETE 時被擋、放行後直接刪掉保留中的券。）
+- 例外：無。
+
+測試：`tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（決定性：holder 把該列改成 `status = -1` 並綁 `order_id` 但不提交，請求卡在鎖上，holder 提交後回 409、列仍在；拿掉 `FOR UPDATE` 必紅，證據 `docs/reports/evidence/phase-6a/task-7-mutation.txt`）、`::test_unbind_reserved_coupon_is_409`、`::test_unbind_used_coupon_is_409`、`::test_unbind_unused_coupon_ok`。
 
 ## 已知問題（已解決）
 
@@ -239,6 +257,7 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 - `tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（P6a Task 6，決定性）：holder 鎖住所有 admin 列，請求卡在鎖上，holder 降級操作者後提交，請求回 403（§12）
 - `tests/test_admin_members.py::test_mutual_demotion_one_200_one_403`（P6a Task 6）：A、B 互相降級 8 輪，每輪一個 200、一個 403，恰一位仍是 admin（§12）
 - `tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock`（P6a Task 6 fix round 1）：holder 對 admin 列取 `FOR KEY SHARE` 不放，換角色請求仍回 200，證明鎖模式是 `FOR NO KEY UPDATE`（§12）
+- `tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（P6a Task 7，決定性）：holder 把券改成保留中不提交，解除綁定請求卡在 `FOR UPDATE`，提交後回 409、列仍在（§13）
 - `tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass`（P6a Task 6 fix round 1，決定性）：holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住；測試先確認兩列的前提（較大 id 的 admin 的 `ctid` 在目標之前），Seq Scan 依實體順序會先掃到它，所以拿掉 `ORDER BY user_id` 必紅（§12）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。

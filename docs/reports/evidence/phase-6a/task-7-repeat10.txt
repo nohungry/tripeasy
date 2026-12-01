@@ -1,0 +1,7 @@
+## 修正前 test_unbind_waits_for_reservation_then_409 重跑 10 次
+      3 1 failed, 24 deselected in 0.16s
+      3 1 failed, 24 deselected in 0.17s
+      4 1 failed, 24 deselected in 0.18s
+## 修正後（backend 7fdb116）重跑 10 次
+      7 1 passed, 24 deselected in 0.17s
+      3 1 passed, 24 deselected in 0.18s

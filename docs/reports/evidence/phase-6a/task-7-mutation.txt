@@ -1,0 +1,58 @@
+=== 突變 M1 拿掉 FOR UPDATE ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+...F                                                                     [100%]
+=================================== FAILURES ===================================
+__________________ test_unbind_waits_for_reservation_then_409 __________________
+tests/test_admin_members.py:427: in test_unbind_waits_for_reservation_then_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409
+1 failed, 3 passed, 21 deselected in 0.42s
+=== 突變 M2 拿掉 status 判斷 ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+..F.                                                                     [100%]
+=================================== FAILURES ===================================
+________________________ test_unbind_used_coupon_is_409 ________________________
+tests/test_admin_members.py:400: in test_unbind_used_coupon_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_used_coupon_is_409 - Assertio...
+1 failed, 3 passed, 21 deselected in 0.42s
+=== 突變 M3 拿掉 order_id 判斷 ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+....                                                                     [100%]
+4 passed, 21 deselected in 0.38s
+=== 突變 M4 整段 409 條件恆為 false ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+.FFF                                                                     [100%]
+=================================== FAILURES ===================================
+______________________ test_unbind_reserved_coupon_is_409 ______________________
+tests/test_admin_members.py:390: in test_unbind_reserved_coupon_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+________________________ test_unbind_used_coupon_is_409 ________________________
+tests/test_admin_members.py:400: in test_unbind_used_coupon_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+__________________ test_unbind_waits_for_reservation_then_409 __________________
+tests/test_admin_members.py:427: in test_unbind_waits_for_reservation_then_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_reserved_coupon_is_409 - Asse...
+FAILED tests/test_admin_members.py::test_unbind_used_coupon_is_409 - Assertio...
+FAILED tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409
+3 failed, 1 passed, 21 deselected in 0.41s
+M3 倖存說明：order_id 條件是防禦性（系統內 status=0 與 order_id 非空不會同時出現，releaseReservations 兩欄一起還原），沒有對應測試，未新增（超出 Task 7 清單）。
