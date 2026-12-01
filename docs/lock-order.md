@@ -186,15 +186,15 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 
 ### 12. 換角色：`PATCH /admin/members/roles`
 
-`controllers/admin.js` `patch_userPurview`（P6a Task 6 與 fix round 1；backend `9eef693`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
+`controllers/admin.js` `patch_userPurview`（P6a Task 6 與 fix round 1；backend `8a21c58`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
 
 1. 不取鎖的前置檢查：`userIds` 含操作者 → 400 `不能修改自己的角色`：`utils/roles.js:10`（middleware 已把 `user_ids` 轉成小寫標準 UUID 寫回 `req.body`，`middlewares/admin/index.js` `patchUserPurview`，所以字串比對不會被大小寫、大括號、無連字號繞過）。
-2. 一趟鎖：`SELECT user_id, role FROM "user" WHERE role = 'admin' OR user_id = ANY($1) ORDER BY user_id FOR NO KEY UPDATE`：`utils/roles.js:12-17`。鎖住**所有 admin 列與全部目標列**，依 `user_id` 遞增（`LockRows` 在 `Sort` 之上，依排序後順序取鎖）。鎖後明確檢查操作者那一列存在且 `role = 'admin'`，否則 403 `您沒有權限進行此操作`（`:18-21`）。
-3. `UPDATE "user" SET role = $1, updated_at = now() WHERE user_id = ANY($2) RETURNING …`：`utils/roles.js:23-27`，只更新步驟 2 已鎖住的列。
+2. 一趟鎖：`SELECT user_id, role FROM "user" WHERE role = 'admin' OR user_id = ANY($1) ORDER BY user_id FOR NO KEY UPDATE`：`utils/roles.js:13-18`。鎖住**所有 admin 列與全部目標列**，依 `user_id` 遞增（`LockRows` 在 `Sort` 之上，依排序後順序取鎖）。鎖後明確檢查操作者那一列存在且 `role = 'admin'`，否則 403 `您沒有權限進行此操作`（`:19-23`）。
+3. `UPDATE "user" SET role = $1, updated_at = now() WHERE user_id = ANY($2) RETURNING …`：`utils/roles.js:25-29`，只更新步驟 2 已鎖住的列。
 
 為什麼無環，建立在兩件可查證的事：
 - **換角色在一趟內以遞增 `user_id` 鎖完它會碰的所有 `user` 列**，之後只 UPDATE 已鎖的列，不再取新的 `user` 鎖。兩個換角色請求的鎖集合可能不同（admin 快照與目標不同），但各自都依全域遞增順序取鎖，且目標與 admin 在同一趟、同一個遞增順序內，不會出現「我持有較大 id、等較小 id」的反向（舊版先鎖 admin 再 UPDATE 目標會在三方交錯時成環，已排除）。
-- **其他路徑對 `user` 最多只鎖一列，或只取 KEY SHARE**。`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 在 `user` 上的結果只有：`controllers/userinfo.js:159`（Google 登入，依 email 一列 `FOR UPDATE`）、`controllers/checkout.js:29`（一列 `FOR NO KEY UPDATE`）、`utils/roles.js:15`（本節）；其餘結果都在 `cart`、`cart_item`、`orders`、`payment`、`user_coupon`、`user_level` 等其他表（對照上文各節，沒有再鎖別的 `user` 列）。沒有 `FOR SHARE`／`FOR KEY SHARE`。語句層級的隱含鎖：`UPDATE "user" … WHERE user_id = $n` 都是單列（`controllers/userinfo.js:95`、`:176`、`:190`；`controllers/userProfile.js:55`；`middlewares/userinfo/index.js:122`、`:316`、`:394`），不改鍵欄位，取 `FOR NO KEY UPDATE` 等級的列鎖。FK 檢查取 KEY SHARE：包含 `controllers/coupon.js:209-214` 的多列 `INSERT INTO user_coupon`（依傳入順序對多個 `user` 列取 KEY SHARE），但 KEY SHARE 與 `FOR NO KEY UPDATE` 相容，所以不會與換角色互卡（`FOR UPDATE` 會，所以換角色用 `FOR NO KEY UPDATE`，同 P4 checkout）。**例外：** 只有 Google 登入（`:159`）的 `FOR UPDATE` 會與換角色互相排隊，但它只鎖一列、取得後只更新同一列與新增子資料，不會再等別的 `user` 列，所以只排隊、不成環。
+- **其他路徑對 `user` 最多只鎖一列，或只取 KEY SHARE**。`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 在 `user` 上的結果只有：`controllers/userinfo.js:159`（Google 登入，依 email 一列 `FOR UPDATE`）、`controllers/checkout.js:29`（一列 `FOR NO KEY UPDATE`）、`utils/roles.js:16`（本節）；其餘結果都在 `cart`、`cart_item`、`orders`、`payment`、`user_coupon`、`user_level` 等其他表（對照上文各節，沒有再鎖別的 `user` 列）。沒有 `FOR SHARE`／`FOR KEY SHARE`。語句層級的隱含鎖：`UPDATE "user" … WHERE user_id = $n` 都是單列（`controllers/userinfo.js:95`、`:176`、`:190`；`controllers/userProfile.js:55`；`middlewares/userinfo/index.js:122`、`:316`、`:394`），不改鍵欄位，取 `FOR NO KEY UPDATE` 等級的列鎖。FK 檢查取 KEY SHARE：包含 `controllers/coupon.js:209-214` 的多列 `INSERT INTO user_coupon`（依傳入順序對多個 `user` 列取 KEY SHARE），但 KEY SHARE 與 `FOR NO KEY UPDATE` 相容，所以不會與換角色互卡（`FOR UPDATE` 會，所以換角色用 `FOR NO KEY UPDATE`，同 P4 checkout）。**例外：** 只有 Google 登入（`:159`）的 `FOR UPDATE` 會與換角色互相排隊，但它只鎖一列、取得後只更新同一列與新增子資料，不會再等別的 `user` 列，所以只排隊、不成環。
 
 沒有「只剩一位 admin」的 409 分支：操作者在鎖內仍是 admin 且不能改自己，結束時至少保留操作者本人。互相降級（A 降 B、B 降 A）時先取得鎖的請求成功，後到者取得鎖後重新讀到自己已被降級而回 403。
 
@@ -238,6 +238,8 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 - `tests/test_member_favorites.py::test_favorite_waits_on_uncommitted_insert_then_returns_same_id`（P5 Task 7，決定性）：另一條連線 INSERT 同一組 `(user_id, tour_id)` 但不提交，輪詢 `pg_stat_activity` 確認 POST 卡在鎖上，提交後回 200 與同一個 `favorite_id`（§11）
 - `tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（P6a Task 6，決定性）：holder 鎖住所有 admin 列，請求卡在鎖上，holder 降級操作者後提交，請求回 403（§12）
 - `tests/test_admin_members.py::test_mutual_demotion_one_200_one_403`（P6a Task 6）：A、B 互相降級 8 輪，每輪一個 200、一個 403，恰一位仍是 admin（§12）
+- `tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock`（P6a Task 6 fix round 1）：holder 對 admin 列取 `FOR KEY SHARE` 不放，換角色請求仍回 200，證明鎖模式是 `FOR NO KEY UPDATE`（§12）
+- `tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass`（P6a Task 6 fix round 1，決定性）：holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住；堆積順序固定為大 id 先，拿掉 `ORDER BY user_id` 必紅（§12）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。
 
