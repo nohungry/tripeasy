@@ -273,15 +273,20 @@ def test_role_change_does_not_conflict_with_key_share_lock(api, db, make_user):
 def test_target_is_locked_in_same_ordered_pass(api, db, make_user):
     """目標與 admin 列在同一趟依 user_id 遞增順序鎖：請求卡在較大的 admin 列時，較小的目標列已被鎖住。"""
     a = make_user(role="admin")
-    # 先建 d（較大 id 的 admin）再建 c（較小 id 的目標），讓堆積實體順序是 d 先 c 後：
-    # 若查詢沒有 ORDER BY user_id，會先掃到 d 而卡住，c 還沒被鎖，測試必紅。
-    for _ in range(40):
+    # 前提：d（較大 id 的 admin）的實體位置（ctid）在 c（較小 id 的目標）之前。
+    # 此時若查詢沒有 ORDER BY user_id，Seq Scan 依 block 由低到高會先掃到 d 而卡住，c 還沒被鎖，測試必紅；
+    # 兩個前提（id 大小、ctid 先後）都成立才往下，湊不到就失敗，不默默跳過。
+    for _ in range(60):
         d = make_user(role="admin")
         c = make_user(role="support")
-        if d["user_id"] > c["user_id"]:
+        d_first = db.execute(
+            'SELECT (SELECT ctid FROM "user" WHERE user_id = %s) < (SELECT ctid FROM "user" WHERE user_id = %s)',
+            (d["user_id"], c["user_id"]),
+        ).fetchone()[0]
+        if d["user_id"] > c["user_id"] and d_first:
             break
     else:
-        raise AssertionError("找不到 d.id > c.id 的組合")
+        raise AssertionError("找不到 d.id > c.id 且 d 的 ctid 在 c 之前的組合")
     holder = psycopg.connect(**_db_params())
     probe = psycopg.connect(**_db_params())
     pool = ThreadPoolExecutor(max_workers=1)
