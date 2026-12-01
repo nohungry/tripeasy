@@ -167,7 +167,13 @@ def test_cancel_after_attempt_deadline_then_notify_does_not_revive(api, db, make
         "SELECT count(*) FROM point_record WHERE order_id = %s AND type = '減少_確認中'", (order_id,)
     ).fetchone()[0] == 0
     assert travel_point(db, user) == 100
-    assert db.execute("SELECT count(*) FROM payment WHERE merchant_order_no = %s", (mon,)).fetchone()[0] == 1
+    # 通知確實走到「訂單非 0」分支並寫入記錄（payment 列在 start_payment 時就存在，筆數沒有鑑別力）
+    status, result_time_set, info = db.execute(
+        "SELECT payment_status, result_time IS NOT NULL, result_info FROM payment WHERE merchant_order_no = %s",
+        (mon,),
+    ).fetchone()
+    assert (status, result_time_set) == (0, True)
+    assert info.startswith("訂單狀態 2 收到成功通知：notify="), info
 
 
 # ---- 取消後釋放保留（spec §8 第 5 點）

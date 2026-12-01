@@ -75,3 +75,11 @@ FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notif
 FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notify_does_not_revive[admin]
 2 failed, 30 passed in 4.08s
 （test_cancel_in_progress_is_409 在此突變下仍綠，因此新測試不是重複覆蓋；還原後 32 passed。）
+
+# Fix round 1b（M9）
+
+## M9 notify 在「訂單非 0」分支拿掉記錄 UPDATE（result_info／result_time 不寫入）
+FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notify_does_not_revive[member]
+FAILED tests/test_order_cancel.py::test_cancel_after_attempt_deadline_then_notify_does_not_revive[admin]
+2 failed, 30 passed in 4.68s
+（舊斷言只數 payment 筆數，此突變下仍綠；新斷言驗 payment_status = 0、result_time 不為 NULL、result_info 以「訂單狀態 2 收到成功通知：notify=」開頭。還原並重建回 d52ace0 後 32 passed。）
