@@ -45,6 +45,8 @@ ENDPOINTS: list[Endpoint] = [
     Endpoint("changeinfo.patch", "PATCH", "/change-info", "changeinfo:write", 400, json={}),  # 欄位未填寫正確
     Endpoint("changeinfo.delete", "DELETE", "/change-info", "changeinfo:write", 400, json={"tour_ids": []}),  # 欄位未填寫正確
     Endpoint("orders.refund", "POST", "/orders/{uuid}/refund", "order:refund", 404),  # 查無此訂單項目
+    Endpoint("orders.list", "GET", "/orders", "order:read", 200),  # Task 11：參數全選填
+    Endpoint("orders.detail", "GET", "/orders/{uuid}", "order:read", 404),  # 查無此訂單項目
     Endpoint("product.add", "POST", "/product/add", "product:write", 400, files={"x": (None, "1")}),  # 請提供以下圖片: ...
     Endpoint("product.list", "GET", "/product", "product:read", 200, params={"page": 1, "limit": 1}),
     Endpoint("product.detail", "GET", "/product/{uuid}", "product:read", 200),  # 隨機 uuid 仍回 200 查詢成功

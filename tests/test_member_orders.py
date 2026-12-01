@@ -96,6 +96,16 @@ def test_orders_limit_over_50_is_400(api, make_user):
     assert r.json()["message"] == "「每頁筆數」不可超過 50"
 
 
+def test_orders_page_past_end_keeps_total(api, make_user, make_tour, make_order):
+    """回歸測試（Review Focus 2）：翻過最後一頁，data 為空但 total 仍正確（改單一語句後仍須成立）。"""
+    user, tour = make_user(), make_tour()
+    for _ in range(3):
+        make_order(user, tour["tour_id"], payment_status=1)
+    r = list_orders(api, user, limit=2, page=5)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"] == {"data": [], "total": 3}
+
+
 def test_orders_list_empty(api, make_user):
     r = list_orders(api, make_user())
     assert r.status_code == 200, r.text
@@ -234,6 +244,22 @@ def test_order_detail_fields(api, db, make_user, make_tour):
     assert set(d["payments"][0]) == {"created_at", "result_time", "result"}
     for leaked in ("return_data", "TradeInfo", "result_info", "merchant_order_no", mon):
         assert leaked not in r.text
+
+
+def test_order_detail_payments_tie_break(request, api, db, make_user, make_tour, make_order):
+    """created_at 相同的兩筆付款以 payment_id 排序。先插 id 較大的（失敗），沒有 tie-break 就會排在前面。"""
+    user, tour = make_user(), make_tour()
+    order_id = make_order(user, tour["tour_id"], payment_status=0)["order_id"]
+    small, big = sorted([str(uuid.uuid4()), str(uuid.uuid4())])
+    sql = (
+        "INSERT INTO payment (payment_id, user_id, order_id, payment_method, payment_status, result_time, created_at) "
+        "VALUES (%s, %s, %s, 'credit_card', %s, '2026-01-10 10:01+00', '2026-01-10 10:00+00')"
+    )
+    db.execute(sql, (big, user["user_id"], order_id, 0))
+    db.execute(sql, (small, user["user_id"], order_id, 1))
+    request.addfinalizer(lambda: db.execute("DELETE FROM payment WHERE order_id = %s", (order_id,)))  # make_order 不清 payment
+    d = detail(api, user, order_id).json()["data"]
+    assert [p["result"] for p in d["payments"]] == ["成功", "失敗"]
 
 
 def test_order_detail_failed_payment_result(api, db, make_user, make_tour):

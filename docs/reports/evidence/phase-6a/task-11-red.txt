@@ -1,0 +1,655 @@
+# 紅燈：四個測試檔（--tb=short）
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 289 items
+
+tests/test_admin_orders.py::test_admin_orders_list_fields FAILED         [  0%]
+tests/test_admin_orders.py::test_admin_orders_filter_status_multi FAILED [  0%]
+tests/test_admin_orders.py::test_admin_orders_keyword_order_prefix_or_email FAILED [  1%]
+tests/test_admin_orders.py::test_admin_orders_keyword_underscore_is_literal FAILED [  1%]
+tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day FAILED [  1%]
+tests/test_admin_orders.py::test_admin_orders_total_matches_and_stable_order FAILED [  2%]
+tests/test_admin_orders.py::test_admin_orders_page_past_end_keeps_total FAILED [  2%]
+tests/test_admin_orders.py::test_admin_orders_overdue_flag_not_written FAILED [  2%]
+tests/test_admin_orders.py::test_admin_orders_first_item_null_ok FAILED  [  3%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[5] FAILED [  3%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[abc] FAILED [  3%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[1,,2] FAILED [  4%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[1,x] FAILED [  4%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[] FAILED [  4%]
+tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[ 1] FAILED [  5%]
+tests/test_admin_orders.py::test_admin_orders_date_range_reversed_is_400 FAILED [  5%]
+tests/test_admin_orders.py::test_admin_orders_bad_date_is_400[params0-\u5efa\u7acb\u65e5\u671f\u8d77] FAILED [  5%]
+tests/test_admin_orders.py::test_admin_orders_bad_date_is_400[params1-\u5efa\u7acb\u65e5\u671f\u8fc4] FAILED [  6%]
+tests/test_admin_orders.py::test_admin_order_detail_full FAILED          [  6%]
+tests/test_admin_orders.py::test_admin_order_detail_coupon FAILED        [  6%]
+tests/test_admin_orders.py::test_admin_order_detail_paid_used_point FAILED [  7%]
+tests/test_admin_orders.py::test_admin_order_detail_payments_tie_break FAILED [  7%]
+tests/test_admin_orders.py::test_admin_order_detail_404 FAILED           [  7%]
+tests/test_admin_orders.py::test_admin_order_detail_bad_uuid_is_400 FAILED [  8%]
+tests/test_member_orders.py::test_orders_list_all_statuses PASSED        [  8%]
+tests/test_member_orders.py::test_orders_list_item_fields PASSED         [  8%]
+tests/test_member_orders.py::test_orders_list_newest_first_and_paging PASSED [  9%]
+tests/test_member_orders.py::test_orders_list_default_limit_is_4 PASSED  [  9%]
+tests/test_member_orders.py::test_orders_limit_over_50_is_400 PASSED     [ 10%]
+tests/test_member_orders.py::test_orders_page_past_end_keeps_total PASSED [ 10%]
+tests/test_member_orders.py::test_orders_list_empty PASSED               [ 10%]
+tests/test_member_orders.py::test_orders_payable_from_compute_payable PASSED [ 11%]
+tests/test_member_orders.py::test_refunded_order_payable_is_amount_charged PASSED [ 11%]
+tests/test_member_orders.py::test_refunded_order_without_discount_reports_none_and_db_null PASSED [ 11%]
+tests/test_member_orders.py::test_order_deadline_is_created_at_plus_timeout PASSED [ 12%]
+tests/test_member_orders.py::test_order_list_in_progress_label PASSED    [ 12%]
+tests/test_member_orders.py::test_order_can_continue_payment_flags PASSED [ 12%]
+tests/test_member_orders.py::test_order_list_in_progress_wins_over_deadline PASSED [ 13%]
+tests/test_member_orders.py::test_order_list_does_not_expire_overdue PASSED [ 13%]
+tests/test_member_orders.py::test_order_detail_fields PASSED             [ 13%]
+tests/test_member_orders.py::test_order_detail_payments_tie_break FAILED [ 14%]
+tests/test_member_orders.py::test_order_detail_failed_payment_result PASSED [ 14%]
+tests/test_member_orders.py::test_other_users_order_detail_is_404 PASSED [ 14%]
+tests/test_member_orders.py::test_other_users_purchase_item_is_404 PASSED [ 15%]
+tests/test_member_orders.py::test_purchase_item_unknown_is_404 PASSED    [ 15%]
+tests/test_member_orders.py::test_own_unpaid_purchase_item_unchanged PASSED [ 15%]
+tests/test_member_orders.py::test_orders_without_token_is_401 PASSED     [ 16%]
+tests/test_member_orders.py::test_orders_admin_is_403 PASSED             [ 16%]
+tests/test_member_orders.py::test_order_detail_without_token_is_401 PASSED [ 16%]
+tests/test_member_orders.py::test_own_unknown_order_detail_is_404 PASSED [ 17%]
+tests/test_member_orders.py::test_order_detail_bad_uuid_is_400 PASSED    [ 17%]
+tests/test_permission_matrix.py::test_matrix[admin-members.list] PASSED  [ 17%]
+tests/test_permission_matrix.py::test_matrix[admin-members.detail] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[admin-members.search] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[admin-members.roles] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-members.coupons] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-members.unbind] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.post] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.get] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.patch] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.delete] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.refund] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.list] FAILED   [ 21%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.detail] PASSED [ 22%]
+tests/test_permission_matrix.py::test_matrix[admin-product.add] PASSED   [ 22%]
+tests/test_permission_matrix.py::test_matrix[admin-product.list] PASSED  [ 22%]
+tests/test_permission_matrix.py::test_matrix[admin-product.detail] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[admin-product.status] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[admin-product.patch] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[admin-product.delete] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.get] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.upsert] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.delete] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.get] PASSED   [ 25%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.detail] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.post] PASSED  [ 26%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.update] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.expiry] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.delete] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.assign] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.list] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.detail] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.search] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.roles] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.coupons] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.unbind] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.get] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.patch] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.delete] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.refund] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.list] FAILED [ 31%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.detail] FAILED [ 32%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.add] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.list] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.detail] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.status] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.patch] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.delete] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.get] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.upsert] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.delete] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.get] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.detail] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.post] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.update] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.expiry] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.delete] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.assign] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.list] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.detail] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.search] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.roles] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.coupons] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.unbind] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.post] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.get] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.patch] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.delete] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.refund] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.list] FAILED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.detail] FAILED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.add] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.list] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.detail] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.status] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.patch] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.delete] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.get] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.upsert] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.delete] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.get] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.detail] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.post] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.update] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.expiry] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.delete] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.assign] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-members.list] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-members.detail] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-members.search] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-members.roles] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-members.coupons] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-members.unbind] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.post] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.get] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.patch] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.delete] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-orders.refund] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-orders.list] FAILED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-orders.detail] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-product.add] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-product.list] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-product.detail] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-product.status] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-product.patch] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-product.delete] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.get] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.upsert] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.delete] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.get] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.detail] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.post] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.update] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.expiry] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.delete] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.assign] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-members.list] PASSED   [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-members.detail] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-members.search] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-members.roles] PASSED  [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-members.coupons] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-members.unbind] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.post] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.get] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.patch] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.delete] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-orders.refund] PASSED  [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-orders.list] FAILED    [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-orders.detail] FAILED  [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-product.add] PASSED    [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-product.list] PASSED   [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-product.detail] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-product.status] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-product.patch] PASSED  [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-product.delete] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.get] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.upsert] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.delete] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.get] PASSED    [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.detail] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.post] PASSED   [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.update] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.expiry] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.delete] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.assign] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.list] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.detail] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.search] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.roles] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.coupons] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.unbind] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.post] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.get] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.patch] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.delete] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.refund] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.list] FAILED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.detail] FAILED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.add] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.list] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.detail] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.status] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.patch] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.delete] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.get] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.upsert] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.delete] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.get] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.detail] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.post] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.update] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.expiry] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.delete] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.assign] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_covers_every_admin_route FAILED [ 78%]
+tests/test_permission_matrix.py::test_require_permission_without_perms_throws_at_startup PASSED [ 78%]
+tests/test_permission_matrix.py::test_upload_listing_ignores_compose_warnings_but_not_find_errors PASSED [ 78%]
+tests/test_permission_matrix.py::test_upload_listing_does_not_swallow_find_errors PASSED [ 79%]
+tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/add] PASSED [ 79%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-product_manager] PASSED [ 79%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-marketing] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-support] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-product_manager] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-marketing] PASSED [ 81%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-support] PASSED [ 81%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-product_manager] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-marketing] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-support] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-product_manager] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-marketing] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-support] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-product_manager] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-marketing] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-support] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-product_manager] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-marketing] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-support] PASSED [ 85%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-members.roles] PASSED [ 86%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-members.roles] PASSED [ 86%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-members.roles] PASSED [ 86%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-members.roles] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.refund] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.refund] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.refund] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.delete] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.delete] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.delete] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.status] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.status] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.status] PASSED [ 90%]
+tests/test_permission_matrix.py::test_demoted_support_old_token_refund_is_403 PASSED [ 90%]
+tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks FAILED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[cart] PASSED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[discounts] PASSED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[checkout] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[newebpay] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.get_tourData] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userinfo.postuserSignup] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userProfile.patchuserprofileData] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[orders] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[purchases] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[points] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[automation] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[collection] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getUserinfo] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrders] FAILED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrder] FAILED [ 96%]
+tests/test_validator_sweep.py::test_http_installment_unsafe_string PASSED [ 96%]
+tests/test_validator_sweep.py::test_http_json_1e400_cart_people PASSED   [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_discount_point PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_checkout_used_point PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_checkout_empty_coupon_id PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-unknown] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[user-unknown] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[discount-unknown] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-array] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_search_unknown_query_key PASSED [100%]
+
+=================================== FAILURES ===================================
+________________________ test_admin_orders_list_fields _________________________
+tests/test_admin_orders.py:59: in test_admin_orders_list_fields
+    d = _data(_list(api, admin, keyword=user["email"]))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+____________________ test_admin_orders_filter_status_multi _____________________
+tests/test_admin_orders.py:75: in test_admin_orders_filter_status_multi
+    d = _data(_list(api, admin, keyword=user["email"], payment_status="0,1"))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_______________ test_admin_orders_keyword_order_prefix_or_email ________________
+tests/test_admin_orders.py:87: in test_admin_orders_keyword_order_prefix_or_email
+    d = _data(_list(api, admin, keyword=kw, limit=50))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_______________ test_admin_orders_keyword_underscore_is_literal ________________
+tests/test_admin_orders.py:105: in test_admin_orders_keyword_underscore_is_literal
+    d = _data(_list(api, admin, keyword=f"{tag}_a"))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+________________ test_admin_orders_date_filter_uses_taipei_day _________________
+tests/test_admin_orders.py:119: in test_admin_orders_date_filter_uses_taipei_day
+    d = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-10", date_to="2026-01-10"))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_______________ test_admin_orders_total_matches_and_stable_order _______________
+tests/test_admin_orders.py:132: in test_admin_orders_total_matches_and_stable_order
+    p1 = _data(_list(api, admin, keyword=user["email"], limit=2, page=1))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_________________ test_admin_orders_page_past_end_keeps_total __________________
+tests/test_admin_orders.py:143: in test_admin_orders_page_past_end_keeps_total
+    d = _data(_list(api, admin, keyword=user["email"], limit=2, page=5))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_admin_orders_overdue_flag_not_written __________________
+tests/test_admin_orders.py:151: in test_admin_orders_overdue_flag_not_written
+    row = _data(_list(api, admin, keyword=user["email"]))["data"][0]
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_admin_orders_first_item_null_ok _____________________
+tests/test_admin_orders.py:162: in test_admin_orders_first_item_null_ok
+    d = _data(_list(api, admin, keyword=user["email"]))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+____________________ test_admin_orders_bad_status_is_400[5] ____________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_admin_orders_bad_status_is_400[abc] ___________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_admin_orders_bad_status_is_400[1,,2] ___________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_admin_orders_bad_status_is_400[1,x] ___________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+____________________ test_admin_orders_bad_status_is_400[] _____________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_admin_orders_bad_status_is_400[ 1] ____________________
+tests/test_admin_orders.py:171: in test_admin_orders_bad_status_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_________________ test_admin_orders_date_range_reversed_is_400 _________________
+tests/test_admin_orders.py:177: in test_admin_orders_date_range_reversed_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+__ test_admin_orders_bad_date_is_400[params0-\u5efa\u7acb\u65e5\u671f\u8d77] ___
+tests/test_admin_orders.py:184: in test_admin_orders_bad_date_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+__ test_admin_orders_bad_date_is_400[params1-\u5efa\u7acb\u65e5\u671f\u8fc4] ___
+tests/test_admin_orders.py:184: in test_admin_orders_bad_date_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_________________________ test_admin_order_detail_full _________________________
+tests/test_admin_orders.py:195: in test_admin_order_detail_full
+    d = _data(_detail(api, admin, order_id))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+________________________ test_admin_order_detail_coupon ________________________
+tests/test_admin_orders.py:214: in test_admin_order_detail_coupon
+    d = _data(_detail(api, admin, order_id))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_admin_order_detail_paid_used_point ____________________
+tests/test_admin_orders.py:225: in test_admin_order_detail_paid_used_point
+    d = _data(_detail(api, admin, order_id))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_admin_order_detail_payments_tie_break __________________
+tests/test_admin_orders.py:244: in test_admin_order_detail_payments_tie_break
+    d = _data(_detail(api, admin, order_id))
+tests/test_admin_orders.py:27: in _data
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_________________________ test_admin_order_detail_404 __________________________
+tests/test_admin_orders.py:251: in test_admin_order_detail_404
+    assert r.json()["message"] == NOT_FOUND
+E   AssertionError: assert '找不到此網站' == '查無此訂單項目'
+E     
+E     - 查無此訂單項目
+E     + 找不到此網站
+___________________ test_admin_order_detail_bad_uuid_is_400 ____________________
+tests/test_admin_orders.py:256: in test_admin_order_detail_bad_uuid_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_order_detail_payments_tie_break _____________________
+tests/test_member_orders.py:262: in test_order_detail_payments_tie_break
+    assert [p["result"] for p in d["payments"]] == ["成功", "失敗"]
+E   AssertionError: assert ['失敗', '成功'] == ['成功', '失敗']
+E     
+E     At index 0 diff: '失敗' != '成功'
+E     
+E     Full diff:
+E       [
+E     +     '失敗',
+E           '成功',
+E     -     '失敗',
+E       ]
+________________________ test_matrix[admin-orders.list] ________________________
+tests/test_permission_matrix.py:127: in test_matrix
+    assert r.status_code == ep.passed, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+E    +  and   200 = Endpoint(id='orders.list', method='GET', path='/orders', perm='order:read', passed=200, json=None, params=None, p6b=False, files=None).passed
+___________________ test_matrix[product_manager-orders.list] ___________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_matrix[product_manager-orders.detail] __________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+______________________ test_matrix[marketing-orders.list] ______________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix[marketing-orders.detail] _____________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_______________________ test_matrix[support-orders.list] _______________________
+tests/test_permission_matrix.py:127: in test_matrix
+    assert r.status_code == ep.passed, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+E    +  and   200 = Endpoint(id='orders.list', method='GET', path='/orders', perm='order:read', passed=200, json=None, params=None, p6b=False, files=None).passed
+________________________ test_matrix[User-orders.list] _________________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_______________________ test_matrix[User-orders.detail] ________________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_matrix_requires_token[orders.list] ____________________
+tests/test_permission_matrix.py:137: in test_matrix_requires_token
+    assert r.status_code == 401, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 401
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_matrix_requires_token[orders.detail] ___________________
+tests/test_permission_matrix.py:137: in test_matrix_requires_token
+    assert r.status_code == 401, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 401
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix_covers_every_admin_route _____________________
+tests/test_permission_matrix.py:170: in test_matrix_covers_every_admin_route
+    assert routes == matrix, (sorted(routes - matrix), sorted(matrix - routes))
+E   AssertionError: ([], [('GET', '/orders'), ('GET', '/orders/{uuid}')])
+E   assert {('DELETE', '...e-info'), ...} == {('DELETE', '...e-info'), ...}
+E     
+E     Extra items in the right set:
+E     ('GET', '/orders/{uuid}')
+E     ('GET', '/orders')
+E     
+E     Full diff:
+E       {...
+E     
+E     ...Full output truncated (117 lines hidden), use '-vv' to show
+_________________ test_hostile_matrix_has_no_joi_default_leaks _________________
+tests/test_validator_sweep.py:102: in test_hostile_matrix_has_no_joi_default_leaks
+    assert proc.returncode == 0, proc.stderr
+E   AssertionError: node:internal/modules/cjs/loader:1228
+E       throw err;
+E       ^
+E     
+E     Error: Cannot find module '/usr/backend/src/utils/Validator/adminOrders_Validator.js'
+E     Require stack:
+E     - /usr/backend/[eval]
+E         at Function._resolveFilename (node:internal/modules/cjs/loader:1225:15)
+E         at Function._load (node:internal/modules/cjs/loader:1055:27)
+E         at TracingChannel.traceSync (node:diagnostics_channel:322:14)
+E         at wrapModuleLoad (node:internal/modules/cjs/loader:220:24)
+E         at Module.require (node:internal/modules/cjs/loader:1311:12)
+E         at require (node:internal/modules/helpers:136:16)
+E         at [eval]:8:53
+E         at runScriptInThisContext (node:internal/vm:209:10)
+E         at node:internal/process/execution:449:12
+E         at [eval]-wrapper:6:24 {
+E       code: 'MODULE_NOT_FOUND',
+E       requireStack: [ '/usr/backend/[eval]' ]
+E     }
+E     
+E     Node.js v22.14.0
+E     
+E   assert 1 == 0
+E    +  where 1 = CompletedProcess(args=['docker', 'compose', 'exec', '-T', 'backend', 'node', '-e', '\nconst b = process.cwd() + \'/src/utils/Validator/\';\nconst cart = require(b + \'cart_Validator.js\'), disc = require(b + \'discounts_Validatior.js\');\nconst co = require(b + \'checkout_Vaildator.js\'), prod = require(b + \'product_Validator.js\');\nconst np = require(process.cwd() + \'/src/middlewares/newebpay/index.js\');\nconst ui = require(b + \'userInfo_Validator.js\'), up = require(b + \'userprofile_Validator.js\');\nconst au = require(b + \'automation_Validator.js\'), col = require(b + \'collection_Validator.js\');\nconst adm = require(b + \'admin_Validator.js\'), ao = require(b + \'adminOrders_Validator.js\');\nconst pg = require(b + \'paging_Validator.js\'), ord = require(b + \'orders_Validator.js\'), pur = require(b + \'purchases_Validator.js\');\nlet userMessage = null;\ntry { userMessage = require(b + \'joiMessage.js\').userMessage; } catch (e) {}\nconst real = typeof userMessage === \'function\';\nif (!real) userMessage = (err) => err.details[0].message;\nconst F = { start_date: \'2099-01-01\', end_date: \'2099-01-02\' };\nconst U = { name: \'王小明\', email: \'a@b.co\', address: \'台北...; }\n  for (const k of Object.keys(valid)) if (valid[k] && typeof valid[k] === \'object\') { const o = clone(valid); o[k].zqfoo = 1; run(o, k + \'.zqfoo\'); }\n  for (const v of [null, [], \'x\', 5, true, undefined]) run(v, \'ROOT=\' + String(v));\n}\nconsole.log(\'SWEEP\' + JSON.stringify({ real, cases: n, errors, leaks }));\n'], returncode=1, stdout='', stderr="node:internal/modules/cjs/loader:1228\n  throw err;\n  ^\n\nError: Cannot find module '/usr/backend/src/utils/Validator/adminOrders_Validator.js'\nRequire stack:\n- /usr/backend/[eval]\n    at Function._resolveFilename (node:internal/modules/cjs/loader:1225:15)\n    at Function._load (node:internal/modules/cjs/loader:1055:27)\n    at TracingChannel.traceSync (node:diagnostics_channel:322:14)\n    at wrapModuleLoad (node:internal/modules/cjs/loader:220:24)\n    at Module.require (node:internal/modules/cjs/loader:1311:12)\n    at require (node:internal/modules/helpers:136:16)\n    at [eval]:8:53\n    at runScriptInThisContext (node:internal/vm:209:10)\n    at node:internal/process/execution:449:12\n    at [eval]-wrapper:6:24 {\n  code: 'MODULE_NOT_FOUND',\n  requireStack: [ '/usr/backend/[eval]' ]\n}\n\nNode.js v22.14.0\n").returncode
+_ test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrders] _
+tests/test_validator_sweep.py:150: in test_middlewares_read_joi_errors_only_through_user_message
+    src = _handler_source("admin", name.split(".")[1])
+tests/test_validator_sweep.py:125: in _handler_source
+    start = src.index(f"async function {name}(")
+E   ValueError: substring not found
+_ test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrder] _
+tests/test_validator_sweep.py:150: in test_middlewares_read_joi_errors_only_through_user_message
+    src = _handler_source("admin", name.split(".")[1])
+tests/test_validator_sweep.py:125: in _handler_source
+    start = src.index(f"async function {name}(")
+E   ValueError: substring not found
+=========================== short test summary info ============================
+FAILED tests/test_admin_orders.py::test_admin_orders_list_fields - AssertionE...
+FAILED tests/test_admin_orders.py::test_admin_orders_filter_status_multi - As...
+FAILED tests/test_admin_orders.py::test_admin_orders_keyword_order_prefix_or_email
+FAILED tests/test_admin_orders.py::test_admin_orders_keyword_underscore_is_literal
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+FAILED tests/test_admin_orders.py::test_admin_orders_total_matches_and_stable_order
+FAILED tests/test_admin_orders.py::test_admin_orders_page_past_end_keeps_total
+FAILED tests/test_admin_orders.py::test_admin_orders_overdue_flag_not_written
+FAILED tests/test_admin_orders.py::test_admin_orders_first_item_null_ok - Ass...
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[5] - A...
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[abc]
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[1,,2]
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[1,x]
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[] - As...
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_status_is_400[ 1] - ...
+FAILED tests/test_admin_orders.py::test_admin_orders_date_range_reversed_is_400
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_date_is_400[params0-\u5efa\u7acb\u65e5\u671f\u8d77]
+FAILED tests/test_admin_orders.py::test_admin_orders_bad_date_is_400[params1-\u5efa\u7acb\u65e5\u671f\u8fc4]
+FAILED tests/test_admin_orders.py::test_admin_order_detail_full - AssertionEr...
+FAILED tests/test_admin_orders.py::test_admin_order_detail_coupon - Assertion...
+FAILED tests/test_admin_orders.py::test_admin_order_detail_paid_used_point - ...
+FAILED tests/test_admin_orders.py::test_admin_order_detail_payments_tie_break
+FAILED tests/test_admin_orders.py::test_admin_order_detail_404 - AssertionErr...
+FAILED tests/test_admin_orders.py::test_admin_order_detail_bad_uuid_is_400 - ...
+FAILED tests/test_member_orders.py::test_order_detail_payments_tie_break - As...
+FAILED tests/test_permission_matrix.py::test_matrix[admin-orders.list] - Asse...
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-orders.list]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-orders.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-orders.list] - ...
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-orders.detail]
+FAILED tests/test_permission_matrix.py::test_matrix[support-orders.list] - As...
+FAILED tests/test_permission_matrix.py::test_matrix[User-orders.list] - Asser...
+FAILED tests/test_permission_matrix.py::test_matrix[User-orders.detail] - Ass...
+FAILED tests/test_permission_matrix.py::test_matrix_requires_token[orders.list]
+FAILED tests/test_permission_matrix.py::test_matrix_requires_token[orders.detail]
+FAILED tests/test_permission_matrix.py::test_matrix_covers_every_admin_route
+FAILED tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks
+FAILED tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrders]
+FAILED tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrder]
+======================== 39 failed, 250 passed in 9.39s ========================
+
+# test_order_detail_payments_tie_break 連跑 10 次（不改程式）
+1 failed in 0.09s
+1 failed in 0.10s
+1 failed in 0.09s
+1 failed in 0.09s
+1 failed in 0.09s
+1 failed in 0.09s
+1 failed in 0.10s
+1 failed in 0.09s
+1 failed in 0.10s
+1 failed in 0.09s
+# 註：orders.detail 的 admin／support 在紅燈時綠，因為路由不存在的 404 剛好等於 passed 404；orders.list 的 200 不會綠
+# 註：test_orders_page_past_end_keeps_total 為回歸測試，現行兩次查詢下預期即綠

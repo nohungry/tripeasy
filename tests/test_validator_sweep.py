@@ -18,7 +18,7 @@ const co = require(b + 'checkout_Vaildator.js'), prod = require(b + 'product_Val
 const np = require(process.cwd() + '/src/middlewares/newebpay/index.js');
 const ui = require(b + 'userInfo_Validator.js'), up = require(b + 'userprofile_Validator.js');
 const au = require(b + 'automation_Validator.js'), col = require(b + 'collection_Validator.js');
-const adm = require(b + 'admin_Validator.js');
+const adm = require(b + 'admin_Validator.js'), ao = require(b + 'adminOrders_Validator.js');
 const pg = require(b + 'paging_Validator.js'), ord = require(b + 'orders_Validator.js'), pur = require(b + 'purchases_Validator.js');
 let userMessage = null;
 try { userMessage = require(b + 'joiMessage.js').userMessage; } catch (e) {}
@@ -57,6 +57,7 @@ const targets = [
  ['collection.favoriteID', col.favoriteIDSchema, { favorite_id: uuid }, queryVals, ['favorite_id']],
  ['np.payment', np.paymentSchema, { order_id: uuid }, bodyVals, ['order_id']],
  ['admin.userinfo', adm.userinfoSchema, { keyword: 'abc', role: 'admin' }, queryVals, ['keyword', 'role', 'page', 'limit', 'lang']],
+ ['adminOrders.list', ao.adminOrderListSchema, { payment_status: '0,1', keyword: 'abc', date_from: '2026-01-01', date_to: '2026-01-31' }, queryVals, ['payment_status', 'keyword', 'date_from', 'date_to', 'page', 'limit', 'lang']],
  ['admin.userPurview', adm.userPurviewSchema, { user_ids: [uuid], role: 'admin' }, bodyVals, ['user_ids', 'role']],
  ['prod.query(search)', prod.queryschema, { page: '1', limit: '10', sort_by: 'date', order: 'asc', lang: 'zh-TW' }, queryVals, ['type', 'item', 'tag', 'country', 'region', 'min_price', 'max_price', 'start_date', 'end_date', 'keyword', 'duration', 'page', 'limit', 'sort_by', 'order', 'lang']],
 ];
@@ -133,7 +134,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -145,6 +146,8 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("admin", "patchUserPurview")
     elif name == "admin.getUserinfo":
         src = _handler_source("admin", "getUserinfo")
+    elif name in ("admin.getAdminOrders", "admin.getAdminOrder"):
+        src = _handler_source("admin", name.split(".")[1])
     else:
         src = (BACKEND / name / "index.js").read_text(encoding="utf-8")
     src = _strip_comments(src)
