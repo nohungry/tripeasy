@@ -14,3 +14,22 @@ FAILED tests/test_trade_checkout.py::test_checkout_order_discount_type_null_with
 ## 還原：兩檔回到修正版
 88 passed in 10.10s
 
+
+## Fix round 1（每次 docker compose up -d --build backend 後，先 until docker compose ps backend --format '{{.Status}}' | grep -q healthy; do sleep 1; done 再跑 pytest，前景執行）
+### 突變 3：只拿掉 trade.js:64 的 ?? 'none'
+FAILED tests/test_member_orders.py::test_refunded_order_without_discount_reports_none_and_db_null
+1 failed, 88 passed
+### 突變 4：只把 discounts.js:128 還原成 'none'（新版 test_no_none_discount_type_in_db 也紅）
+FAILED tests/test_trade_checkout.py::test_cancel_discount_releases_coupon - A...
+FAILED tests/test_trade_checkout.py::test_cancel_discount_writes_null - asser...
+FAILED tests/test_trade_checkout.py::test_no_none_discount_type_in_db - asser...
+3 failed, 86 passed in 20.17s
+### 突變 5：只把 trade.js:344 還原成直接寫 type（新版 test_no_none_discount_type_in_db 仍紅）
+FAILED tests/test_member_orders.py::test_refunded_order_without_discount_reports_none_and_db_null
+FAILED tests/test_trade_checkout.py::test_preview_without_discount_releases_reservation
+FAILED tests/test_trade_checkout.py::test_preview_same_none_while_payment_in_progress_updates_contact_only
+FAILED tests/test_trade_checkout.py::test_preview_without_discount_writes_null
+FAILED tests/test_trade_checkout.py::test_no_none_discount_type_in_db - asser...
+FAILED tests/test_trade_checkout.py::test_checkout_order_discount_type_null_without_discount
+6 failed, 83 passed in 12.00s
+### 還原：backend HEAD 4f0bc8d、工作樹乾淨、重建後 89 passed
