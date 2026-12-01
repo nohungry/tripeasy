@@ -184,6 +184,16 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 
 無環的理由：這幾條語句各只碰 `favorite` 一張表、取得鎖後不再等其他鎖；`favorite` 不在規範順序的表裡，其他交易路徑也不會持有 `favorite` 的鎖再去等 `tour`／`user`。併發兩個請求同時新增同一行程時，後到者在唯一索引上等待先到者提交，提交後 DO NOTHING 並走第 3 步查出同一筆，不會撞約束回 500。INSERT 的外鍵檢查對 `user`／`tour` 取 KEY SHARE，只會被 `FOR UPDATE` 擋住（§10 的 Google 登入 `user` 鎖），checkout 的 `FOR NO KEY UPDATE` 不衝突；取得後不再等其他鎖，所以不成環。測試：`tests/test_member_favorites.py::test_concurrent_favorite_same_tour_returns_same_id`（8 條執行緒，各自 session，只有 1 個 201、其餘 200、同一個 `favorite_id`、DB 1 列）。另有決定性測試 `tests/test_member_favorites.py::test_favorite_waits_on_uncommitted_insert_then_returns_same_id`（另一條連線 INSERT 同一組 `(user_id, tour_id)` 不提交，輪詢 `pg_stat_activity` 確認 POST 卡在鎖上，提交後回 200 與同一個 `favorite_id`）。
 
+### 12. 換角色：`PATCH /admin/members/roles`
+
+`controllers/admin.js` `patch_userPurview`（P6a Task 6；backend `f34e153`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
+
+1. 不取鎖的前置檢查：`userIds` 含操作者 → 400 `不能修改自己的角色`：`utils/roles.js:10`
+2. `SELECT user_id FROM "user" WHERE role = 'admin' ORDER BY user_id FOR UPDATE`：`utils/roles.js:12-14`。鎖住**所有** admin 列，操作者不在結果中（已被別人降級）→ 403 `您沒有權限進行此操作`（`:15-17`）。
+3. `UPDATE "user" SET role = $1, updated_at = now() WHERE user_id = ANY($2) RETURNING …`：`utils/roles.js:19-22`，只動同一張表。
+
+無環的理由：整條路徑只碰 `user`（規範第 1 位）一張表，先鎖 admin 列再 UPDATE 同表，取得鎖後不再等其他表的鎖；兩個換角色請求都以 `ORDER BY user_id` 鎖同一批 admin 列，順序相同，不成環。因為操作者在鎖內仍是 admin 且不能改自己，結束時至少保留操作者本人，admin 歸零在結構上不可能，所以沒有「只剩一位 admin」的 409 分支。互相降級（A 降 B、B 降 A）時，先取得鎖的請求成功，後到者取得鎖後重新評估 `WHERE role = 'admin'`，發現自己已被降級而回 403。與 §10 Google 登入的 `user` `FOR UPDATE`（`controllers/userinfo.js:156`）、checkout 的 `FOR NO KEY UPDATE` 只會排隊（它們取得鎖後不再回頭等 admin 列），不成環。測試：`tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（決定性：holder 先鎖全部 admin 列，請求卡在鎖上，holder 在同一交易內降級操作者後提交，請求回 403）、`::test_mutual_demotion_one_200_one_403`（8 輪 Barrier，每輪一個 200、一個 403）、`::test_demoted_operator_sequential_is_403`。
+
 ## 已知問題（已解決）
 
 **多個 cart 時，新增購物車與付款結算可能死結。** 已於 P5 解決：V6 補 `cart UNIQUE(user_id)`，每位會員至多一個 cart，新增購物車改 `INSERT … ON CONFLICT (user_id) DO NOTHING` 後再 `FOR UPDATE`；兩條路徑鎖的是同一列，不再有「各鎖一個、互等」的可能。
@@ -220,6 +230,8 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 - `tests/test_member_notify.py::test_patch_concurrent_first_write_one_row`（P5 Task 6）：通知設定首次寫入併發，`auto_setting` 只有一列、不 500（`ON CONFLICT (user_id) DO UPDATE`；§10）
 - `tests/test_member_favorites.py::test_concurrent_favorite_same_tour_returns_same_id`（P5 Task 7）：8 條執行緒同時收藏同一行程，只有 1 個 201、其餘 200、同一個 `favorite_id`、DB 1 列（§11）
 - `tests/test_member_favorites.py::test_favorite_waits_on_uncommitted_insert_then_returns_same_id`（P5 Task 7，決定性）：另一條連線 INSERT 同一組 `(user_id, tour_id)` 但不提交，輪詢 `pg_stat_activity` 確認 POST 卡在鎖上，提交後回 200 與同一個 `favorite_id`（§11）
+- `tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（P6a Task 6，決定性）：holder 鎖住所有 admin 列，請求卡在鎖上，holder 降級操作者後提交，請求回 403（§12）
+- `tests/test_admin_members.py::test_mutual_demotion_one_200_one_403`（P6a Task 6）：A、B 互相降級 8 輪，每輪一個 200、一個 403，恰一位仍是 admin（§12）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。
 
