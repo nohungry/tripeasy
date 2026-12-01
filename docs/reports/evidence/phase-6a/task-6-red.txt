@@ -1,0 +1,216 @@
+## 全檔
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 102 items
+
+tests/test_admin_members.py::test_members_list_has_role_and_total PASSED [  0%]
+tests/test_admin_members.py::test_members_list_params_optional PASSED    [  1%]
+tests/test_admin_members.py::test_members_keyword_matches_name_or_email PASSED [  2%]
+tests/test_admin_members.py::test_members_role_filter PASSED             [  3%]
+tests/test_admin_members.py::test_members_sort_tie_break PASSED          [  4%]
+tests/test_admin_members.py::test_members_page_past_end_keeps_total PASSED [  5%]
+tests/test_admin_members.py::test_members_keyword_percent_is_literal PASSED [  6%]
+tests/test_admin_members.py::test_members_keyword_underscore_is_literal PASSED [  7%]
+tests/test_admin_members.py::test_members_keyword_backslash_is_literal PASSED [  8%]
+tests/test_admin_members.py::test_members_bad_role_is_400 PASSED         [  9%]
+tests/test_admin_members.py::test_change_own_role_is_400 FAILED          [ 10%]
+tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403 FAILED [ 11%]
+tests/test_admin_members.py::test_demoted_operator_sequential_is_403 PASSED [ 12%]
+tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 FAILED [ 13%]
+tests/test_admin_members.py::test_batch_update_is_atomic FAILED          [ 14%]
+tests/test_admin_members.py::test_role_change_takes_effect_immediately PASSED [ 15%]
+tests/test_member_auth.py::test_change_role_requires_admin PASSED        [ 16%]
+tests/test_member_auth.py::test_change_role_by_admin PASSED              [ 17%]
+tests/test_member_auth.py::test_user_fk_tables_list_is_complete PASSED   [ 18%]
+tests/test_member_auth.py::test_delete_user_clears_all_fk_tables PASSED  [ 19%]
+tests/test_member_auth.py::test_signup_normalizes_email PASSED           [ 20%]
+tests/test_member_auth.py::test_signup_duplicate_differs_by_case_is_409 PASSED [ 21%]
+tests/test_member_auth.py::test_signup_concurrent_same_email_only_one_succeeds PASSED [ 22%]
+tests/test_member_auth.py::test_login_email_is_case_insensitive PASSED   [ 23%]
+tests/test_member_auth.py::test_login_lowercase_matches_mixed_case_stored_email PASSED [ 24%]
+tests/test_member_auth.py::test_forgetpw_matches_mixed_case_stored_email PASSED [ 25%]
+tests/test_member_auth.py::test_signup_lowercase_conflicts_with_mixed_case_stored_email PASSED [ 26%]
+tests/test_member_auth.py::test_signup_validation_errors[bad-email] PASSED [ 27%]
+tests/test_member_auth.py::test_signup_validation_errors[bad-password] PASSED [ 28%]
+tests/test_member_auth.py::test_signup_validation_errors[name-too-long] PASSED [ 29%]
+tests/test_member_auth.py::test_signup_validation_errors[preference-too-few] PASSED [ 30%]
+tests/test_member_auth.py::test_signup_validation_errors[missing-password] PASSED [ 31%]
+tests/test_member_auth.py::test_signup_unknown_preference_is_409 PASSED  [ 32%]
+tests/test_member_auth.py::test_login_email_validation_errors[bad-email] PASSED [ 33%]
+tests/test_member_auth.py::test_login_email_validation_errors[missing-password] PASSED [ 34%]
+tests/test_member_auth.py::test_login_unknown_email_is_404 PASSED        [ 35%]
+tests/test_member_auth.py::test_login_wrong_password_is_401 PASSED       [ 36%]
+tests/test_member_auth.py::test_forgetpw_validation_and_unknown_email PASSED [ 37%]
+tests/test_member_auth.py::test_checkout_preview_email_lookup_is_case_insensitive PASSED [ 38%]
+tests/test_member_auth.py::test_login_null_password_is_rejected_without_lock PASSED [ 39%]
+tests/test_member_auth.py::test_profile_change_password_null_password PASSED [ 40%]
+tests/test_member_auth.py::test_member_apis_require_login[GET-/api/v1/user/userinfo/info] PASSED [ 41%]
+tests/test_member_auth.py::test_member_apis_require_login[PATCH-/api/v1/user/userinfo/info] PASSED [ 42%]
+tests/test_member_auth.py::test_member_apis_require_login[PATCH-/api/v1/user/userinfo/avatar] PASSED [ 43%]
+tests/test_member_auth.py::test_member_apis_require_login[GET-/api/v1/user/userinfo/pointslevel] PASSED [ 44%]
+tests/test_member_auth.py::test_member_apis_require_login[PATCH-/api/v1/auth/userinfo/resetprofilepw] PASSED [ 45%]
+tests/test_member_auth.py::test_member_apis_require_login[GET-/api/v1/auth/userinfo/login/status] PASSED [ 46%]
+tests/test_member_auth.py::test_user_only_apis_reject_admin_role[GET-/api/v1/user/userinfo/info] PASSED [ 47%]
+tests/test_member_auth.py::test_user_only_apis_reject_admin_role[PATCH-/api/v1/user/userinfo/info] PASSED [ 48%]
+tests/test_member_auth.py::test_user_only_apis_reject_admin_role[PATCH-/api/v1/user/userinfo/avatar] PASSED [ 49%]
+tests/test_member_auth.py::test_user_only_apis_reject_admin_role[GET-/api/v1/user/userinfo/pointslevel] PASSED [ 50%]
+tests/test_member_auth.py::test_get_profile_info_ok PASSED               [ 50%]
+tests/test_member_auth.py::test_patch_profile_info_ok_and_validation PASSED [ 51%]
+tests/test_member_auth.py::test_avatar_upload_validation PASSED          [ 52%]
+tests/test_member_auth.py::test_profile_change_password_validation PASSED [ 53%]
+tests/test_member_auth.py::test_login_response_has_avatar_url PASSED     [ 54%]
+tests/test_member_auth.py::test_patch_profile_info_name_only PASSED      [ 55%]
+tests/test_member_auth.py::test_patch_profile_info_preference_only PASSED [ 56%]
+tests/test_member_auth.py::test_patch_profile_info_releases_db_connection PASSED [ 57%]
+tests/test_member_auth.py::test_reset_token_cannot_access_member_api[/api/v1/user/userinfo/info] PASSED [ 58%]
+tests/test_member_auth.py::test_reset_token_cannot_access_member_api[/api/v1/auth/userinfo/login/status] PASSED [ 59%]
+tests/test_member_auth.py::test_reset_token_cannot_access_member_api[/api/v1/user/home/search/products] PASSED [ 60%]
+tests/test_member_auth.py::test_reset_link_shape PASSED                  [ 61%]
+tests/test_member_auth.py::test_login_token_cannot_reset_password PASSED [ 62%]
+tests/test_member_auth.py::test_reset_password_old_password_rejected PASSED [ 63%]
+tests/test_member_auth.py::test_reset_token_is_single_use PASSED         [ 64%]
+tests/test_member_auth.py::test_old_login_token_invalid_after_reset PASSED [ 65%]
+tests/test_member_auth.py::test_old_login_token_invalid_after_profile_change PASSED [ 66%]
+tests/test_member_auth.py::test_expired_login_token_is_401 PASSED        [ 67%]
+tests/test_member_auth.py::test_resetpw_validation_and_invalid_token PASSED [ 68%]
+tests/test_member_auth.py::test_forged_token_without_pwv_is_401 PASSED   [ 69%]
+tests/test_member_auth.py::test_token_of_deleted_user_is_401 PASSED      [ 70%]
+tests/test_member_auth.py::test_null_password_user_can_set_password_via_reset PASSED [ 71%]
+tests/test_member_auth.py::test_auth_not_mandatory_without_header_is_not_401 PASSED [ 72%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/userinfo/info-reset] PASSED [ 73%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/userinfo/info-legacy] PASSED [ 74%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/userinfo/info-wrong_pwv] PASSED [ 75%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/userinfo/info-missing_pwv] PASSED [ 76%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/userinfo/info-alg_none] PASSED [ 77%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/home/search/products-reset] PASSED [ 78%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/home/search/products-legacy] PASSED [ 79%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/home/search/products-wrong_pwv] PASSED [ 80%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/home/search/products-missing_pwv] PASSED [ 81%]
+tests/test_member_auth.py::test_invalid_tokens_are_401[/api/v1/user/home/search/products-alg_none] PASSED [ 82%]
+tests/test_member_auth.py::test_demoted_admin_old_token_loses_admin PASSED [ 83%]
+tests/test_member_auth.py::test_change_role_to_user_keeps_member_access PASSED [ 84%]
+tests/test_member_auth.py::test_captcha_cookie_is_not_plaintext PASSED   [ 85%]
+tests/test_member_auth.py::test_forged_plaintext_captcha_cookie_rejected PASSED [ 86%]
+tests/test_member_auth.py::test_signed_captcha_cookie_accepted PASSED    [ 87%]
+tests/test_member_auth.py::test_expired_captcha_cookie_rejected PASSED   [ 88%]
+tests/test_member_auth.py::test_captcha_cookie_attributes_from_env PASSED [ 89%]
+tests/test_member_auth.py::test_reset_token_concurrent_use_only_one_succeeds[bcrypt_password] PASSED [ 90%]
+tests/test_member_auth.py::test_reset_token_concurrent_use_only_one_succeeds[null_password] PASSED [ 91%]
+tests/test_member_auth.py::test_resetpw_success_clears_captcha_cookie PASSED [ 92%]
+tests/test_member_auth.py::test_valid_signature_wrong_answer_rejected PASSED [ 93%]
+tests/test_member_auth.py::test_missing_captcha_cookie_is_expired PASSED [ 94%]
+tests/test_member_auth.py::test_tampered_expiry_captcha_cookie_rejected PASSED [ 95%]
+tests/test_member_auth.py::test_non_string_captcha_input_is_400[number] PASSED [ 96%]
+tests/test_member_auth.py::test_non_string_captcha_input_is_400[array] PASSED [ 97%]
+tests/test_member_auth.py::test_point_records_hide_signup_zero_row PASSED [ 98%]
+tests/test_member_auth.py::test_login_email_negative_points_returns_zero PASSED [ 99%]
+tests/test_member_auth.py::test_login_status_negative_points_returns_zero PASSED [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_change_own_role_is_400 __________________________
+tests/test_admin_members.py:159: in test_change_own_role_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"權限修改成功","data":[{"user_id":"cdf61fca-2d8c-4ae1-a997-4ceb4a035d45","name":"P0 測試","email":"p0-71e1152b@example.com"},{"user_id":"a9eff64b-d2a6-4b00-8e03-8e8e051ab48e","name":"P0 測試","email":"p0-3dce016b@example.com"}]}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_______________ test_demoted_operator_blocked_inside_lock_is_403 _______________
+tests/test_admin_members.py:174: in test_demoted_operator_blocked_inside_lock_is_403
+    wait_until_blocked_by(db, holder.info.backend_pid)
+tests/conftest.py:200: in wait_until_blocked_by
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+_____________________ test_mutual_demotion_one_200_one_403 _____________________
+tests/test_admin_members.py:216: in test_mutual_demotion_one_200_one_403
+    assert sorted(codes) == [200, 403], codes
+E   AssertionError: [200, 200]
+E   assert [200, 200] == [200, 403]
+E     
+E     At index 1 diff: 200 != 403
+E     
+E     Full diff:
+E       [
+E           200,
+E     -     403,...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+_________________________ test_batch_update_is_atomic __________________________
+tests/test_admin_members.py:225: in test_batch_update_is_atomic
+    assert r.json()["message"] == "使用者不存在"
+E   AssertionError: assert 'user_id 不存在' == '使用者不存在'
+E     
+E     - 使用者不存在
+E     + user_id 不存在
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_change_own_role_is_400 - AssertionEr...
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+FAILED tests/test_admin_members.py::test_batch_update_is_atomic - AssertionEr...
+======================== 4 failed, 98 passed in 16.59s =========================
+
+## 10 次重跑 test_demoted_operator_blocked_inside_lock_is_403
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.14s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403
+1 failed in 10.13s
+
+## 10 次重跑 test_mutual_demotion_one_200_one_403
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_mutual_demotion_one_200_one_403 - As...
+1 failed in 0.09s

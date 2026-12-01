@@ -185,6 +185,21 @@ def reset_token(user: dict) -> str:
     return jwt.encode(payload, os.environ["JWT_SECRET"], algorithm="HS256")
 
 
+def wait_until_blocked_by(db, holder_pid: int, timeout: float = 10.0) -> None:
+    """有期限地輪詢，直到有連線正在等 holder_pid 持有的鎖；逾時 pytest.fail。"""
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        row = db.execute(
+            "SELECT count(*) FROM pg_stat_activity "
+            "WHERE wait_event_type = 'Lock' AND %s = ANY(pg_blocking_pids(pid))",
+            (holder_pid,),
+        ).fetchone()
+        if row[0] > 0:
+            return
+        time.sleep(0.05)
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+
+
 def auth_header(user: dict) -> dict:
     """跟 backend 登入時簽發的登入 token 一樣（帶 pwv）。"""
     return {"Authorization": f"Bearer {login_token(user)}"}

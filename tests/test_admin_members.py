@@ -1,10 +1,17 @@
 """P6a Task 5：後台會員列表（角色、總數、關鍵字、角色篩選、穩定排序、超出頁數、LIKE 跳脫）。"""
+import threading
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
-from conftest import auth_header
+import psycopg
+import requests
+
+from conftest import API_BASE, _db_params, auth_header, wait_until_blocked_by
 
 MEMBERS = "/api/v1/admin/members"
 BAD_ROLE = "「角色」不是系統提供的選項"
+ROLES = f"{MEMBERS}/roles"
+FORBIDDEN = "您沒有權限進行此操作"
 
 
 def _members(db, make_user, n, tag, role="User"):
@@ -132,3 +139,98 @@ def test_members_bad_role_is_400(api, make_user):
     r = api.get(MEMBERS, params={"role": "boss"}, headers=auth_header(admin))
     assert r.status_code == 400
     assert r.json()["message"] == BAD_ROLE
+
+
+# ---- P6a Task 6：換角色 ----
+
+
+def _role(db, user):
+    return db.execute('SELECT role FROM "user" WHERE user_id = %s', (user["user_id"],)).fetchone()[0]
+
+
+def _patch_roles(api, operator, targets, role):
+    return api.patch(ROLES, headers=auth_header(operator), json={"user_ids": [t["user_id"] for t in targets], "role": role})
+
+
+def test_change_own_role_is_400(api, db, make_user):
+    a = make_user(role="admin")
+    b = make_user(role="support")
+    r = _patch_roles(api, a, [a, b], "User")
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "不能修改自己的角色"
+    assert (_role(db, a), _role(db, b)) == ("admin", "support")
+
+
+def test_demoted_operator_blocked_inside_lock_is_403(api, db, make_user):
+    """B 通過 requirePermission 後、取得鎖之前被降級：鎖內檢查必須擋下（holder 扮演 A 先降級 B）。"""
+    a = make_user(role="admin")
+    b = make_user(role="admin")
+    c = make_user(role="support")
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT user_id FROM \"user\" WHERE role = 'admin' ORDER BY user_id FOR UPDATE")
+        future = pool.submit(_patch_roles, api, b, [c], "User")
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        holder.execute('UPDATE "user" SET role = \'User\' WHERE user_id = %s', (b["user_id"],))
+        holder.commit()
+        r = future.result(timeout=15)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 403, r.text
+    assert r.json()["message"] == FORBIDDEN
+    assert (_role(db, a), _role(db, b), _role(db, c)) == ("admin", "User", "support")
+
+
+def test_demoted_operator_sequential_is_403(api, db, make_user):
+    """回歸測試：循序版，requirePermission 每次查 DB 就擋下。"""
+    a = make_user(role="admin")
+    b = make_user(role="admin")
+    c = make_user(role="support")
+    assert _patch_roles(api, a, [b], "User").status_code == 200
+    r = _patch_roles(api, b, [c], "User")
+    assert r.status_code == 403, r.text
+    assert _role(db, c) == "support"
+
+
+def test_mutual_demotion_one_200_one_403(api, db, make_user):
+    a = make_user(role="admin")
+    b = make_user(role="admin")
+    for _ in range(8):
+        db.execute('UPDATE "user" SET role = \'admin\' WHERE user_id = ANY(%s::uuid[])', ([a["user_id"], b["user_id"]],))
+        barrier = threading.Barrier(2, timeout=10)
+
+        def fire(op, target):
+            barrier.wait()
+            return requests.patch(
+                f"{API_BASE}{ROLES}", headers=auth_header(op),
+                json={"user_ids": [target["user_id"]], "role": "User"}, timeout=15,
+            ).status_code
+
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(fire, a, b), pool.submit(fire, b, a)]
+            codes = [f.result(timeout=30) for f in futures]
+        assert sorted(codes) == [200, 403], codes
+        assert sorted([_role(db, a), _role(db, b)]) == ["User", "admin"]
+
+
+def test_batch_update_is_atomic(api, db, make_user):
+    a = make_user(role="admin")
+    b = make_user(role="support")
+    r = api.patch(ROLES, headers=auth_header(a), json={"user_ids": [b["user_id"], str(uuid.uuid4())], "role": "User"})
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "使用者不存在"
+    assert _role(db, b) == "support"
+
+
+def test_role_change_takes_effect_immediately(api, db, make_user):
+    """回歸測試：降級後同一 token 打後台立刻 403。"""
+    a = make_user(role="admin")
+    b = make_user(role="admin")
+    headers = auth_header(b)
+    assert api.get(MEMBERS, headers=headers).status_code == 200
+    assert _patch_roles(api, a, [b], "User").status_code == 200
+    assert api.get(MEMBERS, headers=headers).status_code == 403
