@@ -429,7 +429,7 @@ def test_cancel_discount_releases_coupon(api, db, make_user, make_tour, make_cou
     assert r.status_code == 200, r.text
     assert r.json()["data"]["summary"]["payable"] == 1000
     assert _user_coupon(db, user, coupon) == (0, None)
-    assert _order_discount(db, order_id) == ("none", None)
+    assert _order_discount(db, order_id) == (None, None)
 
 
 def test_cancel_discount_releases_points(api, db, make_user, make_tour):
@@ -588,7 +588,7 @@ def test_preview_without_discount_releases_reservation(api, db, make_user, make_
     assert r.json()["data"]["discount_price"] is None
     assert r.json()["data"]["payable"] == 1000
     assert _user_coupon(db, user, coupon) == (0, None)
-    assert _order_discount(db, order_id) == ("none", None)
+    assert _order_discount(db, order_id) == (None, None)
 
 
 def test_preview_on_expired_order_is_409(api, db, make_user, make_tour, make_coupon):
@@ -815,7 +815,7 @@ def test_preview_same_none_while_payment_in_progress_updates_contact_only(api, d
     _start_payment(db, user, order_id)
     r = preview(api, user, order_id)
     assert r.status_code == 200, r.text
-    assert _order_discount(db, order_id) == ("none", None)
+    assert _order_discount(db, order_id) == (None, None)
 
 
 def test_preview_other_discount_while_payment_in_progress_still_409(api, db, make_user, make_tour, make_coupon):
@@ -907,3 +907,52 @@ def test_paid_order_keeps_discount_columns_after_deadline_and_new_order(api, db,
     checkout(api, user, [make_tour(price=1000)])  # 建立新單會取消其他未付款單，不得動已付款單
     assert _statuses(db, order_id) == (1, {1})
     assert _order_discount(db, order_id) == before
+
+
+# ---- P6a Task 10：無折扣在 DB 一律為 NULL，API 回應維持 none ----
+
+
+def test_cancel_discount_writes_null(api, db, make_user, make_tour, make_coupon):
+    user = make_user()
+    coupon = make_coupon(user)
+    order_id = checkout(api, user, [make_tour(price=1000)])
+    assert preview(api, user, order_id, {"type": "coupon", "coupon_id": coupon["coupon_id"]}).status_code == 200
+    assert cancel_discount(api, user, order_id).status_code == 200
+    assert db.execute("SELECT discount_type IS NULL FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] is True
+
+
+def test_preview_without_discount_writes_null(api, db, make_user, make_tour):
+    user = make_user()
+    order_id = checkout(api, user, [make_tour(price=1000)])
+    assert preview(api, user, order_id).status_code == 200
+    assert db.execute("SELECT discount_type IS NULL FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] is True
+
+
+def test_no_none_discount_type_in_db(api, db, make_user, make_tour, make_coupon):
+    """整張表不得有 'none'；先走一遍兩個寫入路徑，讓執行期產生的列也納入檢查。"""
+    user = make_user()
+    coupon = make_coupon(user)
+    order_id = checkout(api, user, [make_tour(price=1000)])
+    assert preview(api, user, order_id, {"type": "coupon", "coupon_id": coupon["coupon_id"]}).status_code == 200
+    assert cancel_discount(api, user, order_id).status_code == 200
+    assert preview(api, user, order_id).status_code == 200
+    assert db.execute("SELECT count(*) FROM orders WHERE discount_type = 'none'").fetchone()[0] == 0
+
+
+def test_payable_still_reports_none_for_null(api, db, make_user, make_tour):
+    """回歸測試：DB 為 NULL 時，computePayable 仍輸出 'none'。"""
+    user = make_user()
+    order_id = checkout(api, user, [make_tour(price=1000)])
+    assert preview(api, user, order_id).status_code == 200
+    r = api.get(f"/api/v1/user/orders/{order_id}", headers=auth_header(user), timeout=5)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["money"]["discount_type"] == "none"
+
+
+def test_checkout_order_discount_type_null_without_discount(api, db, make_user, make_tour):
+    user = make_user()
+    order_id = checkout(api, user, [make_tour(price=1000)])
+    assert preview(api, user, order_id).status_code == 200
+    r = _summary(api, user, order_id)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["discount"]["type"] is None

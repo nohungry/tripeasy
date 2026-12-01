@@ -1,4 +1,4 @@
-"""確認 Flyway 已套用 V1–V7 與 R__views_functions，並且 V1 的 25 張表都存在；V3、V4、V5、V6 的表格約束。"""
+"""確認 Flyway 已套用 V1–V8 與 R__views_functions，並且 V1 的 25 張表都存在；V3、V4、V5、V6 的表格約束。"""
 import psycopg
 import pytest
 
@@ -13,12 +13,12 @@ EXPECTED_TABLES = {
 }
 
 
-def test_flyway_applied_v1_to_v7(db):
+def test_flyway_applied_v1_to_v8(db):
     rows = db.execute(
         "SELECT version FROM flyway_schema_history "
         "WHERE version IS NOT NULL AND success"
     ).fetchall()
-    assert {r[0] for r in rows} >= {"1", "2", "3", "4", "5", "6", "7"}
+    assert {r[0] for r in rows} >= {"1", "2", "3", "4", "5", "6", "7", "8"}
 
 
 def test_all_v1_tables_exist(db):

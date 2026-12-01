@@ -1,0 +1,195 @@
+# Task 10 紅燈：8 failed / 102 passed
+# 註：test_payable_still_reports_none_for_null 為回歸測試（改動前後皆綠）；test_checkout_order_discount_type_null_without_discount 改動前也紅（checkout.js:281 直接輸出 DB 值 none），不是回歸測試。
+
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 110 items
+
+tests/test_trade_checkout.py::test_create_order_includes_every_cart_item PASSED [  0%]
+tests/test_trade_checkout.py::test_create_order_snapshots_promo_price PASSED [  1%]
+tests/test_trade_checkout.py::test_create_order_empty_cart_is_400 PASSED [  2%]
+tests/test_trade_checkout.py::test_create_order_cancels_previous_pending PASSED [  3%]
+tests/test_trade_checkout.py::test_create_order_concurrently_leaves_one_pending PASSED [  4%]
+tests/test_trade_checkout.py::test_create_order_keeps_cart PASSED        [  5%]
+tests/test_trade_checkout.py::test_other_users_cart_is_404 PASSED        [  6%]
+tests/test_trade_checkout.py::test_other_users_summary_is_404 PASSED     [  7%]
+tests/test_trade_checkout.py::test_other_users_userinfo_is_404 PASSED    [  8%]
+tests/test_trade_checkout.py::test_summary_expires_overdue_order PASSED  [  9%]
+tests/test_trade_checkout.py::test_summary_does_not_expire_order_with_payment_in_progress PASSED [ 10%]
+tests/test_trade_checkout.py::test_summary_get_point_is_floor_of_payable PASSED [ 10%]
+tests/test_trade_checkout.py::test_payable_treats_zero_discount_price_as_no_promo PASSED [ 11%]
+tests/test_trade_checkout.py::test_summary_expires_when_payment_attempt_has_result PASSED [ 12%]
+tests/test_trade_checkout.py::test_summary_expires_when_payment_attempt_past_trade_limit PASSED [ 13%]
+tests/test_trade_checkout.py::test_summary_does_not_expire_before_deadline PASSED [ 14%]
+tests/test_trade_checkout.py::test_create_order_and_preview_points_concurrently_no_500 PASSED [ 15%]
+tests/test_trade_checkout.py::test_payable_matches_seed_paid_orders PASSED [ 16%]
+tests/test_trade_checkout.py::test_coupon_subtracts_amount_on_promo_subtotal PASSED [ 17%]
+tests/test_trade_checkout.py::test_trial_discount_does_not_write PASSED  [ 18%]
+tests/test_trade_checkout.py::test_point_must_be_multiple_of_five PASSED [ 19%]
+tests/test_trade_checkout.py::test_point_reserves_and_limits_balance PASSED [ 20%]
+tests/test_trade_checkout.py::test_discount_must_leave_one_dollar PASSED [ 20%]
+tests/test_trade_checkout.py::test_coupon_reserved_by_other_order_is_409 PASSED [ 21%]
+tests/test_trade_checkout.py::test_preview_change_discount_releases_previous PASSED [ 22%]
+tests/test_trade_checkout.py::test_cancel_discount_releases_coupon FAILED [ 23%]
+tests/test_trade_checkout.py::test_cancel_discount_releases_points PASSED [ 24%]
+tests/test_trade_checkout.py::test_negative_balance_means_zero_available_points PASSED [ 25%]
+tests/test_trade_checkout.py::test_preview_other_users_order_is_404 PASSED [ 26%]
+tests/test_trade_checkout.py::test_trial_discount_other_users_order_is_404 PASSED [ 27%]
+tests/test_trade_checkout.py::test_cancel_discount_other_users_order_is_404 PASSED [ 28%]
+tests/test_trade_checkout.py::test_used_and_expired_coupon_rejected PASSED [ 29%]
+tests/test_trade_checkout.py::test_other_users_coupon_is_404 PASSED      [ 30%]
+tests/test_trade_checkout.py::test_preview_same_coupon_concurrently_reserves_once PASSED [ 30%]
+tests/test_trade_checkout.py::test_preview_resend_same_coupon_same_order_is_200 PASSED [ 31%]
+tests/test_trade_checkout.py::test_preview_without_discount_releases_reservation FAILED [ 32%]
+tests/test_trade_checkout.py::test_preview_on_expired_order_is_409 PASSED [ 33%]
+tests/test_trade_checkout.py::test_preview_on_paid_order_is_409 PASSED   [ 34%]
+tests/test_trade_checkout.py::test_expire_releases_point_reservation PASSED [ 35%]
+tests/test_trade_checkout.py::test_create_new_order_releases_point_reservation PASSED [ 36%]
+tests/test_trade_checkout.py::test_create_new_order_releases_coupon_reservation PASSED [ 37%]
+tests/test_trade_checkout.py::test_summary_expires_overdue_order_releases_coupon PASSED [ 38%]
+tests/test_trade_checkout.py::test_cancel_discount_on_paid_order_is_409 PASSED [ 39%]
+tests/test_trade_checkout.py::test_cancel_discount_on_expired_order_is_409 PASSED [ 40%]
+tests/test_trade_checkout.py::test_preview_while_payment_in_progress_is_409 PASSED [ 40%]
+tests/test_trade_checkout.py::test_cancel_discount_while_payment_in_progress_is_409 PASSED [ 41%]
+tests/test_trade_checkout.py::test_create_order_rejects_taken_down_tour PASSED [ 42%]
+tests/test_trade_checkout.py::test_create_order_rejects_past_start_date PASSED [ 43%]
+tests/test_trade_checkout.py::test_create_order_stale_item_keeps_previous_pending_order PASSED [ 44%]
+tests/test_trade_checkout.py::test_create_order_valid_cart_still_ok PASSED [ 45%]
+tests/test_trade_checkout.py::test_preview_same_coupon_while_payment_in_progress_is_ok PASSED [ 46%]
+tests/test_trade_checkout.py::test_preview_same_points_while_payment_in_progress_is_ok PASSED [ 47%]
+tests/test_trade_checkout.py::test_preview_same_none_while_payment_in_progress_updates_contact_only FAILED [ 48%]
+tests/test_trade_checkout.py::test_preview_other_discount_while_payment_in_progress_still_409 PASSED [ 49%]
+tests/test_trade_checkout.py::test_expire_clears_discount_columns PASSED [ 50%]
+tests/test_trade_checkout.py::test_expire_point_order_clears_discount_columns PASSED [ 50%]
+tests/test_trade_checkout.py::test_cancel_previous_order_clears_discount_columns PASSED [ 51%]
+tests/test_trade_checkout.py::test_refund_keeps_discount_columns PASSED  [ 52%]
+tests/test_trade_checkout.py::test_paid_order_keeps_discount_columns_after_deadline_and_new_order PASSED [ 53%]
+tests/test_trade_checkout.py::test_cancel_discount_writes_null FAILED    [ 54%]
+tests/test_trade_checkout.py::test_preview_without_discount_writes_null FAILED [ 55%]
+tests/test_trade_checkout.py::test_no_none_discount_type_in_db FAILED    [ 56%]
+tests/test_trade_checkout.py::test_payable_still_reports_none_for_null PASSED [ 57%]
+tests/test_trade_checkout.py::test_checkout_order_discount_type_null_without_discount FAILED [ 58%]
+tests/test_member_orders.py::test_orders_list_all_statuses PASSED        [ 59%]
+tests/test_member_orders.py::test_orders_list_item_fields PASSED         [ 60%]
+tests/test_member_orders.py::test_orders_list_newest_first_and_paging PASSED [ 60%]
+tests/test_member_orders.py::test_orders_list_default_limit_is_4 PASSED  [ 61%]
+tests/test_member_orders.py::test_orders_limit_over_50_is_400 PASSED     [ 62%]
+tests/test_member_orders.py::test_orders_list_empty PASSED               [ 63%]
+tests/test_member_orders.py::test_orders_payable_from_compute_payable PASSED [ 64%]
+tests/test_member_orders.py::test_refunded_order_payable_is_amount_charged PASSED [ 65%]
+tests/test_member_orders.py::test_order_deadline_is_created_at_plus_timeout PASSED [ 66%]
+tests/test_member_orders.py::test_order_list_in_progress_label PASSED    [ 67%]
+tests/test_member_orders.py::test_order_can_continue_payment_flags PASSED [ 68%]
+tests/test_member_orders.py::test_order_list_in_progress_wins_over_deadline PASSED [ 69%]
+tests/test_member_orders.py::test_order_list_does_not_expire_overdue PASSED [ 70%]
+tests/test_member_orders.py::test_order_detail_fields PASSED             [ 70%]
+tests/test_member_orders.py::test_order_detail_failed_payment_result PASSED [ 71%]
+tests/test_member_orders.py::test_other_users_order_detail_is_404 PASSED [ 72%]
+tests/test_member_orders.py::test_other_users_purchase_item_is_404 PASSED [ 73%]
+tests/test_member_orders.py::test_purchase_item_unknown_is_404 PASSED    [ 74%]
+tests/test_member_orders.py::test_own_unpaid_purchase_item_unchanged PASSED [ 75%]
+tests/test_member_orders.py::test_orders_without_token_is_401 PASSED     [ 76%]
+tests/test_member_orders.py::test_orders_admin_is_403 PASSED             [ 77%]
+tests/test_member_orders.py::test_order_detail_without_token_is_401 PASSED [ 78%]
+tests/test_member_orders.py::test_own_unknown_order_detail_is_404 PASSED [ 79%]
+tests/test_member_orders.py::test_order_detail_bad_uuid_is_400 PASSED    [ 80%]
+tests/test_migrations.py::test_flyway_applied_v1_to_v8 FAILED            [ 80%]
+tests/test_migrations.py::test_all_v1_tables_exist PASSED                [ 81%]
+tests/test_migrations.py::test_flyway_applied_views_functions PASSED     [ 82%]
+tests/test_migrations.py::test_v3_applied PASSED                         [ 83%]
+tests/test_migrations.py::test_user_password_is_nullable PASSED          [ 84%]
+tests/test_migrations.py::test_user_email_lower_unique_index PASSED      [ 85%]
+tests/test_migrations.py::test_email_case_duplicate_rejected PASSED      [ 86%]
+tests/test_migrations.py::test_v4_applied PASSED                         [ 87%]
+tests/test_migrations.py::test_review_user_tour_unique_index PASSED      [ 88%]
+tests/test_migrations.py::test_review_duplicate_user_tour_rejected PASSED [ 89%]
+tests/test_migrations.py::test_web_reviews_not_limited_by_unique_index PASSED [ 90%]
+tests/test_migrations.py::test_review_rating_check[0-False] PASSED       [ 90%]
+tests/test_migrations.py::test_review_rating_check[6-False] PASSED       [ 91%]
+tests/test_migrations.py::test_review_rating_check[1-True] PASSED        [ 92%]
+tests/test_migrations.py::test_review_rating_check[5-True] PASSED        [ 93%]
+tests/test_migrations.py::test_payment_merchant_order_no_column PASSED   [ 94%]
+tests/test_migrations.py::test_payment_merchant_order_no_unique PASSED   [ 95%]
+tests/test_migrations.py::test_payment_one_paid_per_order PASSED         [ 96%]
+tests/test_migrations.py::test_seed_payments_have_null_merchant_order_no PASSED [ 97%]
+tests/test_migrations.py::test_favorite_user_tour_unique PASSED          [ 98%]
+tests/test_migrations.py::test_cart_user_unique PASSED                   [ 99%]
+tests/test_migrations.py::test_auto_setting_user_unique PASSED           [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_cancel_discount_releases_coupon _____________________
+tests/test_trade_checkout.py:432: in test_cancel_discount_releases_coupon
+    assert _order_discount(db, order_id) == (None, None)
+E   AssertionError: assert ('none', None) == (None, None)
+E     
+E     At index 0 diff: 'none' != None
+E     
+E     Full diff:
+E       (
+E     -     None,
+E     ?     ^...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+______________ test_preview_without_discount_releases_reservation ______________
+tests/test_trade_checkout.py:591: in test_preview_without_discount_releases_reservation
+    assert _order_discount(db, order_id) == (None, None)
+E   AssertionError: assert ('none', None) == (None, None)
+E     
+E     At index 0 diff: 'none' != None
+E     
+E     Full diff:
+E       (
+E     -     None,
+E     ?     ^...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+____ test_preview_same_none_while_payment_in_progress_updates_contact_only _____
+tests/test_trade_checkout.py:818: in test_preview_same_none_while_payment_in_progress_updates_contact_only
+    assert _order_discount(db, order_id) == (None, None)
+E   AssertionError: assert ('none', None) == (None, None)
+E     
+E     At index 0 diff: 'none' != None
+E     
+E     Full diff:
+E       (
+E     -     None,
+E     ?     ^...
+E     
+E     ...Full output truncated (4 lines hidden), use '-vv' to show
+_______________________ test_cancel_discount_writes_null _______________________
+tests/test_trade_checkout.py:921: in test_cancel_discount_writes_null
+    assert db.execute("SELECT discount_type IS NULL FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] is True
+E   assert False is True
+__________________ test_preview_without_discount_writes_null ___________________
+tests/test_trade_checkout.py:928: in test_preview_without_discount_writes_null
+    assert db.execute("SELECT discount_type IS NULL FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] is True
+E   assert False is True
+_______________________ test_no_none_discount_type_in_db _______________________
+tests/test_trade_checkout.py:939: in test_no_none_discount_type_in_db
+    assert db.execute("SELECT count(*) FROM orders WHERE discount_type = 'none'").fetchone()[0] == 0
+E   assert 1 == 0
+___________ test_checkout_order_discount_type_null_without_discount ____________
+tests/test_trade_checkout.py:958: in test_checkout_order_discount_type_null_without_discount
+    assert r.json()["data"]["discount"]["type"] is None
+E   AssertionError: assert 'none' is None
+_________________________ test_flyway_applied_v1_to_v8 _________________________
+tests/test_migrations.py:21: in test_flyway_applied_v1_to_v8
+    assert {r[0] for r in rows} >= {"1", "2", "3", "4", "5", "6", "7", "8"}
+E   AssertionError: assert {'1', '2', '3...'5', '6', ...} >= {'1', '2', '3...'5', '6', ...}
+E     
+E     Extra items in the right set:
+E     '8'
+=========================== short test summary info ============================
+FAILED tests/test_trade_checkout.py::test_cancel_discount_releases_coupon - A...
+FAILED tests/test_trade_checkout.py::test_preview_without_discount_releases_reservation
+FAILED tests/test_trade_checkout.py::test_preview_same_none_while_payment_in_progress_updates_contact_only
+FAILED tests/test_trade_checkout.py::test_cancel_discount_writes_null - asser...
+FAILED tests/test_trade_checkout.py::test_preview_without_discount_writes_null
+FAILED tests/test_trade_checkout.py::test_no_none_discount_type_in_db - asser...
+FAILED tests/test_trade_checkout.py::test_checkout_order_discount_type_null_without_discount
+FAILED tests/test_migrations.py::test_flyway_applied_v1_to_v8 - AssertionErro...
+======================== 8 failed, 102 passed in 10.24s ========================
