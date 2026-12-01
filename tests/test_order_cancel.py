@@ -9,12 +9,15 @@ import requests
 
 from conftest import (
     API_BASE,
+    SUMMARY_API,
     _db_params,
     auth_header,
     checkout,
+    notify,
     order_status,
     ready_order,
     start_payment,
+    success_notify,
     travel_point,
     wait_until_blocked_by,
 )
@@ -138,6 +141,35 @@ def test_cancel_in_progress_is_409(api, db, make_user, make_tour, who):
     assert order_status(db, order_id) == (0, {0})
 
 
+@pytest.mark.parametrize("who", ["member", "admin"])
+def test_cancel_after_attempt_deadline_then_notify_does_not_revive(api, db, make_user, make_tour, who):
+    """付款嘗試已超過交易時限（600 秒）就不算付款處理中：取消成功；之後的付款成功通知只記錄、不復活訂單。"""
+    user = make_user()
+    db.execute("UPDATE user_level SET travel_point = 100 WHERE user_id = %s", (user["user_id"],))
+    _, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user)
+    mon, amt, _ = start_payment(api, user, order_id)
+    db.execute(
+        "UPDATE payment SET created_at = now() - make_interval(secs => %s) WHERE order_id = %s", (700, order_id)
+    )
+    if who == "member":
+        r = member_cancel(api, user, order_id)
+    else:
+        r = admin_cancel(api, make_user(role="support"), order_id)
+    assert r.status_code == 200, r.text
+    assert order_status(db, order_id) == (2, {2})
+    assert db.execute(
+        "SELECT count(*) FROM point_record WHERE order_id = %s AND type = '減少_確認中'", (order_id,)
+    ).fetchone()[0] == 0
+
+    assert notify(api, success_notify(mon, amt)).status_code == 200
+    assert order_status(db, order_id) == (2, {2})
+    assert db.execute(
+        "SELECT count(*) FROM point_record WHERE order_id = %s AND type = '減少_確認中'", (order_id,)
+    ).fetchone()[0] == 0
+    assert travel_point(db, user) == 100
+    assert db.execute("SELECT count(*) FROM payment WHERE merchant_order_no = %s", (mon,)).fetchone()[0] == 1
+
+
 # ---- 取消後釋放保留（spec §8 第 5 點）
 
 def test_cancel_releases_reserved_points(api, db, make_user, make_tour):
@@ -254,7 +286,7 @@ def test_cancel_and_summary_no_deadlock(api, db, make_user, make_tour):
         def do_summary():
             barrier.wait()
             return requests.get(
-                f"{API_BASE}/api/v1/user/checkout/summary/{order_id}", headers=auth_header(user), timeout=20
+                f"{API_BASE}{SUMMARY_API}/{order_id}", headers=auth_header(user), timeout=20
             ).status_code
 
         with ThreadPoolExecutor(max_workers=2) as pool:
@@ -263,7 +295,7 @@ def test_cancel_and_summary_no_deadlock(api, db, make_user, make_tour):
             cancel_code = f_cancel.result(timeout=30)
             summary_code = f_summary.result(timeout=30)
         assert cancel_code == 200, (round_no, cancel_code)
-        assert summary_code != 500, (round_no, summary_code)
+        assert summary_code == 200, (round_no, summary_code)
         assert order_status(db, order_id) == (2, {2}), round_no
         assert db.execute(
             "SELECT count(*) FROM point_record WHERE order_id = %s AND type = '減少_確認中'", (order_id,)
