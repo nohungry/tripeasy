@@ -139,6 +139,20 @@ def test_refunded_order_payable_is_amount_charged(api, db, make_user, make_tour,
     assert o["payable"] == charged == 1700
 
 
+def test_refunded_order_without_discount_reports_none_and_db_null(api, db, make_user, make_tour):
+    """回歸測試（已退款＋無折扣）：trade.js:64 的已退款分支讀 DB，NULL 仍輸出 'none'。"""
+    admin = make_user(role="admin")
+    user, order_id = ready_order(api, db, make_user, make_tour)
+    mon, amt, _ = start_payment(api, user, order_id)
+    assert notify(api, success_notify(mon, amt)).status_code == 200
+    r = api.post(f"/api/v1/admin/orders/{order_id}/refund", headers=auth_header(admin), timeout=10)
+    assert r.status_code == 200, r.text
+    assert db.execute("SELECT discount_type IS NULL FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] is True
+    r = detail(api, user, order_id)
+    assert r.status_code == 200, r.text
+    assert r.json()["data"]["money"]["discount_type"] == "none"
+
+
 # ------------------------------------------------------------------ 期限與進行中
 
 

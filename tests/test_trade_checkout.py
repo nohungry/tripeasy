@@ -929,18 +929,23 @@ def test_preview_without_discount_writes_null(api, db, make_user, make_tour):
 
 
 def test_no_none_discount_type_in_db(api, db, make_user, make_tour, make_coupon):
-    """整張表不得有 'none'；先走一遍兩個寫入路徑，讓執行期產生的列也納入檢查。"""
-    user = make_user()
-    coupon = make_coupon(user)
-    order_id = checkout(api, user, [make_tour(price=1000)])
-    assert preview(api, user, order_id, {"type": "coupon", "coupon_id": coupon["coupon_id"]}).status_code == 200
-    assert cancel_discount(api, user, order_id).status_code == 200
-    assert preview(api, user, order_id).status_code == 200
+    """整張表不得有 'none'；兩條寫入路徑各用不同使用者（同一使用者再建單會 clearOrderDiscount，會互相覆寫）。
+
+    A 使用者：取消折扣路徑（discounts.js:128）；B 使用者：無折扣 preview 路徑（trade.js:344）。
+    """
+    user_a = make_user()
+    coupon = make_coupon(user_a)
+    order_a = checkout(api, user_a, [make_tour(price=1000)])
+    assert preview(api, user_a, order_a, {"type": "coupon", "coupon_id": coupon["coupon_id"]}).status_code == 200
+    assert cancel_discount(api, user_a, order_a).status_code == 200
+    user_b = make_user()
+    order_b = checkout(api, user_b, [make_tour(price=1000)])
+    assert preview(api, user_b, order_b).status_code == 200
     assert db.execute("SELECT count(*) FROM orders WHERE discount_type = 'none'").fetchone()[0] == 0
 
 
 def test_payable_still_reports_none_for_null(api, db, make_user, make_tour):
-    """回歸測試：DB 為 NULL 時，computePayable 仍輸出 'none'。"""
+    """回歸測試：未退款訂單走保留推算路徑（不讀 DB discount_type），computePayable 輸出 'none'。"""
     user = make_user()
     order_id = checkout(api, user, [make_tour(price=1000)])
     assert preview(api, user, order_id).status_code == 200
