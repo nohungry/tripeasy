@@ -47,3 +47,34 @@ FAILED tests/test_member_orders.py::test_orders_list_same_created_at_orders_by_o
 1 failed, 51 passed in 4.30s
 
 全部突變還原後：git -C backend status 為空、重建、uv run pytest tests -q -> 1150 passed
+
+# Fix round 1
+基準（backend 7aa8f2f、無突變）：55 passed（test_admin_orders + test_member_orders）。每次突變重建並等 healthy，跑完 git checkout 還原。
+註：M7／M8（單邊條件整個忽略）原本的雙邊測試也會紅；單邊測試的鑑別力由 M7b／M8b（單邊時回空）證明，這兩個在 fix 前的雙邊斷言下會存活。
+
+## M7 date_from 條件拿掉（單邊 date_from 不再篩選）
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+1 failed, 54 passed in 4.87s
+## M8 date_to 條件拿掉（單邊 date_to 不再篩選）
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+1 failed, 54 passed in 4.53s
+## M9 後台列表 payable 改輸出 o.total_price
+FAILED tests/test_admin_orders.py::test_admin_orders_list_fields - assert Non...
+FAILED tests/test_admin_orders.py::test_admin_orders_list_payable_uses_discount
+2 failed, 53 passed in 4.52s
+## M7b date_from 條件：date_to 單邊時回空
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+1 failed, 54 passed in 4.64s
+## M8b date_to 條件：date_from 單邊時回空
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+1 failed, 54 passed in 5.05s
+## M10 詳情與會員詳情 payments 拿掉 p.payment_id（只改 orderRead 一處）
+FAILED tests/test_admin_orders.py::test_admin_order_detail_payments_tie_break
+FAILED tests/test_member_orders.py::test_order_detail_payments_tie_break - As...
+2 failed, 53 passed in 4.75s
+## M11 已退款 money 的 discount_type 不轉 none
+FAILED tests/test_admin_orders.py::test_admin_order_detail_refunded_no_discount_money
+FAILED tests/test_member_orders.py::test_refunded_order_without_discount_reports_none_and_db_null
+2 failed, 53 passed in 5.59s
+
+全部還原後 git -C backend status 為空，已重建回 backend HEAD 7aa8f2f
