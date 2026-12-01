@@ -368,6 +368,7 @@ def _reserve_order(make_tour, make_order, member):
 
 
 def test_unbind_unused_coupon_ok(api, db, make_user, make_coupon):
+    """回歸測試：未使用、未保留的券可解除綁定（一開始就綠）。"""
     admin = make_user(role="admin")
     member = make_user()
     coupon = make_coupon(member)
@@ -418,12 +419,65 @@ def test_unbind_waits_for_reservation_then_409(api, db, make_user, make_tour, ma
         future = pool.submit(_unbind, api, admin, member, coupon)
         wait_until_blocked_by(db, holder.info.backend_pid)
         assert not future.done()
+        blocked_sql = _blocked_queries(db, holder.info.backend_pid)
         holder.commit()
         r = future.result(timeout=15)
     finally:
         holder.rollback()
         holder.close()
         pool.shutdown(wait=False)
+    # 直接證明卡在新增的 SELECT … FOR UPDATE，而不是後面的 DELETE
+    assert blocked_sql and all("FOR UPDATE" in q and not q.lstrip().upper().startswith("DELETE") for q in blocked_sql), blocked_sql
     assert r.status_code == 409, r.text
     assert r.json()["message"] == NOT_UNUSED
     assert _bound(db, member, coupon)
+
+
+def _blocked_queries(db, holder_pid):
+    return [
+        row[0]
+        for row in db.execute(
+            "SELECT query FROM pg_stat_activity WHERE %s = ANY(pg_blocking_pids(pid))", (holder_pid,)
+        ).fetchall()
+    ]
+
+
+def test_unbind_unused_status_with_order_id_is_409(api, db, make_user, make_tour, make_order, make_coupon):
+    """防禦性條件：status 仍是 0 但 order_id 非空的列也不可刪（只有 order_id 條件能擋下）。"""
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member)
+    order_id = _reserve_order(make_tour, make_order, member)
+    db.execute(
+        "UPDATE user_coupon SET order_id = %s WHERE user_id = %s AND coupon_id = %s",
+        (order_id, member["user_id"], coupon["coupon_id"]),
+    )
+    r = _unbind(api, admin, member, coupon)
+    assert r.status_code == 409, r.text
+    assert r.json()["message"] == NOT_UNUSED
+    assert _bound(db, member, coupon)
+
+
+def test_unbind_row_deleted_while_waiting_is_404(api, db, make_user, make_coupon):
+    """鎖內 404：holder 刪掉該列但不提交，middleware 的不加鎖讀取仍看得到列；請求卡在 FOR UPDATE，放行後回 404 而非 500。"""
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute(
+            "DELETE FROM user_coupon WHERE user_id = %s AND coupon_id = %s", (member["user_id"], coupon["coupon_id"])
+        )
+        future = pool.submit(_unbind, api, admin, member, coupon)
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        holder.commit()
+        r = future.result(timeout=15)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此優惠卷綁定"
+    assert not _bound(db, member, coupon)
