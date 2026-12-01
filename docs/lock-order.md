@@ -186,7 +186,7 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 
 ### 12. 換角色：`PATCH /admin/members/roles`
 
-`controllers/admin.js` `patch_userPurview`（P6a Task 6 與 fix round 1；backend `8a21c58`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
+`controllers/admin.js` `patch_userPurview`（P6a Task 6 與 fix round 1；backend `a00f1cc`）：單一交易，`BEGIN` `:77`、`changeRoles` `:78`、`COMMIT` `:79`；`TradeError` 時 `ROLLBACK` 並回其狀態碼。
 
 1. 不取鎖的前置檢查：`userIds` 含操作者 → 400 `不能修改自己的角色`：`utils/roles.js:10`（middleware 已把 `user_ids` 轉成小寫標準 UUID 寫回 `req.body`，`middlewares/admin/index.js` `patchUserPurview`，所以字串比對不會被大小寫、大括號、無連字號繞過）。
 2. 一趟鎖：`SELECT user_id, role FROM "user" WHERE role = 'admin' OR user_id = ANY($1) ORDER BY user_id FOR NO KEY UPDATE`：`utils/roles.js:13-18`。鎖住**所有 admin 列與全部目標列**，依 `user_id` 遞增（`LockRows` 在 `Sort` 之上，依排序後順序取鎖）。鎖後明確檢查操作者那一列存在且 `role = 'admin'`，否則 403 `您沒有權限進行此操作`（`:19-23`）。
@@ -239,7 +239,7 @@ HTTP 入口 `controllers/admin.js:299-323`（BEGIN `:304`、COMMIT `:306`）；�
 - `tests/test_admin_members.py::test_demoted_operator_blocked_inside_lock_is_403`（P6a Task 6，決定性）：holder 鎖住所有 admin 列，請求卡在鎖上，holder 降級操作者後提交，請求回 403（§12）
 - `tests/test_admin_members.py::test_mutual_demotion_one_200_one_403`（P6a Task 6）：A、B 互相降級 8 輪，每輪一個 200、一個 403，恰一位仍是 admin（§12）
 - `tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock`（P6a Task 6 fix round 1）：holder 對 admin 列取 `FOR KEY SHARE` 不放，換角色請求仍回 200，證明鎖模式是 `FOR NO KEY UPDATE`（§12）
-- `tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass`（P6a Task 6 fix round 1，決定性）：holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住；堆積順序固定為大 id 先，拿掉 `ORDER BY user_id` 必紅（§12）
+- `tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass`（P6a Task 6 fix round 1，決定性）：holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住；測試先確認兩列的前提（較大 id 的 admin 的 `ctid` 在目標之前），Seq Scan 依實體順序會先掃到它，所以拿掉 `ORDER BY user_id` 必紅（§12）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。
 
