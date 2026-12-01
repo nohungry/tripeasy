@@ -96,6 +96,17 @@ def test_orders_limit_over_50_is_400(api, make_user):
     assert r.json()["message"] == "「每頁筆數」不可超過 50"
 
 
+def test_orders_list_same_created_at_orders_by_order_id(api, db, make_user, make_tour, make_order):
+    """created_at 相同時依 order_id 排序、兩頁不重複不遺漏（UPDATE 依 order_id 由大到小，實體順序與排序相反）。"""
+    user, tour = make_user(), make_tour()
+    ids = [make_order(user, tour["tour_id"], payment_status=1)["order_id"] for _ in range(3)]
+    for oid in sorted(ids, reverse=True):
+        db.execute("UPDATE orders SET created_at = '2026-01-10 10:00+00' WHERE order_id = %s", (oid,))
+    p1, p2 = listed(api, user, limit=2, page=1), listed(api, user, limit=2, page=2)
+    assert p1["total"] == p2["total"] == 3
+    assert [o["order_id"] for o in p1["data"] + p2["data"]] == sorted(ids)
+
+
 def test_orders_page_past_end_keeps_total(api, make_user, make_tour, make_order):
     """回歸測試（Review Focus 2）：翻過最後一頁，data 為空但 total 仍正確（改單一語句後仍須成立）。"""
     user, tour = make_user(), make_tour()

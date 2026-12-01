@@ -1,0 +1,49 @@
+# Task 11 突變驗證
+每個突變：只改 backend 一處 -> docker compose up -d --build --wait backend -> 跑 tests/test_admin_orders.py + tests/test_member_orders.py -> git checkout 還原。
+基準（無突變）：51 passed。預期每個突變都至少一個測試紅。
+
+## M1 拿掉 keyword 的 escapeLike
+FAILED tests/test_admin_orders.py::test_admin_orders_keyword_underscore_is_literal
+1 failed, 50 passed
+
+## M2 日期改用 UTC
+FAILED tests/test_admin_orders.py::test_admin_orders_date_filter_uses_taipei_day
+1 failed, 50 passed in 4.07s
+
+## M3 後台列表拿掉 ORDER BY 的 order_id tie-break
+FAILED tests/test_admin_orders.py::test_admin_orders_total_matches_and_stable_order
+1 failed, 50 passed in 4.22s
+
+## M3b 會員列表拿掉 ORDER BY 的 order_id tie-break
+51 passed in 4.21s
+
+## M4 後台 total 改成分頁後計數
+FAILED tests/test_admin_orders.py::test_admin_orders_total_matches_and_stable_order
+FAILED tests/test_admin_orders.py::test_admin_orders_page_past_end_keeps_total
+2 failed, 49 passed in 4.15s
+
+## M4b 會員 total 改成分頁後計數
+FAILED tests/test_member_orders.py::test_orders_list_newest_first_and_paging
+FAILED tests/test_member_orders.py::test_orders_list_default_limit_is_4 - Ass...
+FAILED tests/test_member_orders.py::test_orders_page_past_end_keeps_total - A...
+3 failed, 48 passed in 4.15s
+
+## M5 used_point 把退款類型也算進去
+FAILED tests/test_admin_orders.py::test_admin_order_detail_paid_used_point - ...
+1 failed, 50 passed in 4.11s
+
+## M6 後台詳情 payments 拿掉 p.payment_id
+FAILED tests/test_admin_orders.py::test_admin_order_detail_payments_tie_break
+1 failed, 50 passed in 4.09s
+
+## M6b 會員詳情 payments 拿掉 p.payment_id
+FAILED tests/test_member_orders.py::test_order_detail_payments_tie_break - As...
+1 failed, 50 passed in 4.16s
+
+（M3b 第一輪：會員列表拿掉 order_id tie-break 存活，51 passed -> 測試不足；加 test_orders_list_same_created_at_orders_by_order_id 後重跑）
+
+## M3b 會員列表拿掉 ORDER BY 的 order_id tie-break
+FAILED tests/test_member_orders.py::test_orders_list_same_created_at_orders_by_order_id
+1 failed, 51 passed in 4.30s
+
+全部突變還原後：git -C backend status 為空、重建、uv run pytest tests -q -> 1150 passed
