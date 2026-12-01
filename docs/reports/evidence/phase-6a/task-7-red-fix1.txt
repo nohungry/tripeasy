@@ -1,0 +1,51 @@
+=== 突變 M1 拿掉 FOR UPDATE ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+...F.F                                                                   [100%]
+=================================== FAILURES ===================================
+__________________ test_unbind_waits_for_reservation_then_409 __________________
+tests/test_admin_members.py:430: in test_unbind_waits_for_reservation_then_409
+    assert blocked_sql and all("FOR UPDATE" in q and not q.lstrip().upper().startswith("DELETE") for q in blocked_sql), blocked_sql
+E   AssertionError: ['DELETE FROM public."user_coupon" WHERE user_coupon_id = $1']
+E   assert (['DELETE FROM public."user_coupon" WHERE user_coupon_id = $1'] and False)
+E    +  where False = all(<generator object test_unbind_waits_for_reservation_then_409.<locals>.<genexpr> at 0x7ecb2a9012f0>)
+_________________ test_unbind_row_deleted_while_waiting_is_404 _________________
+tests/test_admin_members.py:481: in test_unbind_row_deleted_while_waiting_is_404
+    assert r.status_code == 404, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 404
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409
+FAILED tests/test_admin_members.py::test_unbind_row_deleted_while_waiting_is_404
+2 failed, 4 passed, 21 deselected in 0.66s
+=== 突變 M3 拿掉 order_id 判斷 ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+....F.                                                                   [100%]
+=================================== FAILURES ===================================
+________________ test_unbind_unused_status_with_order_id_is_409 ________________
+tests/test_admin_members.py:456: in test_unbind_unused_status_with_order_id_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_unused_status_with_order_id_is_409
+1 failed, 5 passed, 21 deselected in 0.66s
+=== 突變 M5 拿掉鎖內 404 分支 ===
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+.....F                                                                   [100%]
+=================================== FAILURES ===================================
+_________________ test_unbind_row_deleted_while_waiting_is_404 _________________
+tests/test_admin_members.py:481: in test_unbind_row_deleted_while_waiting_is_404
+    assert r.status_code == 404, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 404
+E    +  where 500 = <Response [500]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_row_deleted_while_waiting_is_404
+1 failed, 5 passed, 21 deselected in 0.65s
+=== 修正後（backend 7fdb116）決定性測試各重跑 10 次 ===
+-- test_unbind_waits_for_reservation_then_409
+     10 1 passed, 26 deselected
+-- test_unbind_row_deleted_while_waiting_is_404
+     10 1 passed, 26 deselected

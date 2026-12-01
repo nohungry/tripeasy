@@ -1,6 +1,6 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
@@ -205,18 +205,22 @@ HTTP 入口 `controllers/admin.js:321-346`（BEGIN `:327`、COMMIT `:329`；P6a 
 `controllers/admin.js` `delete_user_couponAssign`（P6a Task 7；backend `7fdb116`）：單一交易，`BEGIN` `:290`、`COMMIT` `:309`；不符條件時 `ROLLBACK` 並回應，例外時 `ROLLBACK` 後交給錯誤處理（`:311-318`）。
 
 1. middleware（`middlewares/admin/index.js` `delete_userCoupon`）的存在檢查是不加鎖的前置讀取，查無回 404 `查無此優惠卷綁定`。
-2. `SELECT user_coupon_id, status, order_id FROM "user_coupon" WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`：`:292-295`。`(user_id, coupon_id)` 有唯一約束（V1 `UNIQUE (user_id, coupon_id)`），至多鎖一列。查無（middleware 檢查之後被併發刪除）→ `ROLLBACK`、404 `查無此優惠卷綁定`（`:297-300`）。
-3. 鎖定後才判斷：`status !== 0` 或 `order_id !== null` → `ROLLBACK`、409 `只能解除未使用的優惠券`（`:302-305`）。`status` 為 -1（保留中）或 1（已使用）都擋下；`order_id` 條件是防禦性檢查（系統內 `status = 0` 時 `order_id` 一律為 NULL，兩欄由 `releaseReservations` 一起還原）。
+2. `SELECT user_coupon_id, status, order_id FROM "user_coupon" WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`：`:292-296`。`(user_id, coupon_id)` 有唯一約束（V1 `UNIQUE (user_id, coupon_id)`），至多鎖一列。查無（middleware 檢查之後被併發刪除）→ `ROLLBACK`、404 `查無此優惠卷綁定`（`:297-300`）。
+3. 鎖定後才判斷：`status !== 0` 或 `order_id !== null` → `ROLLBACK`、409 `只能解除未使用的優惠券`（`:302-305`）。`status` 為 -1（保留中）或 1（已使用）都擋下；`order_id` 條件是防禦性檢查（系統內 `status = 0` 時 `order_id` 一律為 NULL：`releaseReservations`〔`utils/trade.js:112`〕與 `refundOrder`〔`:416`，沒有 `status` 條件，WHERE `order_id`〕都把兩欄一起還原），有獨立測試 `test_unbind_unused_status_with_order_id_is_409`。
 4. `DELETE FROM "user_coupon" WHERE user_coupon_id = $1`（`:306-308`）：只刪步驟 2 已鎖的那一列，之後 `COMMIT`。
 
-為什麼無環，建立在 grep 結果上：`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 對 `user_coupon` 的明確上鎖只有兩處：`utils/trade.js:303`（`reserveDiscount`，已持有本訂單 `orders` 鎖）與本節 `admin.js:294`；沒有 `FOR SHARE`／`FOR KEY SHARE`。其他碰 `user_coupon` 的語句都是 UPDATE／INSERT 的隱含列鎖：`releaseReservations` UPDATE（`utils/trade.js:112`、`:416`，退款 `:415` 附近同一路徑）、`settlePaidOrder` UPDATE（`:358`），三者都在已持有該訂單 `orders` `FOR UPDATE` 之後；`controllers/coupon.js:209` 的 `INSERT … ON CONFLICT DO NOTHING` 不鎖既有列，只會在唯一索引上等待另一個未提交的同鍵 INSERT。沒有任何表以外鍵指向 `user_coupon`（`grep` migrations 無 `REFERENCES "user_coupon"`），DELETE 這一列不需對其他表取鎖；`user_coupon.order_id` 外鍵指向 `orders` 只在 INSERT／UPDATE `order_id` 時取 `orders` 的 KEY SHARE，解除綁定只 SELECT FOR UPDATE 與 DELETE 該列，不碰 `orders`。
+為什麼無環，建立在 grep 結果上：`grep -rnE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" backend/src` 對 `user_coupon` 的**明確語句**上鎖只有兩處：`utils/trade.js:303`（`reserveDiscount`，已持有本訂單 `orders` 鎖）與本節 `admin.js:294`；沒有任何明確的 `FOR SHARE`／`FOR KEY SHARE` 語句。其他碰 `user_coupon` 的語句：
+- UPDATE 的隱含列鎖，全部在已持有該訂單 `orders` `FOR UPDATE` 之後：`reserveDiscount` 把券設為 `status = -1`、綁 `order_id`（`utils/trade.js:329`，在 `:303` 的鎖之後）、`releaseReservations`（`:112`）、`settlePaidOrder`（`:358`）、`refundOrder` 歸還券（`:416`，WHERE `order_id`、無 `status` 條件）。
+- `controllers/coupon.js:209` 的 `INSERT … ON CONFLICT DO NOTHING`：不鎖既有列，只會在唯一索引上等待另一個未提交的同鍵 INSERT。
+- `controllers/coupon.js:168`（`delete_admin_coupon`，`DELETE FROM coupon`）：刪父列時 FK 的 RI 檢查會對 `user_coupon` 中對應的列取隱含的 `FOR KEY SHARE`，所以會與解除綁定的 `FOR UPDATE` 互相排隊，但不成環：解除綁定刪的是子列，不需鎖 `coupon`；刪券方取得 KEY SHARE 後不再等其他鎖，只會因為仍有 `user_coupon` 參照而 FK 違反失敗。
+- 沒有任何表以外鍵指向 `user_coupon`（`grep` migrations 無 `REFERENCES "user_coupon"`），DELETE 這一列不需對其他表取鎖；`user_coupon.order_id` 外鍵指向 `orders` 只在 INSERT／UPDATE `order_id` 時取 `orders` 的 KEY SHARE，解除綁定只 SELECT FOR UPDATE 與 DELETE 該列，不碰 `orders`。
 
 - 解除綁定在取得券列鎖之前不持有任何鎖，取得後不再等任何其他鎖，所以它不可能在等待環上。
 - `reserveDiscount` 的順序是 `orders` → `user_coupon`（規範順序），解除綁定只有 `user_coupon`，不會反向等待 `orders`。
-- 競爭：解除綁定先到，保留者的 `FOR UPDATE`（`utils/trade.js:303`）等它；它 COMMIT 後該列消失，`reserveDiscount` 重新 `evaluateDiscount`（`:306`）會查不到這張券而回錯誤，不會保留到已刪除的券。保留者先到：解除綁定在 `FOR UPDATE` 等保留者 COMMIT，之後讀到 `status = -1` 回 409，列仍在。（沒有加鎖就判斷的版本，會先讀到未使用、再去 DELETE 時被擋、放行後直接刪掉保留中的券。）
+- 競爭：解除綁定先到，保留者的 `FOR UPDATE`（`utils/trade.js:303`）等它；它 COMMIT 後該列消失，`reserveDiscount` 的 `:303` 等到後取得 0 列（該語句不檢查列數），接著 `:306` 的 `evaluateDiscount` 在 `utils/trade.js:263` 丟 `TradeError(404, '查無此優惠卷')`，preview 的 catch（`controllers/checkout.js:222`）以 `TradeError` 回 404，不是 500，也不會保留到已刪除的券。保留者先到：解除綁定在 `FOR UPDATE` 等保留者 COMMIT，之後讀到 `status = -1` 回 409，列仍在。（沒有加鎖就判斷的版本，會先讀到未使用、再去 DELETE 時被擋、放行後直接刪掉保留中的券。）
 - 例外：無。
 
-測試：`tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（決定性：holder 把該列改成 `status = -1` 並綁 `order_id` 但不提交，請求卡在鎖上，holder 提交後回 409、列仍在；拿掉 `FOR UPDATE` 必紅，證據 `docs/reports/evidence/phase-6a/task-7-mutation.txt`）、`::test_unbind_reserved_coupon_is_409`、`::test_unbind_used_coupon_is_409`、`::test_unbind_unused_coupon_ok`。
+測試：`tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（決定性：holder 把該列改成 `status = -1` 並綁 `order_id` 但不提交，請求卡在鎖上，holder 提交後回 409、列仍在；拿掉 `FOR UPDATE` 必紅，證據 `docs/reports/evidence/phase-6a/task-7-mutation.txt`）、`::test_unbind_row_deleted_while_waiting_is_404`（決定性：holder 刪掉該列不提交，請求卡在 `FOR UPDATE`，放行後鎖內 404；拿掉 404 分支回 500）、`::test_unbind_unused_status_with_order_id_is_409`（`order_id` 條件）、`::test_unbind_reserved_coupon_is_409`、`::test_unbind_used_coupon_is_409`、`::test_unbind_unused_coupon_ok`。
 
 ## 已知問題（已解決）
 
