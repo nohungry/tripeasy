@@ -1617,7 +1617,7 @@
 
   | 欄位（中文） | 型別 | 來源（【定案 #11】） | 依據（原推測理由） |
   |---|---|---|---|
-  | 名稱 | varchar | `user.name` | §1 `user_user_level`、§2 `user_level_point_coupon` 同名欄位；`GET /admin/members`（`controllers/admin.js:11`）列表也回 `name` |
+  | 名稱 | varchar | `user.name` | §1 `user_user_level`、§2 `user_level_point_coupon` 同名欄位；`GET /admin/members`（`controllers/admin.js:12`，P6a Task 5 已改）列表也回 `name` |
   | 信箱 | varchar | `user.email` | 同上（§2 `user_level_point_coupon` 的 `信箱`；`controllers/admin.js:11` 回 `email`） |
   | 角色 | varchar | `user.role` | 管理者頁面要看／改權限（`PATCH /admin/members/roles`，`controllers/admin.js:59`）；§2 `user_level_point_coupon` 有 `角色` |
   | 個人照片 Url | varchar | `user.avatar_url` | 同 §1 `user_user_level` |
@@ -1628,7 +1628,7 @@
 - **邊界**：
   - **controller 行為 4（`PATCH /admin/members/roles` 沒有角色檢查，最嚴重，詳見 C 組共通觀察「安全問題」）**：`routes/admin.js:26` 註解掉 `authRole('admin')`，任何已登入的註冊使用者都能改 `role`，直接改到本 view 的 `角色` 欄位，並使所有 admin 路由對註冊使用者開放（目標限 v4／v5 的 `user_id`，即註冊流程建立的帳號，seed 帳號作為目標見行為 3；呼叫者不受此限，任何已登入帳號都可以）。另外 `role` 只接受 `admin`／`user`（小寫；**P6a Task 1 已改**：現在接受 `admin`、`product_manager`、`marketing`、`support`、`User` 與小寫 `user`），降權寫入的 `user` 與其他地方使用的 `User` 大小寫不同，見共通觀察的 `role` 表。
   - **controller 行為 1（view 查不到時仍是 200）**：存在性檢查在 `middlewares/admin/index.js:48`（查 `user` 資料表，不是 view）。若使用者存在但 view 沒有他的列（例如 view 對 `user_level` 做 `INNER JOIN` 而該使用者沒有等級），`controllers/admin.js:38–45` 仍回 `200`、`message: '查詢成功'`、`data: { data: [] }`；`resStatus` 以 `dbdata.length !== 0` 判斷是否放 `data`（`utils/resStatus.js:9`），物件沒有 `length`，所以 `data` 一定存在。
-  - **controller 行為 2（response 形狀）**：client 拿到 `body.data.data[]`（兩層 `data`），與 `user_favorite` 相同；`GET /admin/members`（`controllers/admin.js:10–20`）與 `GET /admin/members/list/:user_id`（`controllers/admin.js:85–97`）直接查 `user` 資料表，只回 `user_id`、`name`、`email`（英文 key），不經過本 view。
+  - **controller 行為 2（response 形狀）**：client 拿到 `body.data.data[]`（兩層 `data`），與 `user_favorite` 相同；`GET /admin/members`（`controllers/admin.js:8–45`；**P6a Task 5 已改**：回 `{ data, total }`，每筆含 `user_id`、`name`、`email`、`role`、`created_at`，query 為 `keyword`、`role`、`page`、`limit`、`lang`，皆選填，一次查詢取資料與總數，排序 `created_at DESC, user_id`，以上為 P6a 之前只回 `user_id`、`name`、`email` 的歷史敘述）與 `GET /admin/members/list/:user_id`（`controllers/admin.js:85–97`）直接查 `user` 資料表（英文 key），不經過本 view。
   - **controller 行為 3（seed 使用者全部通不過驗證）**：見共通觀察「UUID 版本檢查補充」：`admin_Validator.js:57–60` 的 `UUIDField` 拒絕來源檔 seed 的三個 `user_id`，所以 P1b 之前以 seed 資料操作 `GET /admin/members/:user_id` 一律回 400，這個 view 在 seed 環境下**無法經由 API 被讀到**，只有註冊流程建立的使用者可以；P1b Task 2 之後 seed 使用者的 `user_id` 是 v4，讀得到。
   - **契約要求（設計選擇，不是程式碼證實）**：controller 把整列原樣輸出，所以 view 不應包含 `user.password`（`V1:10`，bcrypt 雜湊）、`login_attempts`、`locked_datetime`；否則管理者 API 會直接回傳密碼雜湊。
   - **JWT 與 DB 的角色分離**：`req.user.role` 來自簽發時的 token（`controllers/userinfo.js:105,232`），`PATCH` 只改 DB，所以 view 的 `角色` 立即變，但被改的人在重新登入前仍帶舊角色（P2 已修：此敘述已不成立，`utils/authToken.js:60-61` 每次請求都以 DB 的 `role` 為準，角色變更立即生效，不必重新登入）。
