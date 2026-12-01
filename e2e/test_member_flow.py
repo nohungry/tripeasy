@@ -338,7 +338,7 @@ def test_resetpw_page_opens_with_expired_token(page: Page, make_user):
     page.add_init_script(
         f"localStorage.setItem('authToken', '{login_token(user, exp_delta=EXPIRED)}')"
     )
-    # resetpw 不在 authPages：守衛不再打 /login/status，直接等頁面內容
+    # 有 token 且尚未預取過時，任何路由的守衛都會先打一次 login/status（401 不登出、不導向），再等頁面內容
     page.goto(f"{FRONTEND_BASE}/#/admin/resetpw?token=x")
     expect(page.get_by_role("heading", name="修改密碼")).to_be_visible()
     assert "#/admin/resetpw" in page.url
@@ -357,7 +357,7 @@ def test_register_and_forgotpw_pages_open_with_expired_token(page: Page, make_us
     page.add_init_script(
         f"localStorage.setItem('authToken', '{login_token(user, exp_delta=EXPIRED)}')"
     )
-    if path == "register":  # register 仍在 authPages，守衛會先打 /login/status；forgotpw 不會
+    if path == "register":  # 兩條路由都會預取 login/status；register 另外等該回應，確認 401 後頁面不被導走
         with page.expect_response("**/login/status"):
             page.goto(f"{FRONTEND_BASE}/#/admin/{path}")
     else:

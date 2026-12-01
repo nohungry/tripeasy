@@ -224,12 +224,21 @@ def test_staff_mobile_header_has_admin_link_only(page: Page, make_user):
     page.set_viewport_size({"width": 800, "height": 900})
     _login(page, make_user(role="product_manager"))
     _open(page, "#/")
-    page.locator(".nav-toggle").click()
+    page.get_by_test_id("header-mobile-toggle").click()
     expect(page.locator('[data-testid="header-admin-link"]:visible')).to_have_count(1)
     for name in ["購物車", *MEMBER_LINKS]:
         expect(page.get_by_role("link", name=name, exact=True)).to_have_count(0)
     # 手機版使用者列右側連到會員中心的箭頭入口也要隱藏
-    expect(page.locator('.nav-dropdown-menu a[href="#/admin/userprofile"]')).to_have_count(0)
+    expect(page.get_by_test_id("header-mobile-profile-link")).to_have_count(0)
+
+
+def test_member_mobile_header_shows_profile_arrow(page: Page, make_user):
+    """對照案例：一般會員在手機 viewport 看得到箭頭入口，staff 案例的 count==0 才有鑑別力。"""
+    page.set_viewport_size({"width": 800, "height": 900})
+    _login(page, make_user())
+    _open(page, "#/")
+    page.get_by_test_id("header-mobile-toggle").click()
+    expect(page.get_by_test_id("header-mobile-profile-link")).to_be_visible()
 
 
 def test_staff_logout_from_admin_layout_restores_member_header(page: Page, make_user):
