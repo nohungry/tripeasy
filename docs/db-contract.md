@@ -1765,7 +1765,7 @@ P6a Task 8：seed 訂單的無折扣一律存 `discount_type = NULL`（不再用
 | 1 | `"user".password` 改為可為 NULL（`ALTER COLUMN password DROP NOT NULL`） | §2.1：Google 新註冊不再共用預設密碼；NULL 讓寫漏時 `bcrypt.compare` 失敗而非放行，且 DB 層看得見「沒有密碼」。 | `tests/test_migrations.py::test_user_password_is_nullable` |
 | 2 | 唯一索引 `user_email_lower_key ON "user" (lower(email))` | §2.2：email 不分大小寫唯一，擋掉大小寫不同的重複帳號與併發註冊；撞到時（`23505`）回 409。 | `test_migrations.py::test_user_email_lower_unique_index`、`test_email_case_duplicate_rejected`；`test_member_auth.py::test_signup_normalizes_email`、`test_signup_duplicate_differs_by_case_is_409`、`test_signup_concurrent_same_email_only_one_succeeds`、`test_login_email_is_case_insensitive`、`test_login_lowercase_matches_mixed_case_stored_email`、`test_forgetpw_matches_mixed_case_stored_email`、`test_signup_lowercase_conflicts_with_mixed_case_stored_email`、`test_checkout_preview_email_lookup_is_case_insensitive`（結帳預覽，backend `middlewares/checkout/index.js`） |
 
-V3 套用狀態由 `test_migrations.py::test_v3_applied` 與 `test_flyway_applied_v1_to_v7` 檢查。V3 沒有新增或改動參照 `"user"` 的外鍵，`tests/conftest.py` 的 `USER_FK_TABLES` 不變（`test_user_fk_tables_list_is_complete` 把關）。
+V3 套用狀態由 `test_migrations.py::test_v3_applied` 與 `test_flyway_applied_v1_to_v8` 檢查。V3 沒有新增或改動參照 `"user"` 的外鍵，`tests/conftest.py` 的 `USER_FK_TABLES` 不變（`test_user_fk_tables_list_is_complete` 把關）。
 
 ## 6. P3 表格約束（V4）
 
@@ -1776,9 +1776,9 @@ V3 套用狀態由 `test_migrations.py::test_v3_applied` 與 `test_flyway_applie
 | 1 | 部分唯一索引 `review_user_tour_key ON review (user_id, tour_id) WHERE tour_id IS NOT NULL` | §3.3、§4.1：每位會員對每個行程只能有一則評論，併發下由 DB 擋住（撞到時 `23505` 回 409，P3 Task 6 實作）；`tour_id` 為 NULL 的 `web` 評論不受限。 | `tests/test_migrations.py::test_review_user_tour_unique_index`、`test_review_duplicate_user_tour_rejected`、`test_web_reviews_not_limited_by_unique_index`（對照組） |
 | 2 | CHECK `review_rating_range CHECK (rating BETWEEN 1 AND 5)` | §4.1：評分只能是 1–5（V1 只有 `DEFAULT 1`，沒有範圍限制）。 | `test_migrations.py::test_review_rating_check`（0、6 被拒；1、5 通過） |
 
-V4 套用狀態由 `test_migrations.py::test_v4_applied` 與 `test_flyway_applied_v1_to_v7` 檢查。V4 沒有新增或改動參照 `"user"` 的外鍵，`tests/conftest.py` 的 `USER_FK_TABLES` 不變。
+V4 套用狀態由 `test_migrations.py::test_v4_applied` 與 `test_flyway_applied_v1_to_v8` 檢查。V4 沒有新增或改動參照 `"user"` 的外鍵，`tests/conftest.py` 的 `USER_FK_TABLES` 不變。
 
-V5 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。
+V5 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v8` 檢查。
 
 ### P4 表格約束（V5）
 
@@ -1819,7 +1819,7 @@ seed 的 `payment`（§0.1 第 9 項）與 `point_record`（§0.1 第 10 項）�
 | 2 | `cart_user_id_key UNIQUE (user_id)`；預檢有重複就 `RAISE EXCEPTION`，不自動合併 | 一位會員一個購物車；`controllers/cart.js` 改 `ON CONFLICT (user_id) DO NOTHING` 再 `FOR UPDATE` | `test_migrations.py::test_cart_user_unique`、`test_trade_cart.py::test_first_add_concurrently_creates_one_cart` |
 | 3 | `auto_setting_user_id_key UNIQUE (user_id)`；預檢有重複就 `RAISE EXCEPTION`，不自動合併 | 一位會員一組通知設定；seed 改為 3 列（§0.1 第 1 項） | `test_migrations.py::test_auto_setting_user_unique`、`test_build_seed.py::test_alice_auto_settings_merged` 等 |
 
-V6 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V6 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。既有 volume 若 alice 仍有兩筆 `auto_setting`，V6 預檢會失敗，要 `docker compose down -v` 重建。
+V6 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v8` 檢查。V6 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。既有 volume 若 alice 仍有兩筆 `auto_setting`，V6 預檢會失敗，要 `docker compose down -v` 重建。
 
 ### V7（P6a Task 1）：`user.role` 的值與約束
 
@@ -1827,4 +1827,8 @@ V6 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V
 |---|---|---|---|
 | 1 | `user_role_check CHECK (role IN ('admin','product_manager','marketing','support','User'))`；加約束前 `DO $$` 預檢，有清單外的值就 `RAISE EXCEPTION 'V7：user.role 有不在清單內的值：%（P6a spec §3.1）'` 並列出，不自動修正 | 五個角色值見 P6a spec §2.1；小寫 `'user'` 不是合法的 DB 值，`PATCH /api/v1/admin/members/roles` 仍接受 `'user'`，`changeRoles` 寫入前正規化成 `'User'`（P6a Task 6 起在 `utils/roles.js`，不再是 `controllers/admin.js` `patch_userPurview`）。這取代上文「`role` 的值與大小寫」表中「`user`（小寫）可被管理者 PATCH 寫入」的歷史敘述 | `test_permissions.py::test_role_check_rejects_unknown`、`::test_role_check_accepts_staff_roles`、`::test_change_role_accepts_each_role` |
 
-V7 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v7` 檢查。V7 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。角色與權限的對照表單一來源是 `backend/src/utils/permissions.js`，測試端另有手抄的 `tests/permission_table.py`（`test_backend_permissions_match_expected` 比對）。
+V7 套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v8` 檢查。V7 沒有新增或改動參照 `"user"` 的外鍵，`USER_FK_TABLES` 不變。角色與權限的對照表單一來源是 `backend/src/utils/permissions.js`，測試端另有手抄的 `tests/permission_table.py`（`test_backend_permissions_match_expected` 比對）。
+
+### V8（P6a Task 10）：`orders.discount_type` 的「無折扣」一律為 NULL
+
+`V8__p6a_no_discount_null.sql`：`UPDATE orders SET discount_type = NULL WHERE discount_type = 'none'`，結尾 `DO $$` 斷言已無 `'none'`（不加 CHECK 約束）。對已轉好的 seed 是 no-op。V8 之後 `orders.discount_type` 只有 `NULL`、`'coupon'`、`'point'`；寫入點 `controllers/discounts.js:128`（取消折扣）與 `utils/trade.js:344`（`reserveDiscount`，`type` 為 `'none'` 時寫 NULL）。`computePayable` 輸出的 `discount_type: 'none'` 不變（API 的 `money.discount_type`）；`GET /user/checkout/summary/:order_id` 的 `discount.type` 直接輸出 DB 值，無折扣時為 `null`。套用狀態由 `test_migrations.py::test_flyway_applied_v1_to_v8` 檢查，寫入點由 `test_trade_checkout.py` 的 `test_cancel_discount_writes_null`、`test_preview_without_discount_writes_null`、`test_no_none_discount_type_in_db` 把關。
