@@ -56,6 +56,7 @@ const targets = [
  ['collection.tourID', col.tourIDSchema, { tour_id: uuid }, queryVals, ['tour_id']],
  ['collection.favoriteID', col.favoriteIDSchema, { favorite_id: uuid }, queryVals, ['favorite_id']],
  ['np.payment', np.paymentSchema, { order_id: uuid }, bodyVals, ['order_id']],
+ ['admin.userinfo', adm.userinfoSchema, { keyword: 'abc', role: 'admin' }, queryVals, ['keyword', 'role', 'page', 'limit', 'lang']],
  ['admin.userPurview', adm.userPurviewSchema, { user_ids: [uuid], role: 'admin' }, bodyVals, ['user_ids', 'role']],
  ['prod.query(search)', prod.queryschema, { page: '1', limit: '10', sort_by: 'date', order: 'asc', lang: 'zh-TW' }, queryVals, ['type', 'item', 'tag', 'country', 'region', 'min_price', 'max_price', 'start_date', 'end_date', 'keyword', 'duration', 'page', 'limit', 'sort_by', 'order', 'lang']],
 ];
@@ -132,7 +133,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -142,6 +143,8 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("userProfile", "patchuserprofileData")
     elif name == "admin.patchUserPurview":
         src = _handler_source("admin", "patchUserPurview")
+    elif name == "admin.getUserinfo":
+        src = _handler_source("admin", "getUserinfo")
     else:
         src = (BACKEND / name / "index.js").read_text(encoding="utf-8")
     src = _strip_comments(src)

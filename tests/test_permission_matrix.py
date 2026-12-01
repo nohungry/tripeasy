@@ -34,7 +34,7 @@ class Endpoint(NamedTuple):
 
 
 ENDPOINTS: list[Endpoint] = [
-    Endpoint("members.list", "GET", "/members", "member:read", 200, params={"lang": "zh-TW", "page": 1, "limit": 1}),
+    Endpoint("members.list", "GET", "/members", "member:read", 200),  # Task 5：參數選填，不帶參數 200
     Endpoint("members.detail", "GET", "/members/{uuid}", "member:read", 404, params={"lang": "zh-TW"}),  # 查無此人
     Endpoint("members.search", "GET", "/members/list/{uuid}", "member:read", 404),  # 查無此人
     Endpoint("members.roles", "PATCH", "/members/roles", "role:write", 400, json={}),  # user_ids 為必填欄位
