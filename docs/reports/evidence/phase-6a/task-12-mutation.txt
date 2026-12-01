@@ -1,0 +1,69 @@
+# Task 12 突變驗證
+每個突變：只改 backend 一處 -> docker compose up -d --build --wait backend -> 跑 tests/test_order_cancel.py + tests/test_permission_matrix.py -> git checkout 還原。
+M7 為 cancelOrder 內以不上鎖的 SELECT 取代 lockOrder（不動共用的 lockOrder）。
+
+## BASE 基準（無突變）
+250 passed in 10.61s
+
+## M1 拿掉狀態檢查（允許 1–4 取消）
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[1]
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[2]
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[3]
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[4]
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[1]
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[2]
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[3]
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[4]
+FAILED tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409
+FAILED tests/test_order_cancel.py::test_concurrent_cancel_once
+10 failed, 240 passed in 10.78s
+
+## M2 拿掉 paymentInProgress 檢查
+FAILED tests/test_order_cancel.py::test_cancel_in_progress_is_409[member]
+FAILED tests/test_order_cancel.py::test_cancel_in_progress_is_409[admin]
+2 failed, 248 passed in 10.77s
+
+## M3 拿掉 releaseReservations
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_points
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_coupon
+FAILED tests/test_order_cancel.py::test_cancel_and_summary_no_deadlock
+3 failed, 247 passed in 10.07s
+
+## M4 拿掉 clearOrderDiscount
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_points
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_coupon
+2 failed, 248 passed in 10.60s
+
+## M5 會員端改傳 userId = null
+FAILED tests/test_order_cancel.py::test_member_cancel_others_order_is_404
+1 failed, 249 passed in 10.70s
+
+## M6a 會員端逾時分支 COMMIT 改 ROLLBACK
+FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[-1]
+FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[0]
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member]
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_points
+FAILED tests/test_order_cancel.py::test_concurrent_cancel_once
+FAILED tests/test_order_cancel.py::test_cancel_and_summary_no_deadlock
+6 failed, 244 passed in 10.07s
+
+## M6b 後台端逾時分支 COMMIT 改 ROLLBACK
+FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[-1]
+FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[0]
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin]
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_coupon
+4 failed, 246 passed in 10.66s
+
+## M7 cancelOrder 改用不上鎖的查詢取代 lockOrder
+FAILED tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409
+1 failed, 249 passed in 10.80s
+
+# 補充：M6a／M6b 的 ROLLBACK 連成功路徑一起改掉，鑑別力不夠精準；下列 M6c／M6d 只在逾時分支（result.expired）改 ROLLBACK，成功路徑維持 COMMIT。
+
+## M6c 會員端只在逾時分支 COMMIT 改 ROLLBACK
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member]
+1 failed, 249 passed in 10.77s
+
+## M6d 後台端只在逾時分支 COMMIT 改 ROLLBACK
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin]
+1 failed, 249 passed in 10.66s

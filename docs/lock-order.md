@@ -1,6 +1,6 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`）。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
@@ -17,6 +17,7 @@
 - `utils/trade.js:342`：`reserveDiscount` 結尾 `orders` UPDATE，前面已鎖 `user_coupon`（coupon 路徑，`:303`）或 `user_level`（point 路徑，`:314`）
 - `controllers/discounts.js:127`：取消折扣先 `releaseReservations`（`:126`，`point_record`／`user_coupon`）再 UPDATE `orders`
 - `utils/trade.js:219`（`expireIfOverdue`）、`:235`（`cancelPendingOrders`）：`releaseReservations` 之後呼叫 `clearOrderDiscount`（`:119-124`），UPDATE 本交易已 `FOR UPDATE` 的那張 `orders`（清空 `discount_type`／`discount_price`）；前面已動 `point_record`／`user_coupon`
+- `utils/trade.js:463-465`（`cancelOrder`，§14）：`setOrderStatus` → `releaseReservations`（`:464`，先動 `point_record`／`user_coupon`）→ `clearOrderDiscount`（`:465`）；`orders` 列已被 `:454` 的 `lockOrder` 鎖住
 
 **例外 B（GC14 原有）**：`reserveDiscount` 的點數路徑先鎖 `user_level`，再碰本訂單的 `point_record`／`user_coupon`。因子資料都限定在已鎖住的那張訂單，不構成循環。
 
@@ -221,6 +222,28 @@ HTTP 入口 `controllers/admin.js:321-346`（BEGIN `:327`、COMMIT `:329`；P6a 
 - 例外：無。
 
 測試：`tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（決定性：holder 把該列改成 `status = -1` 並綁 `order_id` 但不提交，請求卡在鎖上，holder 提交後回 409、列仍在；拿掉 `FOR UPDATE` 必紅，證據 `docs/reports/evidence/phase-6a/task-7-mutation.txt`）、`::test_unbind_row_deleted_while_waiting_is_404`（決定性：holder 刪掉該列不提交，請求卡在 `FOR UPDATE`，放行後鎖內 404；拿掉 404 分支回 500）、`::test_unbind_unused_status_with_order_id_is_409`（`order_id` 條件）、`::test_unbind_reserved_coupon_is_409`、`::test_unbind_used_coupon_is_409`、`::test_unbind_unused_coupon_ok`。
+
+### 14. 取消訂單：`POST /user/orders/:order_id/cancel`、`POST /admin/orders/:order_id/cancel`
+
+P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trade.js:453-467`）：會員端傳 `req.user.id`（`controllers/orders.js:115`，`BEGIN` `:120`、`cancelOrder` `:121`、`COMMIT` `:123`），後台端傳 `null`（`controllers/admin.js:359`，`BEGIN` `:364`、`cancelOrder` `:365`、`COMMIT` `:367`）。兩支 controller 都在判斷 `result.expired` **之前**先 `COMMIT`，再回 409 `訂單已逾時`，所以 `expireIfOverdue` 的轉換（轉 4、釋放保留、清折扣）會持久化。middleware（`middlewares/orders/index.js:26`、`middlewares/admin/index.js:442`）只做 `orderIDSchema` 驗證，不碰 DB。
+
+1. `orders` `FOR UPDATE`（規範第 2 位）：`lockOrder`，`utils/trade.js:454`（SQL 在 `:24`／`:26`）。會員端帶 `user_id` 條件，查無或非本人 → 404。
+2. 鎖定後才判斷狀態：不是 -1／0 → 409 `只有待付款的訂單可以取消`（`:455-458`）。
+3. `expireIfOverdue`（`:459`）：逾時且無付款進行中 → `setOrderStatus` 轉 4 → `releaseReservations` → `clearOrderDiscount`（`:217-219`，例外 A），回 `{ expired: true }`。
+4. `paymentInProgress`（讀，`:460`）：409 `付款處理中，請稍後再試`。
+5. 取消：`setOrderStatus` 轉 2（`orders`／`order_item` UPDATE，`:463`）→ `releaseReservations`（`point_record` DELETE、`user_coupon` UPDATE，`:464`）→ `clearOrderDiscount`（`orders` UPDATE，`:465`）。這三步是例外 A：本訂單的 `orders` 列已在步驟 1 鎖住，`point_record`／`user_coupon` 是該訂單的子列（共同前提）。
+
+為什麼無環，建立在 grep 結果上：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src`（HEAD `d52ace0`）的明確上鎖語句共 16 處（不含註解）：`controllers/admin.js:304`（`user_coupon`，§13）、`controllers/cart.js:31`、`:41`、`:97`、`:148`、`:153`（`cart`／`cart_item`，§9）、`controllers/checkout.js:29`（`user`，`NO KEY UPDATE`）、`controllers/newebpay.js:150`（`payment`）、`controllers/userinfo.js:159`（`user`，Google 登入）、`utils/roles.js:16`（`user`，`NO KEY UPDATE`，§12）、`utils/trade.js:24`／`:26`（`orders`，`lockOrder`）、`:229`（`orders`，`cancelPendingOrders`）、`:303`（`user_coupon`）、`:314`（`user_level`）、`:384`（`cart`）。取消路徑只取其中的 `utils/trade.js:24`／`:26`（`orders`），取得之後不再取任何明確的鎖：
+
+- 取消與另一個取消：兩者都在 `orders` 上排隊，後到者鎖到之後讀到 2 → 409，不會同時改子列。
+- 取消與結帳摘要（`GET /checkout/summary/:order_id`，§3，`controllers/checkout.js:244` 取 `orders` `FOR UPDATE`、`:246` `expireIfOverdue`、持有到 `:266` COMMIT）：兩者第一個鎖都是同一張 `orders` 列，後者等前者；摘要只讀（逾時才寫，同樣是例外 A 的三步）。沒有第二個鎖，不成環。
+- 取消與 preview／付款／notify／退款／取消折扣：同樣第一個鎖是 `orders`，且都在持有它之後才碰 `user_coupon`／`point_record`／`user_level`（§2、§5、§6、§8、§3）。取消只在持有 `orders` 之後做 `DELETE point_record`、`UPDATE user_coupon`、UPDATE `orders`／`order_item`，這些子列只會被持有該訂單鎖的交易修改，所以取消不會等別人持有的子列鎖。
+- 唯一一個「不先鎖 `orders`」就取子列鎖的路徑是 §13 解除綁定（`controllers/admin.js:304` 對 `user_coupon` `FOR UPDATE`）與 §4 `reserveDiscount` 對「別張訂單保留的券」（`utils/trade.js:303`）：它們只持有一把鎖、取得後不再等，取消路徑等的是 `orders`，不會反向等它們；取消 `UPDATE user_coupon`（`releaseReservations`）只會碰 `order_id = 本訂單` 的列，不會碰到被別張訂單保留的那一列。
+- `cancelPendingOrders`（`utils/trade.js:229`，checkout 建單時）以 `ORDER BY created_at FOR UPDATE` 鎖該會員全部未付款訂單，已持有 `user` 的 `NO KEY UPDATE`（`controllers/checkout.js:29`）；取消路徑不取 `user` 鎖，且只鎖一張 `orders`，所以不會與它互等成環：兩者在 `orders` 上，最多一方等另一方 COMMIT。
+
+付款成功通知打到已取消訂單：沿用 P4 §5.5 第 7 步（§6「訂單不是 0」分支），只記錄 `payment`、訂單維持原狀。既有測試涵蓋「訂單已被取消（狀態 2）」這個前提：`tests/test_trade_payment.py::test_success_after_cancel_is_recorded_only`、`::test_success_after_cancel_with_discount_is_recorded_only`、`::test_failure_notify_after_cancel_with_discount_is_recorded_only`（這三個以建新單取消舊單造出狀態 2，不是走本節的取消 API；本 Task 沒有新增「手動取消後再收到通知」的測試，因為兩者的訂單狀態與子列結果相同，不擴大範圍）。
+
+測試：`tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409`（決定性：holder 扮演先到的取消，持有 `orders` 列鎖並改成 2 不提交；請求以 `pg_stat_activity.query` 斷言卡在 `lockOrder` 的 `FOR UPDATE`，提交後回 409）、`::test_concurrent_cancel_once`（Barrier 兩個取消，`[200, 409]`）、`::test_cancel_and_summary_no_deadlock`（Barrier 取消與摘要 8 輪，取消恆 200、摘要不是 500、保留已釋放）、`::test_cancel_overdue_turns_expired`（會員、後台各一，DB 為 4 即已 COMMIT）、`::test_cancel_in_progress_is_409`、`::test_cancel_non_pending_is_409`、`::test_cancel_releases_reserved_points`、`::test_cancel_releases_reserved_coupon`。突變證據 `docs/reports/evidence/phase-6a/task-12-mutation.txt`。
 
 ## 已知問題（已解決）
 
