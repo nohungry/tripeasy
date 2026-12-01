@@ -1,0 +1,52 @@
+## 修正前全檔
+................FFFFF                                                    [100%]
+=================================== FAILURES ===================================
+____________ test_role_change_does_not_conflict_with_key_share_lock ____________
+tests/test_admin_members.py:265: in test_role_change_does_not_conflict_with_key_share_lock
+    assert finished, "換角色被 KEY SHARE 擋住（鎖太強）"
+E   AssertionError: 換角色被 KEY SHARE 擋住（鎖太強）
+E   assert False
+__________________ test_target_is_locked_in_same_ordered_pass __________________
+tests/test_admin_members.py:302: in test_target_is_locked_in_same_ordered_pass
+    assert locked, "目標列沒有和 admin 列在同一趟鎖住"
+E   AssertionError: 目標列沒有和 admin 列在同一趟鎖住
+E   assert False
+______________________ test_uppercase_own_id_is_400_self _______________________
+tests/test_admin_members.py:309: in test_uppercase_own_id_is_400_self
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"使用者不存在","data":{"user_ids":["27BB4B6E-A4BC-4200-A4C6-550E76DC7377"]}}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+______________________ test_uppercase_other_id_is_changed ______________________
+tests/test_admin_members.py:318: in test_uppercase_other_id_is_changed
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"使用者不存在","data":{"user_ids":["95153ACC-EF3C-4479-AE20-C963ECF6481C"]}}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+_______________ test_own_id_in_braces_or_without_hyphens_is_400 ________________
+tests/test_admin_members.py:326: in test_own_id_in_braces_or_without_hyphens_is_400
+    assert r.status_code == 400, (variant, r.text)
+E   AssertionError: ('{d8941162-34bd-4832-8c69-9aa944181c8f}', '{"status":"false","message":"使用者不存在","data":{"user_ids":["{d8941162-34bd-4832-8c69-9aa944181c8f}"]}}')
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock
+FAILED tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass
+FAILED tests/test_admin_members.py::test_uppercase_own_id_is_400_self - Asser...
+FAILED tests/test_admin_members.py::test_uppercase_other_id_is_changed - Asse...
+FAILED tests/test_admin_members.py::test_own_id_in_braces_or_without_hyphens_is_400
+5 failed, 16 passed in 11.65s
+
+## 修正前 10 次 test_demoted_operator_blocked_inside_lock_is_403
+      1 1 passed in 0.14s
+      7 1 passed in 0.15s
+      2 1 passed in 0.16s
+
+## 修正前 10 次 test_mutual_demotion_one_200_one_403
+      6 1 passed in 0.22s
+      4 1 passed in 0.23s
+
+## 修正前 10 次 test_role_change_does_not_conflict_with_key_share_lock
+      4 1 failed in 10.11s
+      5 1 failed in 10.12s
+      1 1 failed in 10.13s

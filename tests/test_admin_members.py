@@ -1,4 +1,5 @@
-"""P6a Task 5：後台會員列表（角色、總數、關鍵字、角色篩選、穩定排序、超出頁數、LIKE 跳脫）。"""
+"""P6a Task 5：後台會員列表（角色、總數、關鍵字、角色篩選、穩定排序、超出頁數、LIKE 跳脫）。
+P6a Task 6：換角色（不能改自己、鎖內確認操作者仍是 admin、鎖模式、user_ids 正規化、併發）。"""
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -217,7 +218,8 @@ def test_mutual_demotion_one_200_one_403(api, db, make_user):
         assert sorted([_role(db, a), _role(db, b)]) == ["User", "admin"]
 
 
-def test_batch_update_is_atomic(api, db, make_user):
+def test_batch_with_missing_user_is_404_and_writes_nothing(api, db, make_user):
+    """404 在 middleware 前置檢查（存在性）；交易原子性由 changeRoles 的單一 UPDATE 保證。"""
     a = make_user(role="admin")
     b = make_user(role="support")
     r = api.patch(ROLES, headers=auth_header(a), json={"user_ids": [b["user_id"], str(uuid.uuid4())], "role": "User"})
@@ -234,3 +236,93 @@ def test_role_change_takes_effect_immediately(api, db, make_user):
     assert api.get(MEMBERS, headers=headers).status_code == 200
     assert _patch_roles(api, a, [b], "User").status_code == 200
     assert api.get(MEMBERS, headers=headers).status_code == 403
+
+
+def _wait_done(future, timeout=10.0):
+    """有期限地輪詢 future，不用固定秒數；逾時回 False。"""
+    import time
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if future.done():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def test_role_change_does_not_conflict_with_key_share_lock(api, db, make_user):
+    """鎖模式：換角色只取 FOR NO KEY UPDATE，不與 FK 檢查的 KEY SHARE（例如綁券 INSERT）互卡。"""
+    a = make_user(role="admin")
+    d = make_user(role="admin")
+    c = make_user(role="support")
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute('SELECT 1 FROM "user" WHERE user_id = %s FOR KEY SHARE', (d["user_id"],))
+        future = pool.submit(_patch_roles, api, a, [c], "User")
+        finished = _wait_done(future)
+        holder.rollback()
+        assert finished, "換角色被 KEY SHARE 擋住（鎖太強）"
+        assert future.result(timeout=15).status_code == 200
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert _role(db, c) == "User"
+
+
+def test_target_is_locked_in_same_ordered_pass(api, db, make_user):
+    """目標與 admin 列在同一趟依 user_id 遞增順序鎖：請求卡在較大的 admin 列時，較小的目標列已被鎖住。"""
+    a = make_user(role="admin")
+    x, y = make_user(role="admin"), make_user(role="support")
+    d, c = sorted([x, y], key=lambda u: u["user_id"], reverse=True)  # d.id > c.id
+    db.execute('UPDATE "user" SET role = \'admin\' WHERE user_id = %s', (d["user_id"],))
+    db.execute('UPDATE "user" SET role = \'support\' WHERE user_id = %s', (c["user_id"],))
+    holder = psycopg.connect(**_db_params())
+    probe = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute('SELECT 1 FROM "user" WHERE user_id = %s FOR UPDATE', (d["user_id"],))
+        future = pool.submit(_patch_roles, api, a, [c], "User")
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        try:
+            probe.execute('SELECT 1 FROM "user" WHERE user_id = %s FOR NO KEY UPDATE NOWAIT', (c["user_id"],))
+            locked = False
+        except psycopg.errors.LockNotAvailable:
+            locked = True
+        probe.rollback()
+        holder.rollback()
+        r = future.result(timeout=15)
+    finally:
+        holder.rollback()
+        probe.rollback()
+        holder.close()
+        probe.close()
+        pool.shutdown(wait=False)
+    assert locked, "目標列沒有和 admin 列在同一趟鎖住"
+    assert r.status_code == 200, r.text
+
+
+def test_uppercase_own_id_is_400_self(api, db, make_user):
+    a = make_user(role="admin")
+    r = _patch_roles(api, {**a, "user_id": a["user_id"]}, [{"user_id": a["user_id"].upper()}], "User")
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "不能修改自己的角色"
+    assert _role(db, a) == "admin"
+
+
+def test_uppercase_other_id_is_changed(api, db, make_user):
+    a = make_user(role="admin")
+    c = make_user(role="support")
+    r = _patch_roles(api, a, [{"user_id": c["user_id"].upper()}], "User")
+    assert r.status_code == 200, r.text
+    assert _role(db, c) == "User"
+
+
+def test_own_id_in_braces_or_without_hyphens_is_400(api, db, make_user):
+    a = make_user(role="admin")
+    for variant in ("{" + a["user_id"] + "}", a["user_id"].replace("-", "")):
+        r = _patch_roles(api, a, [{"user_id": variant}], "User")
+        assert r.status_code == 400, (variant, r.text)
+        assert "user_id" not in r.json()["message"]
+        assert _role(db, a) == "admin"
