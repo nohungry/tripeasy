@@ -68,6 +68,23 @@ def test_admin_orders_list_fields(api, db, make_user, make_tour, make_order):
     assert row["is_overdue"] is False and row["payment_in_progress"] is False
 
 
+def test_admin_orders_list_payable_uses_discount(api, db, make_user, make_tour):
+    """列表 payable 取自 computePayable：點數 50 折 40，應付 960（不是 total_price 1000）；退款後同樣 960。"""
+    admin, user = make_user(role="admin"), make_user()
+    _set_points(db, user, 100)
+    user, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user)
+    d = _data(_list(api, admin, keyword=user["email"]))
+    assert [o["order_id"] for o in d["data"]] == [order_id]
+    assert d["data"][0]["payable"] == 960
+    mon, amt, _ = start_payment(api, user, order_id)
+    assert notify(api, success_notify(mon, amt)).status_code == 200
+    assert _data(_list(api, admin, keyword=user["email"]))["data"][0]["payable"] == 960
+    assert refund(api, admin, order_id).status_code == 200
+    d = _data(_list(api, admin, keyword=user["email"]))
+    assert d["data"][0]["status_label"] == "已退款"
+    assert d["data"][0]["payable"] == 960
+
+
 def test_admin_orders_filter_status_multi(api, db, make_user, make_tour, make_order):
     admin, user, tour = make_user(role="admin"), make_user(), make_tour()
     for status in (-1, 0, 1, 2):
@@ -121,6 +138,15 @@ def test_admin_orders_date_filter_uses_taipei_day(api, db, make_user, make_tour,
     assert d["total"] == 1
     d = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-11", date_to="2026-01-11"))
     assert [o["order_id"] for o in d["data"]] == [late]
+    # 單邊：只帶 date_from／只帶 date_to
+    only_from = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-11"))
+    assert [o["order_id"] for o in only_from["data"]] == [late] and only_from["total"] == 1
+    only_to = _data(_list(api, admin, keyword=user["email"], date_to="2026-01-10"))
+    assert [o["order_id"] for o in only_to["data"]] == [early] and only_to["total"] == 1
+    both = _data(_list(api, admin, keyword=user["email"], date_from="2026-01-10"))
+    assert {o["order_id"] for o in both["data"]} == {early, late}
+    both = _data(_list(api, admin, keyword=user["email"], date_to="2026-01-11"))
+    assert {o["order_id"] for o in both["data"]} == {early, late}
 
 
 def test_admin_orders_total_matches_and_stable_order(api, db, make_user, make_tour, make_order):
@@ -191,14 +217,21 @@ def test_admin_orders_bad_date_is_400(api, make_user, params, label):
 def test_admin_order_detail_full(api, db, make_user, make_tour):
     admin, user = make_user(role="admin"), make_user()
     _set_points(db, user, 100)
-    user, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user)
+    tour = make_tour()
+    user, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user, tour=tour)
     d = _data(_detail(api, admin, order_id))
+    db_payment_type = db.execute("SELECT payment_type FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0]
     assert d["order_id"] == order_id
     assert d["status_label"] == "待付款"
-    assert d["shipping"] == {"address": "台北市測試路1號", "phone": "0912345678", "payment_type": d["shipping"]["payment_type"]}
+    assert d["shipping"] == {"address": "台北市測試路1號", "phone": "0912345678", "payment_type": db_payment_type}
     assert d["money"]["discount_type"] == "point" and d["money"]["discount_amount"] == 40
     assert d["money"]["payable"] == 960
     assert len(d["items"]) == 1 and d["payments"] == []
+    assert set(d["items"][0]) == {
+        "order_item_id", "tour_id", "title", "cover_image", "quantity", "start_date", "end_date",
+        "room_type", "total_price", "discount_price",
+    }  # fmt: skip
+    assert d["items"][0]["tour_id"] == tour["tour_id"]
     assert d["discount"]["used_point"] == 50 and d["discount"]["coupon"] is None
     assert [p["type"] for p in d["point_records"]] == ["減少_確認中"]
     assert set(d["point_records"][0]) == {"point_id", "created_at", "type", "point"}
@@ -234,7 +267,44 @@ def test_admin_order_detail_paid_used_point(api, db, make_user, make_tour):
     assert d["discount"]["used_point"] == 50
     back = [p for p in d["point_records"] if p["type"] == "退款退回"]
     assert [p["point"] for p in back] == [50]
-    assert d["money"]["payable"] == 960
+    assert d["money"] == {
+        "total_price": 1000, "promo_subtotal": 1000, "discount_amount": 40, "payable": 960, "discount_type": "point",
+    }  # fmt: skip
+
+
+def test_admin_order_detail_refunded_no_discount_money(api, db, make_user, make_tour):
+    """無折扣訂單付款後退款：money 走已退款分支，discount_type 為 none（DB 為 NULL，不可直接輸出）。"""
+    admin = make_user(role="admin")
+    user, order_id = ready_order(api, db, make_user, make_tour)
+    mon, amt, _ = start_payment(api, user, order_id)
+    assert notify(api, success_notify(mon, amt)).status_code == 200
+    assert refund(api, admin, order_id).status_code == 200
+    d = _data(_detail(api, admin, order_id))
+    assert d["status_label"] == "已退款"
+    assert d["money"] == {
+        "total_price": 1000, "promo_subtotal": 1000, "discount_amount": 0, "payable": 1000, "discount_type": "none",
+    }  # fmt: skip
+
+
+def test_admin_order_detail_refunded_coupon_is_null_known_gap(api, db, make_user, make_tour, make_coupon):
+    """已知缺口（spec §13 第 11 點，之後處理）：已退款的優惠券訂單，discount.coupon 為 null。
+
+    refundOrder（backend utils/trade.js）把 user_coupon.order_id 清成 NULL 以釋放券，
+    後台詳情以 user_coupon.order_id 反查，所以退款後查不到是哪張券。這支測試鎖定現況；
+    日後改成保留折扣紀錄時，這裡要跟著改。
+    """
+    admin, user = make_user(role="admin"), make_user()
+    coupon = make_coupon(user, discount=100)
+    user, order_id = ready_order(
+        api, db, make_user, make_tour, {"type": "coupon", "coupon_id": coupon["coupon_id"]}, user=user
+    )  # fmt: skip
+    mon, amt, _ = start_payment(api, user, order_id)
+    assert notify(api, success_notify(mon, amt)).status_code == 200
+    assert _data(_detail(api, admin, order_id))["discount"]["coupon"]["code"] == coupon["code"]
+    assert refund(api, admin, order_id).status_code == 200
+    d = _data(_detail(api, admin, order_id))
+    assert d["status_label"] == "已退款"
+    assert d["discount"]["coupon"] is None
 
 
 def test_admin_order_detail_payments_tie_break(request, api, db, make_user, make_tour, make_order):
