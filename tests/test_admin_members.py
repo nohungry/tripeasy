@@ -17,7 +17,7 @@ def _members(db, make_user, n, tag, role="User"):
 
 def _data(r):
     assert r.status_code == 200, r.text
-    return r.json()["dbdata"]
+    return r.json()["data"]
 
 
 def test_members_list_has_role_and_total(api, db, make_user):
