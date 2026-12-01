@@ -6,12 +6,14 @@ from pathlib import Path
 
 import psycopg
 import pytest
-from conftest import auth_header
+from conftest import TEST_PASSWORD, auth_header
 from permission_table import ALL_PERMISSIONS, EXPECTED, ROLES
 
 ROOT = Path(__file__).resolve().parents[1]
 ROLES_API = "/api/v1/admin/members/roles"
 BAD_ROLE = "「角色」不是系統提供的選項"
+LOGIN = "/api/v1/auth/userinfo/login/email"
+LOGIN_STATUS = "/api/v1/auth/userinfo/login/status"
 
 
 def test_expected_table_shape():
@@ -93,3 +95,36 @@ def test_change_role_rejects_unknown_role(api, db, make_user):
     assert r.json()["message"] == BAD_ROLE
     (stored,) = db.execute('SELECT role FROM "user" WHERE user_id = %s', (target["user_id"],)).fetchone()
     assert stored == "User"
+
+
+def _assert_role_and_permissions(user_data: dict, role: str):
+    assert user_data["role"] == role
+    perms = user_data["permissions"]
+    assert isinstance(perms, list)
+    assert len(perms) == len(set(perms))
+    assert set(perms) == EXPECTED[role]
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_login_email_returns_role_and_permissions(api, make_user, role):
+    user = make_user(role=role)
+    r = api.post(LOGIN, json={"email": user["email"], "password": TEST_PASSWORD})
+    assert r.status_code == 200, r.text
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+
+
+@pytest.mark.parametrize("role", ROLES)
+def test_login_status_returns_role_and_permissions(api, make_user, role):
+    user = make_user(role=role)
+    r = api.get(LOGIN_STATUS, headers=auth_header(user))
+    assert r.status_code == 200, r.text
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+
+
+def test_login_status_reflects_role_change(api, db, make_user):
+    user = make_user(role="User")
+    header = auth_header(user)  # token 內仍是 User
+    db.execute('UPDATE "user" SET role = %s WHERE user_id = %s', ("support", user["user_id"]))
+    r = api.get(LOGIN_STATUS, headers=header)
+    assert r.status_code == 200, r.text
+    _assert_role_and_permissions(r.json()["data"]["user"], "support")

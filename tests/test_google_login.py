@@ -399,3 +399,12 @@ def test_google_emoji_name_truncated_by_code_point(api, db, google, make_tour):
     }
     r = api.patch(f"/api/v1/user/checkout/preview/{order_id}", json=body, headers=auth_header(user), timeout=10)
     assert r.status_code == 200, r.text
+
+
+def test_login_google_returns_role_and_permissions(api, google):
+    new_claims, login = google
+    r = login(new_claims())
+    assert r.status_code == 200, r.text
+    user = r.json()["data"]["user"]
+    assert user["role"] == "User"
+    assert user["permissions"] == []

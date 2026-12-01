@@ -1,0 +1,147 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 53 items
+
+tests/test_permissions.py::test_expected_table_shape PASSED              [  1%]
+tests/test_permissions.py::test_backend_permissions_match_expected PASSED [  3%]
+tests/test_permissions.py::test_role_check_rejects_unknown PASSED        [  5%]
+tests/test_permissions.py::test_role_check_accepts_staff_roles PASSED    [  7%]
+tests/test_permissions.py::test_change_role_accepts_each_role[admin] PASSED [  9%]
+tests/test_permissions.py::test_change_role_accepts_each_role[product_manager] PASSED [ 11%]
+tests/test_permissions.py::test_change_role_accepts_each_role[marketing] PASSED [ 13%]
+tests/test_permissions.py::test_change_role_accepts_each_role[support] PASSED [ 15%]
+tests/test_permissions.py::test_change_role_accepts_each_role[User] PASSED [ 16%]
+tests/test_permissions.py::test_change_role_accepts_each_role[user] PASSED [ 18%]
+tests/test_permissions.py::test_change_role_rejects_unknown_role PASSED  [ 20%]
+tests/test_permissions.py::test_login_email_returns_role_and_permissions[admin] FAILED [ 22%]
+tests/test_permissions.py::test_login_email_returns_role_and_permissions[product_manager] FAILED [ 24%]
+tests/test_permissions.py::test_login_email_returns_role_and_permissions[marketing] FAILED [ 26%]
+tests/test_permissions.py::test_login_email_returns_role_and_permissions[support] FAILED [ 28%]
+tests/test_permissions.py::test_login_email_returns_role_and_permissions[User] FAILED [ 30%]
+tests/test_permissions.py::test_login_status_returns_role_and_permissions[admin] FAILED [ 32%]
+tests/test_permissions.py::test_login_status_returns_role_and_permissions[product_manager] FAILED [ 33%]
+tests/test_permissions.py::test_login_status_returns_role_and_permissions[marketing] FAILED [ 35%]
+tests/test_permissions.py::test_login_status_returns_role_and_permissions[support] FAILED [ 37%]
+tests/test_permissions.py::test_login_status_returns_role_and_permissions[User] FAILED [ 39%]
+tests/test_permissions.py::test_login_status_reflects_role_change FAILED [ 41%]
+tests/test_google_login.py::test_google_new_user_has_null_password PASSED [ 43%]
+tests/test_google_login.py::test_google_unverified_email_rejected[false] PASSED [ 45%]
+tests/test_google_login.py::test_google_unverified_email_rejected[missing] PASSED [ 47%]
+tests/test_google_login.py::test_google_unverified_email_rejected[string-true] PASSED [ 49%]
+tests/test_google_login.py::test_google_unverified_email_rejected[int-1] PASSED [ 50%]
+tests/test_google_login.py::test_google_unverified_email_cannot_bind_existing[false] PASSED [ 52%]
+tests/test_google_login.py::test_google_unverified_email_cannot_bind_existing[missing] PASSED [ 54%]
+tests/test_google_login.py::test_google_unverified_email_cannot_bind_existing[string-true] PASSED [ 56%]
+tests/test_google_login.py::test_google_unverified_email_cannot_bind_existing[int-1] PASSED [ 58%]
+tests/test_google_login.py::test_google_email_case_matches_existing PASSED [ 60%]
+tests/test_google_login.py::test_google_binds_existing_mixed_case_stored_email PASSED [ 62%]
+tests/test_google_login.py::test_google_first_bind_clears_password_and_old_tokens PASSED [ 64%]
+tests/test_google_login.py::test_google_member_cannot_login_with_default_password PASSED [ 66%]
+tests/test_google_login.py::test_google_rebind_keeps_password PASSED     [ 67%]
+tests/test_google_login.py::test_google_login_response_token_works PASSED [ 69%]
+tests/test_google_login.py::test_google_login_missing_code_is_400 PASSED [ 71%]
+tests/test_google_login.py::test_google_login_bogus_code_rejected PASSED [ 73%]
+tests/test_google_login.py::test_google_new_user_email_stored_lowercase PASSED [ 75%]
+tests/test_google_login.py::test_google_rebind_different_sub_same_email_current_behavior PASSED [ 77%]
+tests/test_google_login.py::test_google_new_user_concurrent_same_email_not_500 PASSED [ 79%]
+tests/test_google_login.py::test_google_login_keeps_uploaded_avatar PASSED [ 81%]
+tests/test_google_login.py::test_google_first_bind_keeps_existing_avatar PASSED [ 83%]
+tests/test_google_login.py::test_google_first_bind_fills_null_avatar PASSED [ 84%]
+tests/test_google_login.py::test_google_long_name_truncated PASSED       [ 86%]
+tests/test_google_login.py::test_google_short_name_uses_email PASSED     [ 88%]
+tests/test_google_login.py::test_google_missing_name_uses_email PASSED   [ 90%]
+tests/test_google_login.py::test_google_name_control_chars_removed PASSED [ 92%]
+tests/test_google_login.py::test_google_name_blank_after_truncation_uses_email PASSED [ 94%]
+tests/test_google_login.py::test_google_display_name_one_char_local_part PASSED [ 96%]
+tests/test_google_login.py::test_google_emoji_name_truncated_by_code_point PASSED [ 98%]
+tests/test_google_login.py::test_login_google_returns_role_and_permissions FAILED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_login_email_returns_role_and_permissions[admin] _____________
+tests/test_permissions.py:113: in test_login_email_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+________ test_login_email_returns_role_and_permissions[product_manager] ________
+tests/test_permissions.py:113: in test_login_email_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+___________ test_login_email_returns_role_and_permissions[marketing] ___________
+tests/test_permissions.py:113: in test_login_email_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+____________ test_login_email_returns_role_and_permissions[support] ____________
+tests/test_permissions.py:113: in test_login_email_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+_____________ test_login_email_returns_role_and_permissions[User] ______________
+tests/test_permissions.py:113: in test_login_email_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+____________ test_login_status_returns_role_and_permissions[admin] _____________
+tests/test_permissions.py:121: in test_login_status_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+_______ test_login_status_returns_role_and_permissions[product_manager] ________
+tests/test_permissions.py:121: in test_login_status_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+__________ test_login_status_returns_role_and_permissions[marketing] ___________
+tests/test_permissions.py:121: in test_login_status_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+___________ test_login_status_returns_role_and_permissions[support] ____________
+tests/test_permissions.py:121: in test_login_status_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+_____________ test_login_status_returns_role_and_permissions[User] _____________
+tests/test_permissions.py:121: in test_login_status_returns_role_and_permissions
+    _assert_role_and_permissions(r.json()["data"]["user"], role)
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+____________________ test_login_status_reflects_role_change ____________________
+tests/test_permissions.py:130: in test_login_status_reflects_role_change
+    _assert_role_and_permissions(r.json()["data"]["user"], "support")
+tests/test_permissions.py:101: in _assert_role_and_permissions
+    assert user_data["role"] == role
+E   KeyError: 'role'
+________________ test_login_google_returns_role_and_permissions ________________
+tests/test_google_login.py:409: in test_login_google_returns_role_and_permissions
+    assert user["role"] == "User"
+E   KeyError: 'role'
+=========================== short test summary info ============================
+FAILED tests/test_permissions.py::test_login_email_returns_role_and_permissions[admin]
+FAILED tests/test_permissions.py::test_login_email_returns_role_and_permissions[product_manager]
+FAILED tests/test_permissions.py::test_login_email_returns_role_and_permissions[marketing]
+FAILED tests/test_permissions.py::test_login_email_returns_role_and_permissions[support]
+FAILED tests/test_permissions.py::test_login_email_returns_role_and_permissions[User]
+FAILED tests/test_permissions.py::test_login_status_returns_role_and_permissions[admin]
+FAILED tests/test_permissions.py::test_login_status_returns_role_and_permissions[product_manager]
+FAILED tests/test_permissions.py::test_login_status_returns_role_and_permissions[marketing]
+FAILED tests/test_permissions.py::test_login_status_returns_role_and_permissions[support]
+FAILED tests/test_permissions.py::test_login_status_returns_role_and_permissions[User]
+FAILED tests/test_permissions.py::test_login_status_reflects_role_change - Ke...
+FAILED tests/test_google_login.py::test_login_google_returns_role_and_permissions
+======================== 12 failed, 41 passed in 4.41s =========================
