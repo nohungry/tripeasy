@@ -1,0 +1,29 @@
+=== (a)：拿掉內外兩處 ORDER BY 的 , user_id
+tests/test_admin_members.py:82: AssertionError: assert ['f5f5f1ae-74...7aaf2d0', ...] == ['13ea92ae-46...07d05b8', ...]
+FAILED tests/test_admin_members.py::test_members_sort_tie_break - AssertionEr...
+1 failed, 9 passed in 0.81s
+
+=== (b)：拿掉 escapeLike 呼叫
+tests/test_admin_members.py:104: AssertionError: assert 'd68aeadb-d9df-495d-87b0-a37e01cd200d' not in {'568ed618-7b23-4b88-a2fb-d519d1176a63', '76b90bf3-12da-4513-b425-2a666d01d012', '9a17d9ef-5393-4065-9ba3-9b030393ab1a
+tests/test_admin_members.py:115: AssertionError: assert ['eee5c21d-a7...6db120fd61f4'] == ['304f1434-2a...6db120fd61f4']
+tests/test_admin_members.py:127: AssertionError: assert [] == ['b10ed79a-3c...be27f41efc6c']
+FAILED tests/test_admin_members.py::test_members_keyword_percent_is_literal
+FAILED tests/test_admin_members.py::test_members_keyword_underscore_is_literal
+FAILED tests/test_admin_members.py::test_members_keyword_backslash_is_literal
+3 failed, 7 passed in 0.80s
+
+=== (c)：role 條件改恆真
+tests/test_admin_members.py:61: assert 2 == 1
+FAILED tests/test_admin_members.py::test_members_role_filter - assert 2 == 1
+1 failed, 9 passed in 0.78s
+
+=== (d)：total 改成 data.length
+tests/test_admin_members.py:79: assert 2 == 7
+tests/test_admin_members.py:91: assert 0 == 3
+FAILED tests/test_admin_members.py::test_members_sort_tie_break - assert 2 == 7
+FAILED tests/test_admin_members.py::test_members_page_past_end_keeps_total - ...
+2 failed, 8 passed in 0.76s
+
+備註：(b) 的反斜線案例未跳脫時實際是回 200 但查不到（pattern 結尾的 \% 把 % 當字面值），不是 500；測試仍會紅。
+(d) has_role_and_total 沒有轉紅（該案例 total 剛好等於 data 筆數 3），由 sort_tie_break 與 page_past_end 抓到。
+全部突變已還原，backend 工作樹乾淨，容器重建回 bc1feaa。

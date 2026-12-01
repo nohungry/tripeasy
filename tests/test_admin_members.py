@@ -35,6 +35,7 @@ def test_members_list_params_optional(api, make_user):
     d = _data(api.get(MEMBERS, headers=auth_header(admin)))
     assert isinstance(d["total"], int)
     assert isinstance(d["data"], list)
+    assert len(d["data"]) <= 4  # 預設 limit
 
 
 def test_members_keyword_matches_name_or_email(api, db, make_user):
@@ -66,18 +67,19 @@ def test_members_role_filter(api, db, make_user):
 def test_members_sort_tie_break(api, db, make_user):
     admin = make_user(role="admin")
     tag = uuid.uuid4().hex[:8]
-    users = _members(db, make_user, 3, tag)
+    users = _members(db, make_user, 7, tag)
     db.execute(
         'UPDATE "user" SET created_at = %s WHERE user_id = ANY(%s::uuid[])',
         ("2030-01-01T00:00:00Z", [u["user_id"] for u in users]),
     )
     expected = sorted(u["user_id"] for u in users)
-    p1 = _data(api.get(MEMBERS, params={"keyword": tag, "limit": 2, "page": 1}, headers=auth_header(admin)))
-    p2 = _data(api.get(MEMBERS, params={"keyword": tag, "limit": 2, "page": 2}, headers=auth_header(admin)))
-    got = [row["user_id"] for row in p1["data"]] + [row["user_id"] for row in p2["data"]]
-    assert p1["total"] == p2["total"] == 3
-    assert len(p1["data"]) == 2 and len(p2["data"]) == 1
-    assert got == expected
+    got = []
+    for page in range(1, 5):  # 7 筆、limit=2 → 4 頁
+        d = _data(api.get(MEMBERS, params={"keyword": tag, "limit": 2, "page": page}, headers=auth_header(admin)))
+        assert d["total"] == 7
+        assert len(d["data"]) == (2 if page < 4 else 1)
+        got += [row["user_id"] for row in d["data"]]
+    assert got == expected  # 遞增、不重複、不遺漏
 
 
 def test_members_page_past_end_keeps_total(api, db, make_user):
@@ -100,6 +102,29 @@ def test_members_keyword_percent_is_literal(api, db, make_user):
     d = _data(api.get(MEMBERS, params={"keyword": "%", "limit": 50}, headers=auth_header(admin)))
     assert a["user_id"] in {row["user_id"] for row in d["data"]}
     assert b["user_id"] not in {row["user_id"] for row in d["data"]}
+
+
+def test_members_keyword_underscore_is_literal(api, db, make_user):
+    """回歸測試：實作已跳脫 _；鑑別力由突變 (b) 證明。"""
+    admin = make_user(role="admin")
+    tag = uuid.uuid4().hex[:8]
+    a, b = make_user(), make_user()
+    db.execute('UPDATE "user" SET name = %s WHERE user_id = %s', (f"p0-{tag}_x", a["user_id"]))
+    db.execute('UPDATE "user" SET name = %s WHERE user_id = %s', (f"p0-{tag}-x", b["user_id"]))
+    d = _data(api.get(MEMBERS, params={"keyword": f"{tag}_x"}, headers=auth_header(admin)))
+    assert [row["user_id"] for row in d["data"]] == [a["user_id"]]
+    assert d["total"] == 1
+
+
+def test_members_keyword_backslash_is_literal(api, db, make_user):
+    """回歸測試：實作已跳脫反斜線（未跳脫時結尾的 \\ 會讓 LIKE 報錯成 500）；鑑別力由突變 (b) 證明。"""
+    admin = make_user(role="admin")
+    tag = uuid.uuid4().hex[:8]
+    a, b = make_user(), make_user()
+    db.execute('UPDATE "user" SET name = %s WHERE user_id = %s', (f"p0-{tag}-a\\b", a["user_id"]))
+    db.execute('UPDATE "user" SET name = %s WHERE user_id = %s', (f"p0-{tag}-ab", b["user_id"]))
+    d = _data(api.get(MEMBERS, params={"keyword": f"{tag}-a\\"}, headers=auth_header(admin)))
+    assert [row["user_id"] for row in d["data"]] == [a["user_id"]]
 
 
 def test_members_bad_role_is_400(api, make_user):
