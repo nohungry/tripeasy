@@ -47,6 +47,7 @@ ENDPOINTS: list[Endpoint] = [
     Endpoint("orders.refund", "POST", "/orders/{uuid}/refund", "order:refund", 404),  # 查無此訂單項目
     Endpoint("orders.list", "GET", "/orders", "order:read", 200),  # Task 11：參數全選填
     Endpoint("orders.detail", "GET", "/orders/{uuid}", "order:read", 404),  # 查無此訂單項目
+    Endpoint("orders.cancel", "POST", "/orders/{uuid}/cancel", "order:cancel", 404),  # Task 12：查無此訂單項目
     Endpoint("product.add", "POST", "/product/add", "product:write", 400, files={"x": (None, "1")}),  # 請提供以下圖片: ...
     Endpoint("product.list", "GET", "/product", "product:read", 200, params={"page": 1, "limit": 1}),
     Endpoint("product.detail", "GET", "/product/{uuid}", "product:read", 200),  # 隨機 uuid 仍回 200 查詢成功
@@ -273,9 +274,10 @@ def test_staff_roles_rejected_by_member_apis(api, role_users, role, method, path
 CASE_PERM = {
     "members.roles": "role:write",
     "orders.refund": "order:refund",
+    "orders.cancel": "order:cancel",
     "product.delete": "product:write",
     "product.status": "product:write",
-}  # Task 12 加 orders.cancel
+}
 S1_PARAMS = [(c, r) for c, p in CASE_PERM.items() for r in ROLES if p not in EXPECTED[r]]
 
 
@@ -295,6 +297,14 @@ def test_denied_valid_request_changes_nothing(api, db, role_users, make_user, ma
             "SELECT payment_status FROM order_item WHERE order_item_id = %s", (order["order_item_id"],)
         ).fetchone()[0]
         expected = 1
+    elif case == "orders.cancel":
+        tour = make_tour()
+        order = make_order(make_user(), tour["tour_id"], payment_status=0)
+        r = api.post(f"{ADMIN}/orders/{order['order_id']}/cancel", headers=headers)
+        check = lambda: db.execute(
+            "SELECT payment_status FROM order_item WHERE order_item_id = %s", (order["order_item_id"],)
+        ).fetchone()[0]
+        expected = 0
     elif case == "product.delete":
         tour = make_tour(with_detail=False)
         r = api.delete(f"{ADMIN}/product", headers=headers, json={"tour_ids": [tour["tour_id"]]})

@@ -134,7 +134,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -146,7 +146,7 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("admin", "patchUserPurview")
     elif name == "admin.getUserinfo":
         src = _handler_source("admin", "getUserinfo")
-    elif name in ("admin.getAdminOrders", "admin.getAdminOrder"):
+    elif name in ("admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"):
         src = _handler_source("admin", name.split(".")[1])
     else:
         src = (BACKEND / name / "index.js").read_text(encoding="utf-8")

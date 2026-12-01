@@ -1,0 +1,756 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 278 items
+
+tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[-1] FAILED [  0%]
+tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[0] FAILED [  0%]
+tests/test_order_cancel.py::test_cancel_non_pending_is_409[1] FAILED     [  1%]
+tests/test_order_cancel.py::test_cancel_non_pending_is_409[2] FAILED     [  1%]
+tests/test_order_cancel.py::test_cancel_non_pending_is_409[3] FAILED     [  1%]
+tests/test_order_cancel.py::test_cancel_non_pending_is_409[4] FAILED     [  2%]
+tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[1] FAILED [  2%]
+tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[2] FAILED [  2%]
+tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[3] FAILED [  3%]
+tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[4] FAILED [  3%]
+tests/test_order_cancel.py::test_member_cancel_others_order_is_404 FAILED [  3%]
+tests/test_order_cancel.py::test_cancel_unknown_order_is_404 FAILED      [  4%]
+tests/test_order_cancel.py::test_cancel_malformed_order_id_is_400[/api/v1/user/orders] FAILED [  4%]
+tests/test_order_cancel.py::test_cancel_malformed_order_id_is_400[/api/v1/admin/orders] FAILED [  5%]
+tests/test_order_cancel.py::test_support_cancels_any_users_order[-1] FAILED [  5%]
+tests/test_order_cancel.py::test_support_cancels_any_users_order[0] FAILED [  5%]
+tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member] FAILED [  6%]
+tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin] FAILED [  6%]
+tests/test_order_cancel.py::test_cancel_in_progress_is_409[member] FAILED [  6%]
+tests/test_order_cancel.py::test_cancel_in_progress_is_409[admin] FAILED [  7%]
+tests/test_order_cancel.py::test_cancel_releases_reserved_points FAILED  [  7%]
+tests/test_order_cancel.py::test_cancel_releases_reserved_coupon FAILED  [  7%]
+tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409 FAILED [  8%]
+tests/test_order_cancel.py::test_concurrent_cancel_once FAILED           [  8%]
+tests/test_order_cancel.py::test_cancel_and_summary_no_deadlock FAILED   [  8%]
+tests/test_order_cancel.py::test_member_cancel_without_token_is_401 FAILED [  9%]
+tests/test_order_cancel.py::test_staff_member_cancel_is_403[admin] FAILED [  9%]
+tests/test_order_cancel.py::test_staff_member_cancel_is_403[product_manager] FAILED [ 10%]
+tests/test_order_cancel.py::test_staff_member_cancel_is_403[marketing] FAILED [ 10%]
+tests/test_order_cancel.py::test_staff_member_cancel_is_403[support] FAILED [ 10%]
+tests/test_permission_matrix.py::test_matrix[admin-members.list] PASSED  [ 11%]
+tests/test_permission_matrix.py::test_matrix[admin-members.detail] PASSED [ 11%]
+tests/test_permission_matrix.py::test_matrix[admin-members.search] PASSED [ 11%]
+tests/test_permission_matrix.py::test_matrix[admin-members.roles] PASSED [ 12%]
+tests/test_permission_matrix.py::test_matrix[admin-members.coupons] PASSED [ 12%]
+tests/test_permission_matrix.py::test_matrix[admin-members.unbind] PASSED [ 12%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.post] PASSED [ 13%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.get] PASSED [ 13%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.patch] PASSED [ 14%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.delete] PASSED [ 14%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.refund] PASSED [ 14%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.list] PASSED   [ 15%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.detail] PASSED [ 15%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.cancel] PASSED [ 15%]
+tests/test_permission_matrix.py::test_matrix[admin-product.add] PASSED   [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-product.list] PASSED  [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-product.detail] PASSED [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-product.status] PASSED [ 17%]
+tests/test_permission_matrix.py::test_matrix[admin-product.patch] PASSED [ 17%]
+tests/test_permission_matrix.py::test_matrix[admin-product.delete] PASSED [ 17%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.get] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.upsert] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.delete] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.get] PASSED   [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.detail] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.post] PASSED  [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.update] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.expiry] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.delete] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.assign] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.list] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.detail] PASSED [ 22%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.search] PASSED [ 22%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.roles] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.coupons] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.unbind] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.get] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.patch] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.delete] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.refund] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.list] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.detail] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.cancel] FAILED [ 26%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.add] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.list] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.detail] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.status] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.patch] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.delete] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.get] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.upsert] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.delete] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.get] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.detail] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.post] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.update] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.expiry] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.delete] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.assign] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.list] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.detail] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.search] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.roles] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.coupons] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.unbind] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.post] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.get] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.patch] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.delete] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.refund] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.list] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.detail] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.cancel] FAILED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.add] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.list] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.detail] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.status] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.patch] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.delete] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.get] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.upsert] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.delete] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.get] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.detail] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.post] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.update] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.expiry] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.delete] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.assign] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[support-members.list] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[support-members.detail] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[support-members.search] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[support-members.roles] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[support-members.coupons] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[support-members.unbind] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.post] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.get] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.patch] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.delete] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[support-orders.refund] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-orders.list] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-orders.detail] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-orders.cancel] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-product.add] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-product.list] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-product.detail] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-product.status] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-product.patch] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-product.delete] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.get] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.upsert] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.delete] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.get] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.detail] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.post] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.update] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.expiry] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.delete] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.assign] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[User-members.list] PASSED   [ 54%]
+tests/test_permission_matrix.py::test_matrix[User-members.detail] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[User-members.search] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[User-members.roles] PASSED  [ 55%]
+tests/test_permission_matrix.py::test_matrix[User-members.coupons] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[User-members.unbind] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.post] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.get] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.patch] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.delete] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-orders.refund] PASSED  [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-orders.list] PASSED    [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-orders.detail] PASSED  [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-orders.cancel] FAILED  [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-product.add] PASSED    [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-product.list] PASSED   [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-product.detail] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-product.status] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-product.patch] PASSED  [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-product.delete] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.get] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.upsert] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.delete] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.get] PASSED    [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.detail] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.post] PASSED   [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.update] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.expiry] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.delete] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.assign] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.list] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.detail] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.search] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.roles] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.coupons] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.unbind] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.post] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.get] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.patch] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.delete] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.refund] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.list] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.detail] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.cancel] FAILED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.add] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.list] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.detail] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.status] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.patch] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.delete] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.get] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.upsert] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.delete] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.get] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.detail] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.post] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.update] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.expiry] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.delete] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.assign] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_covers_every_admin_route FAILED [ 75%]
+tests/test_permission_matrix.py::test_require_permission_without_perms_throws_at_startup PASSED [ 76%]
+tests/test_permission_matrix.py::test_upload_listing_ignores_compose_warnings_but_not_find_errors PASSED [ 76%]
+tests/test_permission_matrix.py::test_upload_listing_does_not_swallow_find_errors PASSED [ 76%]
+tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/add] PASSED [ 77%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-product_manager] PASSED [ 77%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-marketing] PASSED [ 78%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-support] PASSED [ 78%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-product_manager] PASSED [ 78%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-marketing] PASSED [ 79%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-support] PASSED [ 79%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-product_manager] PASSED [ 79%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-marketing] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-support] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-product_manager] PASSED [ 80%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-marketing] PASSED [ 81%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-support] PASSED [ 81%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-product_manager] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-marketing] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-support] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-product_manager] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-marketing] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-support] PASSED [ 83%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-members.roles] PASSED [ 84%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-members.roles] PASSED [ 84%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-members.roles] PASSED [ 84%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-members.roles] PASSED [ 85%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.refund] PASSED [ 85%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.refund] PASSED [ 85%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.refund] PASSED [ 86%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.cancel] FAILED [ 86%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.cancel] FAILED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.cancel] FAILED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.delete] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.delete] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.delete] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.status] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.status] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.status] PASSED [ 89%]
+tests/test_permission_matrix.py::test_demoted_support_old_token_refund_is_403 PASSED [ 89%]
+tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks PASSED [ 90%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[cart] PASSED [ 90%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[discounts] PASSED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[checkout] PASSED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[newebpay] PASSED [ 91%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.get_tourData] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userinfo.postuserSignup] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userProfile.patchuserprofileData] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[orders] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[purchases] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[points] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[automation] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[collection] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getUserinfo] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrders] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrder] PASSED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.postCancelOrder] FAILED [ 96%]
+tests/test_validator_sweep.py::test_http_installment_unsafe_string PASSED [ 96%]
+tests/test_validator_sweep.py::test_http_json_1e400_cart_people PASSED   [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_discount_point PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_checkout_used_point PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_checkout_empty_coupon_id PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-unknown] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[user-unknown] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[discount-unknown] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-array] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_search_unknown_query_key PASSED [100%]
+
+=================================== FAILURES ===================================
+__________________ test_member_cancel_status_minus1_and_0[-1] __________________
+tests/test_order_cancel.py:59: in test_member_cancel_status_minus1_and_0
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_member_cancel_status_minus1_and_0[0] ___________________
+tests/test_order_cancel.py:59: in test_member_cancel_status_minus1_and_0
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+______________________ test_cancel_non_pending_is_409[1] _______________________
+tests/test_order_cancel.py:71: in test_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+______________________ test_cancel_non_pending_is_409[2] _______________________
+tests/test_order_cancel.py:71: in test_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+______________________ test_cancel_non_pending_is_409[3] _______________________
+tests/test_order_cancel.py:71: in test_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+______________________ test_cancel_non_pending_is_409[4] _______________________
+tests/test_order_cancel.py:71: in test_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_admin_cancel_non_pending_is_409[1] ____________________
+tests/test_order_cancel.py:80: in test_admin_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_admin_cancel_non_pending_is_409[2] ____________________
+tests/test_order_cancel.py:80: in test_admin_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_admin_cancel_non_pending_is_409[3] ____________________
+tests/test_order_cancel.py:80: in test_admin_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_admin_cancel_non_pending_is_409[4] ____________________
+tests/test_order_cancel.py:80: in test_admin_cancel_non_pending_is_409
+    assert (r.status_code, r.json()["message"]) == (409, NOT_PENDING), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '只有待付款的訂單可以取消')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+____________________ test_member_cancel_others_order_is_404 ____________________
+tests/test_order_cancel.py:87: in test_member_cancel_others_order_is_404
+    assert (r.status_code, r.json()["message"]) == (404, NOT_FOUND), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (404, '查無此訂單項目')
+E     
+E     At index 1 diff: '找不到此網站' != '查無此訂單項目'
+E     
+E     Full diff:
+E       (
+E           404,
+E     -     '查無此訂單項目',
+E     +     '找不到此網站',
+E       )
+_______________________ test_cancel_unknown_order_is_404 _______________________
+tests/test_order_cancel.py:93: in test_cancel_unknown_order_is_404
+    assert (r.status_code, r.json()["message"]) == (404, NOT_FOUND), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (404, '查無此訂單項目')
+E     
+E     At index 1 diff: '找不到此網站' != '查無此訂單項目'
+E     
+E     Full diff:
+E       (
+E           404,
+E     -     '查無此訂單項目',
+E     +     '找不到此網站',
+E       )
+__________ test_cancel_malformed_order_id_is_400[/api/v1/user/orders] __________
+tests/test_order_cancel.py:102: in test_cancel_malformed_order_id_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_________ test_cancel_malformed_order_id_is_400[/api/v1/admin/orders] __________
+tests/test_order_cancel.py:102: in test_cancel_malformed_order_id_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_support_cancels_any_users_order[-1] ___________________
+tests/test_order_cancel.py:110: in test_support_cancels_any_users_order
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+___________________ test_support_cancels_any_users_order[0] ____________________
+tests/test_order_cancel.py:110: in test_support_cancels_any_users_order
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_cancel_overdue_turns_expired[member] ___________________
+tests/test_order_cancel.py:124: in test_cancel_overdue_turns_expired
+    assert (r.status_code, r.json()["message"]) == (409, EXPIRED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '訂單已逾時')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_cancel_overdue_turns_expired[admin] ___________________
+tests/test_order_cancel.py:124: in test_cancel_overdue_turns_expired
+    assert (r.status_code, r.json()["message"]) == (409, EXPIRED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '訂單已逾時')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+____________________ test_cancel_in_progress_is_409[member] ____________________
+tests/test_order_cancel.py:137: in test_cancel_in_progress_is_409
+    assert (r.status_code, r.json()["message"]) == (409, IN_PROGRESS), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '付款處理中，請稍後再試')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+____________________ test_cancel_in_progress_is_409[admin] _____________________
+tests/test_order_cancel.py:137: in test_cancel_in_progress_is_409
+    assert (r.status_code, r.json()["message"]) == (409, IN_PROGRESS), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (409, '付款處理中，請稍後再試')
+E     
+E     At index 0 diff: 404 != 409
+E     
+E     Full diff:
+E       (
+E     -     409,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+_____________________ test_cancel_releases_reserved_points _____________________
+tests/test_order_cancel.py:153: in test_cancel_releases_reserved_points
+    assert member_cancel(api, user, order_id).status_code == 200
+E   AssertionError: assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+E    +    where <Response [404]> = member_cancel(<conftest.Api object at 0x70f22cf30c20>, {'email': 'p0-ddb4ab03@example.com', 'role': 'User', 'user_id': '7b8428b1-e400-4a5c-9343-adcd80205064'}, '07b2e3e8-ac3d-466f-bffc-4f6fca7c2e1c')
+_____________________ test_cancel_releases_reserved_coupon _____________________
+tests/test_order_cancel.py:176: in test_cancel_releases_reserved_coupon
+    assert admin_cancel(api, make_user(role="support"), order_id).status_code == 200
+E   AssertionError: assert 404 == 200
+E    +  where 404 = <Response [404]>.status_code
+E    +    where <Response [404]> = admin_cancel(<conftest.Api object at 0x70f22cf30c20>, {'email': 'p0-534ed3f8@example.com', 'role': 'support', 'user_id': '85b90a6a-8588-4282-931a-14e4d741bef5'}, 'b154d358-d329-4c29-8439-4f29f09a8b95')
+E    +      where {'email': 'p0-534ed3f8@example.com', 'role': 'support', 'user_id': '85b90a6a-8588-4282-931a-14e4d741bef5'} = <function make_user.<locals>._make at 0x70f22c70c0e0>(role='support')
+_________________ test_cancel_waits_for_other_cancel_then_409 __________________
+tests/test_order_cancel.py:202: in test_cancel_waits_for_other_cancel_then_409
+    wait_until_blocked_by(db, holder.info.backend_pid)
+tests/conftest.py:200: in wait_until_blocked_by
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+_________________________ test_concurrent_cancel_once __________________________
+tests/test_order_cancel.py:231: in test_concurrent_cancel_once
+    assert sorted(codes) == [200, 409], codes
+E   AssertionError: [404, 404]
+E   assert [404, 404] == [200, 409]
+E     
+E     At index 0 diff: 404 != 200
+E     
+E     Full diff:
+E       [
+E     -     200,
+E     -     409,...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+_____________________ test_cancel_and_summary_no_deadlock ______________________
+tests/test_order_cancel.py:265: in test_cancel_and_summary_no_deadlock
+    assert cancel_code == 200, (round_no, cancel_code)
+E   AssertionError: (0, 404)
+E   assert 404 == 200
+___________________ test_member_cancel_without_token_is_401 ____________________
+tests/test_order_cancel.py:278: in test_member_cancel_without_token_is_401
+    assert r.status_code == 401, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 401
+E    +  where 404 = <Response [404]>.status_code
+____________________ test_staff_member_cancel_is_403[admin] ____________________
+tests/test_order_cancel.py:287: in test_staff_member_cancel_is_403
+    assert (r.status_code, r.json()["message"]) == (403, DENIED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (403, '您沒有權限進行此操作')
+E     
+E     At index 0 diff: 404 != 403
+E     
+E     Full diff:
+E       (
+E     -     403,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+_______________ test_staff_member_cancel_is_403[product_manager] _______________
+tests/test_order_cancel.py:287: in test_staff_member_cancel_is_403
+    assert (r.status_code, r.json()["message"]) == (403, DENIED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (403, '您沒有權限進行此操作')
+E     
+E     At index 0 diff: 404 != 403
+E     
+E     Full diff:
+E       (
+E     -     403,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+__________________ test_staff_member_cancel_is_403[marketing] __________________
+tests/test_order_cancel.py:287: in test_staff_member_cancel_is_403
+    assert (r.status_code, r.json()["message"]) == (403, DENIED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (403, '您沒有權限進行此操作')
+E     
+E     At index 0 diff: 404 != 403
+E     
+E     Full diff:
+E       (
+E     -     403,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+___________________ test_staff_member_cancel_is_403[support] ___________________
+tests/test_order_cancel.py:287: in test_staff_member_cancel_is_403
+    assert (r.status_code, r.json()["message"]) == (403, DENIED), r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert (404, '找不到此網站') == (403, '您沒有權限進行此操作')
+E     
+E     At index 0 diff: 404 != 403
+E     
+E     Full diff:
+E       (
+E     -     403,
+E     ?       ^...
+E     
+E     ...Full output truncated (5 lines hidden), use '-vv' to show
+__________________ test_matrix[product_manager-orders.cancel] __________________
+tests/test_permission_matrix.py:130: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix[marketing-orders.cancel] _____________________
+tests/test_permission_matrix.py:130: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_______________________ test_matrix[User-orders.cancel] ________________________
+tests/test_permission_matrix.py:130: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_matrix_requires_token[orders.cancel] ___________________
+tests/test_permission_matrix.py:138: in test_matrix_requires_token
+    assert r.status_code == 401, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 401
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix_covers_every_admin_route _____________________
+tests/test_permission_matrix.py:171: in test_matrix_covers_every_admin_route
+    assert routes == matrix, (sorted(routes - matrix), sorted(matrix - routes))
+E   AssertionError: ([], [('POST', '/orders/{uuid}/cancel')])
+E   assert {('DELETE', '...e-info'), ...} == {('DELETE', '...e-info'), ...}
+E     
+E     Extra items in the right set:
+E     ('POST', '/orders/{uuid}/cancel')
+E     
+E     Full diff:
+E       {
+E           (...
+E     
+E     ...Full output truncated (120 lines hidden), use '-vv' to show
+___ test_denied_valid_request_changes_nothing[product_manager-orders.cancel] ___
+tests/test_permission_matrix.py:322: in test_denied_valid_request_changes_nothing
+    assert r.status_code == 403, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+______ test_denied_valid_request_changes_nothing[marketing-orders.cancel] ______
+tests/test_permission_matrix.py:322: in test_denied_valid_request_changes_nothing
+    assert r.status_code == 403, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+________ test_denied_valid_request_changes_nothing[User-orders.cancel] _________
+tests/test_permission_matrix.py:322: in test_denied_valid_request_changes_nothing
+    assert r.status_code == 403, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_ test_middlewares_read_joi_errors_only_through_user_message[admin.postCancelOrder] _
+tests/test_validator_sweep.py:150: in test_middlewares_read_joi_errors_only_through_user_message
+    src = _handler_source("admin", name.split(".")[1])
+tests/test_validator_sweep.py:125: in _handler_source
+    start = src.index(f"async function {name}(")
+E   ValueError: substring not found
+=========================== short test summary info ============================
+FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[-1]
+FAILED tests/test_order_cancel.py::test_member_cancel_status_minus1_and_0[0]
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[1] - Assert...
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[2] - Assert...
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[3] - Assert...
+FAILED tests/test_order_cancel.py::test_cancel_non_pending_is_409[4] - Assert...
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[1] - ...
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[2] - ...
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[3] - ...
+FAILED tests/test_order_cancel.py::test_admin_cancel_non_pending_is_409[4] - ...
+FAILED tests/test_order_cancel.py::test_member_cancel_others_order_is_404 - A...
+FAILED tests/test_order_cancel.py::test_cancel_unknown_order_is_404 - Asserti...
+FAILED tests/test_order_cancel.py::test_cancel_malformed_order_id_is_400[/api/v1/user/orders]
+FAILED tests/test_order_cancel.py::test_cancel_malformed_order_id_is_400[/api/v1/admin/orders]
+FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[-1]
+FAILED tests/test_order_cancel.py::test_support_cancels_any_users_order[0] - ...
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[member]
+FAILED tests/test_order_cancel.py::test_cancel_overdue_turns_expired[admin]
+FAILED tests/test_order_cancel.py::test_cancel_in_progress_is_409[member] - A...
+FAILED tests/test_order_cancel.py::test_cancel_in_progress_is_409[admin] - As...
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_points - Ass...
+FAILED tests/test_order_cancel.py::test_cancel_releases_reserved_coupon - Ass...
+FAILED tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409
+FAILED tests/test_order_cancel.py::test_concurrent_cancel_once - AssertionErr...
+FAILED tests/test_order_cancel.py::test_cancel_and_summary_no_deadlock - Asse...
+FAILED tests/test_order_cancel.py::test_member_cancel_without_token_is_401 - ...
+FAILED tests/test_order_cancel.py::test_staff_member_cancel_is_403[admin] - A...
+FAILED tests/test_order_cancel.py::test_staff_member_cancel_is_403[product_manager]
+FAILED tests/test_order_cancel.py::test_staff_member_cancel_is_403[marketing]
+FAILED tests/test_order_cancel.py::test_staff_member_cancel_is_403[support]
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-orders.cancel]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-orders.cancel]
+FAILED tests/test_permission_matrix.py::test_matrix[User-orders.cancel] - Ass...
+FAILED tests/test_permission_matrix.py::test_matrix_requires_token[orders.cancel]
+FAILED tests/test_permission_matrix.py::test_matrix_covers_every_admin_route
+FAILED tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.cancel]
+FAILED tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.cancel]
+FAILED tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.cancel]
+FAILED tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.postCancelOrder]
+======================= 39 failed, 239 passed in 20.88s ========================
+== test_cancel_waits_for_other_cancel_then_409 x10 (紅燈)
+1 failed in 10.18s
+1 failed in 10.24s
+1 failed in 10.23s
+1 failed in 10.19s
+1 failed in 10.19s
+1 failed in 10.19s
+1 failed in 10.20s
+1 failed in 10.20s
+1 failed in 10.21s
+1 failed in 10.20s
+== test_concurrent_cancel_once x10 (紅燈)
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.32s
+1 failed in 0.30s
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.18s
+1 failed in 0.18s
+1 failed in 0.18s
+1 failed in 0.18s
+== test_cancel_and_summary_no_deadlock x10 (紅燈)
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.19s
+1 failed in 0.20s
+1 failed in 0.19s
+1 failed in 0.21s
+1 failed in 0.20s
+1 failed in 0.19s
