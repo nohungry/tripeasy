@@ -1,0 +1,17 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collected 13 items / 12 deselected / 1 selected
+
+tests/test_build_seed.py F                                               [100%]
+
+=================================== FAILURES ===================================
+_________________ test_build_orders_have_no_none_discount_type _________________
+tests/test_build_seed.py:173: in test_build_orders_have_no_none_discount_type
+    assert "none" not in {r["discount_type"] for r in orders}
+E   AssertionError: assert 'none' not in {'NULL', 'coupon', 'none', 'point'}
+=========================== short test summary info ============================
+FAILED tests/test_build_seed.py::test_build_orders_have_no_none_discount_type
+======================= 1 failed, 12 deselected in 0.08s =======================

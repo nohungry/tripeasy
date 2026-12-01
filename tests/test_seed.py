@@ -55,6 +55,7 @@ def test_seed_is_rerunnable(tx):
 
 SEED_PASSWORD = "Tripeasy123"  # 跟 .env.example 的註解一致
 SEED_USERS = {"alice@example.com": "User", "bob@example.com": "admin", "carol@example.com": "User"}
+# 唯讀（GC9）：不可用於任何寫入；需要寫入請用 make_user(role=...)
 SEED_STAFF = {
     "pm@example.com": "product_manager", "marketing@example.com": "marketing", "support@example.com": "support",
 }
@@ -109,10 +110,16 @@ def test_seed_staff_can_get_login_status(api, db, email):
 
 
 def test_seed_orders_have_no_none_discount_type(db):
-    (n,) = db.execute("SELECT count(*) FROM orders WHERE discount_type = 'none'").fetchone()
-    assert n == 0
-    rows = db.execute("SELECT DISTINCT discount_type FROM orders").fetchall()
-    assert {r[0] for r in rows} == {None, "coupon", "point"}
+    # 只看三位 seed 會員的訂單：其他測試以 make_user 建的訂單不在範圍內
+    rows = db.execute(
+        'SELECT u.email, o.order_id::text, o.discount_type FROM orders o JOIN "user" u USING (user_id)'
+        " WHERE u.email = ANY(%s)",
+        (list(SEED_USERS),),
+    ).fetchall()
+    assert len(rows) == 20
+    nones = [(e, oid) for e, oid, t in rows if t == "none"]
+    assert not nones, f"seed 訂單仍有 discount_type = 'none'：{nones}"
+    assert {t for _, _, t in rows} == {None, "coupon", "point"}
 
 
 def test_seed_admin_passes_authorize_roles(api):
@@ -206,7 +213,7 @@ def test_seed_natural_keys_are_not_duplicated(db):
     titles = [r["title"] for r in _source_rows("tour")]
     countries = [r["name"] for r in _source_rows("country")]
     for column, table, values in (
-        ("email", "user", SEED_EMAILS), ("code", "coupon", COUPON_CODES),
+        ("email", "user", SEED_EMAILS + list(SEED_STAFF)), ("code", "coupon", COUPON_CODES),
         ("title", "tour", titles), ("name", "country", countries),
     ):
         rows = db.execute(
