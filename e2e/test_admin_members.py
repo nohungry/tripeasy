@@ -7,6 +7,7 @@ import json
 import re
 import uuid
 
+import pytest
 from playwright.sync_api import Browser, Page, expect
 
 from e2e.conftest import FRONTEND_BASE, login_token
@@ -173,15 +174,18 @@ def test_admin_api_401_redirects_to_login(page: Page, db, make_user):
     assert page.evaluate("localStorage.getItem('authToken')") is None
 
 
-def test_member_detail_not_found_shows_inline_message_only(page: Page, make_user):
-    """網址 user_id 非 UUID（400）或查無此人（404）：只顯示行內訊息，不跳 Swal。"""
+@pytest.mark.parametrize("kind,expected", [("not-a-uuid", 400), ("random-uuid", 404)])
+def test_member_detail_not_found_shows_inline_message_only(page: Page, make_user, kind, expected):
+    """網址 user_id 非 UUID（400）或查無此人（404）：只顯示行內訊息，不跳 Swal。
+    兩個案例各自全新頁面載入，且等到對應狀態碼的回應後才斷言。"""
+    user_id = "not-a-uuid" if kind == "not-a-uuid" else str(uuid.uuid4())
     _login(page, make_user(role="admin"))
-    for user_id in ("not-a-uuid", str(uuid.uuid4())):
+    with page.expect_response(lambda r: f"/admin/members/{user_id}" in r.url and r.status == expected):
         _open(page, f"#/admin/manage/members/{user_id}")
-        expect(page.get_by_text("查無此會員")).to_be_visible()
-        # 對照：行內訊息已出現（回應已處理完）才斷言沒有 Swal
-        expect(page.locator(".swal2-popup")).to_have_count(0)
-        expect(page.get_by_role("button", name="儲存角色")).to_have_count(0)
+    # 回應已到；行內訊息出現後再斷言沒有 Swal（Swal 與行內訊息在同一個 catch 後渲染）
+    expect(page.get_by_text("查無此會員")).to_be_visible()
+    expect(page.locator(".swal2-popup")).to_have_count(0)
+    expect(page.get_by_role("button", name="儲存角色")).to_have_count(0)
 
 
 def test_member_detail_server_error_shows_inline_failure(page: Page, make_user):
