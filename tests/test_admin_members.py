@@ -1,5 +1,6 @@
 """P6a Task 5：後台會員列表（角色、總數、關鍵字、角色篩選、穩定排序、超出頁數、LIKE 跳脫）。
-P6a Task 6：換角色（不能改自己、鎖內確認操作者仍是 admin、鎖模式、user_ids 正規化、併發）。"""
+P6a Task 6：換角色（不能改自己、鎖內確認操作者仍是 admin、鎖模式、user_ids 正規化、併發）。
+P6a Task 7：解除優惠券綁定只限未使用、未保留（鎖定該列後再刪）。"""
 import threading
 import time
 import uuid
@@ -335,3 +336,94 @@ def test_own_id_in_braces_or_without_hyphens_is_400(api, db, make_user):
         assert r.status_code == 400, (variant, r.text)
         assert r.json()["message"] == "「使用者」必須是標準格式的 UUID"
         assert _role(db, a) == "admin"
+
+
+# ---- P6a Task 7：解除優惠券綁定 ----
+
+NOT_UNUSED = "只能解除未使用的優惠券"
+
+
+def _unbind(api, operator, member, coupon):
+    return api.delete(
+        f"{MEMBERS}/{member['user_id']}/coupons/unbind",
+        headers=auth_header(operator),
+        json={"coupon_id": coupon["coupon_id"]},
+    )
+
+
+def _bound(db, member, coupon):
+    return (
+        db.execute(
+            "SELECT count(*) FROM user_coupon WHERE user_id = %s AND coupon_id = %s",
+            (member["user_id"], coupon["coupon_id"]),
+        ).fetchone()[0]
+        == 1
+    )
+
+
+def _reserve_order(make_tour, make_order, member):
+    """建一張待付款訂單，回傳 order_id（給保留中的券綁 order_id 用）。"""
+    tour = make_tour()
+    return make_order(member, tour["tour_id"], payment_status=-1)["order_id"]
+
+
+def test_unbind_unused_coupon_ok(api, db, make_user, make_coupon):
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member)
+    r = _unbind(api, admin, member, coupon)
+    assert r.status_code == 200, r.text
+    assert r.json()["message"] == "解除綁定成功"
+    assert not _bound(db, member, coupon)
+
+
+def test_unbind_reserved_coupon_is_409(api, db, make_user, make_tour, make_order, make_coupon):
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member, status=-1)
+    order_id = _reserve_order(make_tour, make_order, member)
+    db.execute(
+        "UPDATE user_coupon SET order_id = %s WHERE user_id = %s AND coupon_id = %s",
+        (order_id, member["user_id"], coupon["coupon_id"]),
+    )
+    r = _unbind(api, admin, member, coupon)
+    assert r.status_code == 409, r.text
+    assert r.json()["message"] == NOT_UNUSED
+    assert _bound(db, member, coupon)
+
+
+def test_unbind_used_coupon_is_409(api, db, make_user, make_coupon):
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member, status=1)
+    r = _unbind(api, admin, member, coupon)
+    assert r.status_code == 409, r.text
+    assert r.json()["message"] == NOT_UNUSED
+    assert _bound(db, member, coupon)
+
+
+def test_unbind_waits_for_reservation_then_409(api, db, make_user, make_tour, make_order, make_coupon):
+    """holder 扮演預約方：把券改成保留中但不提交；unbind 必須卡在 FOR UPDATE，放行後看到保留中而回 409。"""
+    admin = make_user(role="admin")
+    member = make_user()
+    coupon = make_coupon(member)
+    order_id = _reserve_order(make_tour, make_order, member)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute(
+            "UPDATE user_coupon SET status = -1, order_id = %s WHERE user_id = %s AND coupon_id = %s",
+            (order_id, member["user_id"], coupon["coupon_id"]),
+        )
+        future = pool.submit(_unbind, api, admin, member, coupon)
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        holder.commit()
+        r = future.result(timeout=15)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 409, r.text
+    assert r.json()["message"] == NOT_UNUSED
+    assert _bound(db, member, coupon)

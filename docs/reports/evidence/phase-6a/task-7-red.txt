@@ -1,0 +1,37 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 25 items / 21 deselected / 4 selected
+
+tests/test_admin_members.py::test_unbind_unused_coupon_ok PASSED         [ 25%]
+tests/test_admin_members.py::test_unbind_reserved_coupon_is_409 FAILED   [ 50%]
+tests/test_admin_members.py::test_unbind_used_coupon_is_409 FAILED       [ 75%]
+tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409 FAILED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_unbind_reserved_coupon_is_409 ______________________
+tests/test_admin_members.py:390: in test_unbind_reserved_coupon_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+________________________ test_unbind_used_coupon_is_409 ________________________
+tests/test_admin_members.py:400: in test_unbind_used_coupon_is_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+__________________ test_unbind_waits_for_reservation_then_409 __________________
+tests/test_admin_members.py:427: in test_unbind_waits_for_reservation_then_409
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"解除綁定成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_members.py::test_unbind_reserved_coupon_is_409 - Asse...
+FAILED tests/test_admin_members.py::test_unbind_used_coupon_is_409 - Assertio...
+FAILED tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409
+================== 3 failed, 1 passed, 21 deselected in 0.42s ==================
