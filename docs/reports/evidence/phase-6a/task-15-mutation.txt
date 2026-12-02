@@ -608,3 +608,67 @@ F5 的 6 個綠：編輯與新增的 price_decimal（不受長度常數影響）
   結果：1 failed in 0.17s
   判定：殺掉（紅）
 
+
+==================== Fix round 1 追加（整數上限；backend 基準 dd47a38）====================
+=== F6 INTEGER 上限拿掉（MAX_INT 放寬到 1e15）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'const MAX_INT = 2147483647;' -> 'const MAX_INT = 1e15;'
+測試選取：tests/test_admin_products.py -k "over_int or over_smallint"
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[days_over_int]
+     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+  紅 test_post_add_rejects_with_same_rules[price_over_int]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[days_over_int]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[reservation_limit_over_int]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[room_capacity_over_int]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[room_count_over_int]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：10 failed, 2 passed, 119 deselected in 1.20s
+  判定：殺掉（紅）
+
+=== F7 SMALLINT 上限拿掉（MAX_SMALLINT 放寬到 1e15）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'const MAX_SMALLINT = 32767;' -> 'const MAX_SMALLINT = 1e15;'
+測試選取：tests/test_admin_products.py -k "over_int or over_smallint"
+  紅 test_post_add_rejects_with_same_rules[preference_over_smallint]
+     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：2 failed, 10 passed, 119 deselected in 0.88s
+  判定：殺掉（紅）
+
+F6 的 2 個綠是 preference 兩項（SMALLINT 上限由 F7 對應）；F7 的 2 個紅是編輯與新增的 preference。
