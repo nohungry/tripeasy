@@ -1,13 +1,15 @@
 """P6a Task 14：後台商品列表（總數、排序、日期、LIKE 跳脫）、上下架（訊息、交易、鎖）、詳情（菜單、房型編號）。"""
 import datetime
 import json
+import re
+import subprocess
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
 
-from conftest import _db_params, auth_header, delete_tour, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
+from conftest import ROOT, _db_params, auth_header, delete_tour, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
 from dbfactory import insert
 
 ADMIN = "/api/v1/admin/product"
@@ -1321,9 +1323,18 @@ def test_post_add_rejects_with_same_rules(api, db, make_user, case):
         assert r.json()["message"] == expected
         assert db.execute("SELECT count(*) FROM tour WHERE title = %s", (fields["product_name"],)).fetchone()[0] == 0
     finally:
-        # 規則失效時 POST 會寫入 tour（測試失敗也不留殘留）；上傳到 backend 容器 uploads volume 的檔案測試端清不到
+        # 規則失效時 POST 會寫入 tour（測試失敗也不留殘留）；規則失效而寫入時的上傳目錄由 _remove_upload_dir 清（見成功案例）
         for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
             delete_tour(db, str(tid))
+
+
+def _remove_upload_dir(product_name):
+    """POST 成功會在 backend 容器寫 /usr/backend/uploads/products/<sanitizedName>（firebaseUpload.js:36 的規則）；精準刪掉這一個。"""
+    path = "/usr/backend/uploads/products/" + re.sub(r"[^a-zA-Z0-9一-龥]", "_", product_name)
+    assert path.startswith("/usr/backend/uploads/products/p3_"), path
+    proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", "--", path],
+                          cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr
 
 
 def test_post_add_accepts_room_title_100_chars(api, db, make_user):
@@ -1338,13 +1349,14 @@ def test_post_add_accepts_room_title_100_chars(api, db, make_user):
             "SELECT count(*) FROM hotel_room hr JOIN hotel h ON h.hotel_id = hr.hotel_id JOIN tour t ON t.tour_id = h.tour_id "
             "WHERE t.title = %s AND hr.title = %s", (fields["product_name"], "房" * 100)).fetchone()[0] == 1
     finally:
-        # 成功時 POST 會上傳檔案到 backend 容器 uploads volume（p3_*_post 目錄），測試端清不到，需另外 rm
         for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
             delete_tour(db, str(tid))
+        _remove_upload_dir(fields["product_name"])
 
 
 def test_room_title_100_chars_can_be_added_to_cart(api, db, make_user, make_tour):
-    """房型名稱 100 字的房型可以實際加入購物車（cart_item.room_type VARCHAR(100)），不會 500。"""
+    """房型名稱 100 字的房型可以實際加入購物車（cart_item.room_type VARCHAR(100)），不會 500。
+    PATCH 建房型是為了模擬真實流程；加入購物車本身不驗證房型存在（hotel_booking 查無房型時會放行）。"""
     h = _admin(make_user)
     guest = make_user()
     t, hotel, _rooms = _hotel_tour(db, make_tour, n=0)
@@ -1359,10 +1371,11 @@ def test_room_title_100_chars_can_be_added_to_cart(api, db, make_user, make_tour
         json={"type": "backpacker", "item": "hotel", "people": 1, "options": {"start_date": start, "end_date": end, "room_type": title}},
     )
     assert r.status_code in (200, 201), r.text
-    rt = db.execute(
+    row = db.execute(
         "SELECT ci.room_type FROM cart_item ci JOIN cart c ON c.cart_id = ci.cart_id WHERE c.user_id = %s AND ci.tour_id = %s",
-        (guest["user_id"], t["tour_id"])).fetchone()[0]
-    assert len(rt) == 100
+        (guest["user_id"], t["tour_id"])).fetchone()
+    assert row is not None
+    assert row[0] == title and len(row[0]) == 100
 
 
 # ---- Fix round 2：房型名稱只比同一間飯店、邊界正向案例
