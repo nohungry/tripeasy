@@ -172,6 +172,7 @@ def test_list_limit_upper_bound(api, make_user):
     assert api.get(ADMIN, headers=h, params={"limit": 50}).status_code == 200
     r = api.get(ADMIN, headers=h, params={"limit": 51})
     assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「每頁筆數」不可超過 50", r.text
 
 
 def test_list_keyword_length_boundary(api, make_user):
