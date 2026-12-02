@@ -211,6 +211,36 @@ def blocked_queries(db, holder_pid: int) -> list[str]:
     ]
 
 
+def physical_order_reversed(db, table, pk, ids) -> bool:
+    """實體順序（ctid 遞增）是否等於 id 由大到小，即與 id 排序相反（沒有 id tie-break 時才會暴露）。"""
+    rows = db.execute(
+        f"SELECT {pk}::text FROM {table} WHERE {pk}::text = ANY(%s) ORDER BY ctid", ([str(i) for i in ids],)
+    ).fetchall()
+    return [r[0] for r in rows] == sorted((str(i) for i in ids), reverse=True)
+
+
+def reversed_physical_order(db, table, pk, build, *, ids_of=lambda rows: rows, discard=None, rebuilds=10, redo=20,
+                            created="'2026-01-01 00:00:00+00'"):
+    """建出一批列，並讓它們的實體順序與 pk 排序相反（created_at 全部相同、依 pk 由大到小 UPDATE）。
+
+    build() 回傳一批列（任意型別），ids_of(rows) 取出其中要比對的 id。新版本的位置受頁面空間與 pruning 影響，
+    單次 UPDATE 不保證：同一批先重做最多 redo 次；仍不成立（例如兩個新版本被頁面邊界分到不同頁，之後各自留在原頁）
+    就丟掉這一批（有給 discard 就呼叫它清掉）重建，最多 rebuilds 批；都不成立就 AssertionError，不默默放行。
+    回傳成立的那一批。
+    """
+    for _ in range(rebuilds):
+        rows = build()
+        ids = ids_of(rows)
+        for _ in range(redo):
+            for i in sorted(ids, reverse=True):
+                db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
+            if physical_order_reversed(db, table, pk, ids):
+                return rows
+        if discard is not None:
+            discard(rows)
+    raise AssertionError(f"{table} 的實體順序無法與 {pk} 排序相反（重建 {rebuilds} 批）")
+
+
 def auth_header(user: dict) -> dict:
     """跟 backend 登入時簽發的登入 token 一樣（帶 pwv）。"""
     return {"Authorization": f"Bearer {login_token(user)}"}

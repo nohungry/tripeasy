@@ -5,7 +5,7 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 import pytest
 
-from conftest import _db_params, auth_header, wait_until_blocked_by, TEST_TOUR_PREFIX
+from conftest import _db_params, auth_header, delete_tour, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
 from dbfactory import insert
 
 ADMIN = "/api/v1/admin/product"
@@ -38,36 +38,17 @@ def _patch_status(api, headers, ids, status):
     return api.patch(STATUS, headers=headers, json={"tour_ids": ids, "tour_status": status}, timeout=20)
 
 
-def _physical_order_reversed(db, table, pk, ids):
-    """實體順序（ctid 遞增）是否等於 id 由大到小，即與 id 排序相反（沒有 id tie-break 時才會暴露）。"""
-    rows = db.execute(
-        f"SELECT {pk}::text FROM {table} WHERE {pk}::text = ANY(%s) ORDER BY ctid", ([str(i) for i in ids],)
-    ).fetchall()
-    return [r[0] for r in rows] == sorted((str(i) for i in ids), reverse=True)
-
-
-def _reverse_physical_order(db, table, pk, ids, created="'2026-01-01 00:00:00+00'"):
-    """created_at 全部相同，並依 id 由大到小 UPDATE，讓實體順序與 id 排序相反。
-
-    新版本的位置受頁面空間與 pruning 影響，單次 UPDATE 不保證；重做到 ctid 前提成立，達不到就失敗，不默默放行。
-    """
-    for _ in range(20):
-        for i in sorted(ids, reverse=True):
-            db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
-        if _physical_order_reversed(db, table, pk, ids):
-            return
-    raise AssertionError(f"{table} 的實體順序無法與 {pk} 排序相反")
-
-
 # ------------------------------------------------------------------ 列表
 
 
 def test_list_has_total_and_stable_order(api, db, make_user, make_tour):
     h = _admin(make_user)
     tag = _tag()
-    tours = _tours(make_tour, tag, 3)
     # 讓實體順序與 tour_id 排序相反且 created_at 全部相同；沒有主鍵 tie-break 時，同值列會依實體順序輸出
-    _reverse_physical_order(db, "tour", "tour_id", [t["tour_id"] for t in tours])
+    tours = reversed_physical_order(
+        db, "tour", "tour_id", lambda: _tours(make_tour, tag, 3),
+        ids_of=lambda ts: [t["tour_id"] for t in ts], discard=lambda ts: [delete_tour(db, t["tour_id"]) for t in ts],
+    )
     expected = sorted(t["tour_id"] for t in tours)
     p1 = _list(api, h, keyword=tag, page=1, limit=2)
     p2 = _list(api, h, keyword=tag, page=2, limit=2)
@@ -398,12 +379,16 @@ def test_detail_has_menu_and_room_ids(api, db, make_user, make_tour):
     h = _admin(make_user)
     t = make_tour(item="food", with_detail=False)
     rest = insert(db, "restaurant", tour_id=t["tour_id"])
-    menus = [
-        insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"菜{i}", price=50 + i, description=f"說明{i}")
-        for i in range(3)
-    ]
+    menus = reversed_physical_order(
+        db, "restaurant_menu", "restaurant_menu_id",
+        lambda: [
+            insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"菜{i}", price=50 + i, description=f"說明{i}")
+            for i in range(3)
+        ],
+        ids_of=lambda ms: [str(m["restaurant_menu_id"]) for m in ms],
+        discard=lambda ms: [db.execute("DELETE FROM restaurant_menu WHERE restaurant_menu_id = %s", (m["restaurant_menu_id"],)) for m in ms],
+    )
     mids = [str(m["restaurant_menu_id"]) for m in menus]
-    _reverse_physical_order(db, "restaurant_menu", "restaurant_menu_id", mids)
     food = _detail(api, h, t["tour_id"])["food"]
     assert [m["restaurant_menu_id"] for m in food["menu"]] == sorted(mids)
     by_id = {str(m["restaurant_menu_id"]): m for m in menus}
@@ -418,9 +403,13 @@ def test_detail_has_menu_and_room_ids(api, db, make_user, make_tour):
 
     t2 = make_tour(item="hotel", with_detail=False)
     hotel = insert(db, "hotel", tour_id=t2["tour_id"])
-    rooms = [insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"房{i}") for i in range(3)]
+    rooms = reversed_physical_order(
+        db, "hotel_room", "hotel_room_id",
+        lambda: [insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"房{i}") for i in range(3)],
+        ids_of=lambda rs: [str(r["hotel_room_id"]) for r in rs],
+        discard=lambda rs: [db.execute("DELETE FROM hotel_room WHERE hotel_room_id = %s", (r["hotel_room_id"],)) for r in rs],
+    )
     rids = [str(r["hotel_room_id"]) for r in rooms]
-    _reverse_physical_order(db, "hotel_room", "hotel_room_id", rids)
     got = _detail(api, h, t2["tour_id"])["hotel"]["rooms"]
     assert [r["hotel_room_id"] for r in got] == sorted(rids)
     assert set(got[0]) == {"hotel_room_id", "title", "capacity", "room_count", "image", "image_desc"}
