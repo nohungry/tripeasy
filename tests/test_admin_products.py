@@ -1326,6 +1326,45 @@ def test_post_add_rejects_with_same_rules(api, db, make_user, case):
             delete_tour(db, str(tid))
 
 
+def test_post_add_accepts_room_title_100_chars(api, db, make_user):
+    """房型名稱剛好 100 字（cart_item／order_item.room_type 的上限）新增要成功。"""
+    h = _admin(make_user)
+    room = {"title": "房" * 100, "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}
+    fields = _post_fields("hotel", product_hotel=json.dumps({"facility_desc": "設施", "rooms": [room]}))
+    try:
+        r = _post(api, h, fields)
+        assert r.status_code == 201, r.text
+        assert db.execute(
+            "SELECT count(*) FROM hotel_room hr JOIN hotel h ON h.hotel_id = hr.hotel_id JOIN tour t ON t.tour_id = h.tour_id "
+            "WHERE t.title = %s AND hr.title = %s", (fields["product_name"], "房" * 100)).fetchone()[0] == 1
+    finally:
+        # 成功時 POST 會上傳檔案到 backend 容器 uploads volume（p3_*_post 目錄），測試端清不到，需另外 rm
+        for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
+            delete_tour(db, str(tid))
+
+
+def test_room_title_100_chars_can_be_added_to_cart(api, db, make_user, make_tour):
+    """房型名稱 100 字的房型可以實際加入購物車（cart_item.room_type VARCHAR(100)），不會 500。"""
+    h = _admin(make_user)
+    guest = make_user()
+    t, hotel, _rooms = _hotel_tour(db, make_tour, n=0)
+    title = "房" * 100
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"].append(_new_room(title))
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    start = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    end = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
+    r = api.post(
+        f"/api/v1/user/trade/cart/{t['tour_id']}", headers=auth_header(guest), timeout=10,
+        json={"type": "backpacker", "item": "hotel", "people": 1, "options": {"start_date": start, "end_date": end, "room_type": title}},
+    )
+    assert r.status_code in (200, 201), r.text
+    rt = db.execute(
+        "SELECT ci.room_type FROM cart_item ci JOIN cart c ON c.cart_id = ci.cart_id WHERE c.user_id = %s AND ci.tour_id = %s",
+        (guest["user_id"], t["tour_id"])).fetchone()[0]
+    assert len(rt) == 100
+
+
 # ---- Fix round 2：房型名稱只比同一間飯店、邊界正向案例
 
 def test_patch_new_room_same_title_as_other_hotel_is_200(api, db, make_user, make_tour):
