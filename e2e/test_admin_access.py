@@ -144,9 +144,12 @@ def test_product_manager_cannot_open_orders(page: Page, make_user):
     _open(page, "#/admin/manage/dashboard")
     expect(page.get_by_test_id("admin-current-role")).to_have_text("商品管理員")
     expect(page.get_by_test_id("admin-menu-orders")).to_have_count(0)
+    # 先離開 SPA 再整頁載入訂單網址，避免同文件 hash 導覽的時序依賴
+    page.goto("about:blank")
     _open(page, "#/admin/manage/orders")
     page.wait_for_url("**/#/admin/manage/dashboard")
     expect(page.get_by_role("heading", name="儀表板")).to_be_visible()
+    expect(page.get_by_role("heading", name="訂單管理")).to_have_count(0)
 
 
 def test_role_page_redirects_to_members_for_admin(page: Page, make_user):

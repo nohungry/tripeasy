@@ -194,6 +194,52 @@ def test_member_cancel_overdue_conflict_reloads_status(page: Page, db, make_user
     expect(row.get_by_role("button", name="繼續付款")).to_have_count(0)
 
 
+def test_member_cancel_already_cancelled_conflict_reloads_status(page: Page, db, make_user, make_tour, make_order):
+    user = make_user()
+    pending = make_order(user, make_tour(price=1000)["tour_id"], payment_status=-1)
+    _login(page, user)
+    _open(page, "#/admin/userprofile?tab=orders")
+    row = _row(page, pending["order_id"])
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(1)
+    # 載入後別處已取消：按鈕還在，後端回 409「只有待付款的訂單可以取消」
+    db.execute("UPDATE orders SET payment_status = 2 WHERE order_id = %s", (pending["order_id"],))
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(f"/orders/{pending['order_id']}/cancel")) as resp:
+        row.get_by_test_id("order-cancel-button").click()
+        page.locator(".swal2-confirm").click()
+    assert resp.value.status == 409
+    expect(page.locator(".swal2-popup")).to_contain_text("只有待付款的訂單可以取消")
+    page.locator(".swal2-confirm").click()
+    expect(row).to_contain_text("已取消")
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(0)
+
+
+def test_member_cancel_button_disabled_while_busy(page: Page, db, make_user, make_tour, make_order):
+    """防連點：確認框開著與請求處理中，取消按鈕都是 disabled；只送出一次取消請求。"""
+    user = make_user()
+    tour = make_tour(price=1000)
+    first = make_order(user, tour["tour_id"], payment_status=-1)
+    make_order(user, tour["tour_id"], payment_status=-1)
+    _login(page, user)
+    _open(page, "#/admin/userprofile?tab=orders")
+    buttons = page.get_by_test_id("order-cancel-button")
+    expect(buttons).to_have_count(2)
+    posts = []
+    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/cancel") else None)
+    row = _row(page, first["order_id"])
+    row.get_by_test_id("order-cancel-button").click()
+    expect(page.locator(".swal2-popup")).to_be_visible()
+    expect(buttons.first).to_be_disabled()
+    expect(buttons.last).to_be_disabled()
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/cancel")) as resp:
+        page.locator(".swal2-confirm").click()
+    assert resp.value.status == 200
+    expect(row).to_contain_text("已取消")
+    # 處理完成後解除：另一筆待付款的取消按鈕恢復可按
+    expect(buttons).to_have_count(1)
+    expect(buttons.first).to_be_enabled()
+    assert len(posts) == 1
+
+
 def test_sidebar_back_returns_previous_tab(page: Page, make_user):
     user = make_user()
     _login(page, user)

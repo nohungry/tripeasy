@@ -6,6 +6,7 @@
 
 import json
 import re
+import uuid
 from urllib.parse import parse_qs, urlparse
 
 import pytest
@@ -38,24 +39,35 @@ def _is_list_request(r) -> bool:
     return r.request.method == "GET" and urlparse(r.url).path.endswith("/admin/orders")
 
 
+KNOWN_LIST_PARAMS = {"page", "limit", "payment_status", "keyword", "date_from", "date_to"}
+
+
 def _query(response) -> dict:
-    return parse_qs(urlparse(response.url).query, keep_blank_values=True)
+    q = parse_qs(urlparse(response.url).query, keep_blank_values=True)
+    # 不送未知參數（前端只會送這六個 key）
+    assert set(q) <= KNOWN_LIST_PARAMS, f"unknown query keys: {set(q) - KNOWN_LIST_PARAMS}"
+    return q
 
 
 def _open_list(page: Page) -> None:
     with page.expect_response(_is_list_request) as info:
         _open(page, "#/admin/manage/orders")
     assert info.value.status == 200
+    _query(info.value)
     expect(page.get_by_role("heading", name="訂單管理")).to_be_visible()
 
 
-def _search(page: Page, keyword: str | None = None) -> dict:
+def _search_resp(page: Page, keyword: str | None = None):
     if keyword is not None:
         page.get_by_placeholder("訂單編號或會員 Email").fill(keyword)
     with page.expect_response(_is_list_request) as info:
         page.get_by_role("button", name="搜尋", exact=True).click()
     assert info.value.status == 200
-    return _query(info.value)
+    return info.value
+
+
+def _search(page: Page, keyword: str | None = None) -> dict:
+    return _query(_search_resp(page, keyword))
 
 
 def _open_detail(page: Page, order_id: str) -> None:
@@ -64,7 +76,8 @@ def _open_detail(page: Page, order_id: str) -> None:
     ) as info:
         _open(page, f"#/admin/manage/orders/{order_id}")
     assert info.value.status == 200
-    expect(page.get_by_test_id("admin-order-detail")).to_be_visible()
+    # 錨點：頁面上完整的 order_id（不是只等容器可見，否則換單時可能讀到上一張的內容）
+    expect(page.get_by_test_id("admin-order-detail")).to_contain_text(order_id)
 
 
 def _confirm(page: Page) -> None:
@@ -335,9 +348,10 @@ def test_admin_orders_filter_and_paging(page: Page, db, make_user, make_tour, ma
     assert "date_from" not in q and "date_to" not in q
     expect(page.get_by_text("共 21 筆")).to_be_visible()
 
-    # 清空 keyword：不送 keyword；全庫列表正常（只斷言請求與有列）
-    q = _search(page, "")
-    assert "keyword" not in q
+    # 清空 keyword：不送 keyword；回應的 total 回到全庫（至少含這 21 筆，比用 email 篩選時多）
+    resp = _search_resp(page, "")
+    assert "keyword" not in _query(resp)
+    assert resp.json()["data"]["total"] >= 21
     expect(rows.first).to_be_visible()
     expect(page.locator(".swal2-popup")).to_have_count(0)
 
@@ -384,3 +398,96 @@ def test_admin_orders_api_401_redirects_to_login(page: Page, db, make_user):
         page.get_by_role("button", name="搜尋", exact=True).click()
     page.wait_for_url("**/#/admin/login", timeout=10_000)
     assert page.evaluate("localStorage.getItem('authToken')") is None
+
+
+def test_list_failure_keeps_applied_state_consistent(page: Page, db, make_user, make_tour, make_order):
+    """起日晚於迄日 → 400：畫面上的結果、頁碼與已套用的篩選維持上一次成功的狀態，之後翻頁不會一直 400。"""
+    support = make_user(role="support")
+    member = make_user()
+    tour = make_tour(price=1000)
+    orders = [make_order(member, tour["tour_id"], payment_status=-1) for _ in range(21)]
+    for i, o in enumerate(orders):  # 讓第 2 頁固定是 orders[20]
+        db.execute(f"UPDATE orders SET created_at = {TODAY_NOON} - make_interval(mins => {i}) WHERE order_id = %s", (o["order_id"],))
+    _login(page, support)
+    _open_list(page)
+    _search(page, member["email"])
+    rows = page.get_by_test_id("admin-order-row")
+    with page.expect_response(_is_list_request) as info:
+        page.get_by_role("button", name="下一頁").click()
+    assert _query(info.value)["page"] == ["2"]
+    expect(page.get_by_text("第 2 / 2 頁，共 21 筆")).to_be_visible()
+    expect(rows).to_have_count(1)
+
+    # 起日晚於迄日：後端 400
+    page.get_by_label("建立日期起").fill("2030-01-02")
+    page.get_by_label("建立日期迄").fill("2030-01-01")
+    with page.expect_response(_is_list_request) as bad:
+        page.get_by_role("button", name="搜尋", exact=True).click()
+    assert bad.value.status == 400
+    expect(page.locator(".swal2-popup")).to_be_visible()
+    page.locator(".swal2-confirm").click()
+    # 結果與頁碼仍一致：還是第 2 頁那一筆，沒有被改成第 1 頁或空列表
+    expect(page.get_by_text("第 2 / 2 頁，共 21 筆")).to_be_visible()
+    expect(rows).to_have_count(1)
+    expect(rows.first).to_contain_text(orders[20]["order_id"][:8])
+
+    # 翻頁沿用上一次成功的篩選（email、不含壞日期），不會一直 400
+    with page.expect_response(_is_list_request) as info:
+        page.get_by_role("button", name="上一頁").click()
+    assert info.value.status == 200
+    q = _query(info.value)
+    assert q["keyword"] == [member["email"]] and q["page"] == ["1"]
+    assert "date_from" not in q and "date_to" not in q
+    expect(page.get_by_text("第 1 / 2 頁，共 21 筆")).to_be_visible()
+    expect(rows).to_have_count(20)
+
+
+@pytest.mark.parametrize("kind,expected", [("not-a-uuid", 400), ("random-uuid", 404)])
+def test_order_detail_not_found_shows_inline_message_only(page: Page, make_user, kind, expected):
+    """網址 order_id 非 UUID（400）或查無此單（404）：只顯示行內訊息，不跳錯誤框。
+    每個案例各自全新頁面載入，且等到對應狀態碼的回應後才斷言。"""
+    order_id = "not-a-uuid" if kind == "not-a-uuid" else str(uuid.uuid4())
+    _login(page, make_user(role="support"))
+    with page.expect_response(lambda r: f"/admin/orders/{order_id}" in r.url and r.status == expected):
+        _open(page, f"#/admin/manage/orders/{order_id}")
+    expect(page.get_by_text("查無此訂單")).to_be_visible()
+    expect(page.locator(".swal2-popup")).to_have_count(0)
+    expect(page.get_by_test_id("admin-order-detail")).to_have_count(0)
+    expect(_btn(page, "退款")).to_have_count(0)
+
+
+def test_admin_cancel_already_cancelled_conflict_reloads_status(page: Page, db, make_user, make_tour, make_order):
+    support = make_user(role="support")
+    order = _make_pending(make_order, make_user(), make_tour(price=1000))
+    _login(page, support)
+    _open_detail(page, order["order_id"])
+    expect(_btn(page, "取消訂單")).to_have_count(1)
+    # 頁面載入後，別處已把它取消：按鈕還在，後端回 409「只有待付款的訂單可以取消」
+    db.execute("UPDATE orders SET payment_status = 2 WHERE order_id = %s", (order["order_id"],))
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(f"/orders/{order['order_id']}/cancel")) as resp:
+        _btn(page, "取消訂單").click()
+        _confirm(page)
+    assert resp.value.status == 409
+    expect(page.locator(".swal2-popup")).to_contain_text("只有待付款的訂單可以取消")
+    _confirm(page)
+    expect(page.get_by_test_id("admin-order-status")).to_have_text("已取消")
+    expect(_btn(page, "取消訂單")).to_have_count(0)
+    expect(_btn(page, "退款")).to_have_count(0)
+
+
+def test_admin_refund_already_refunded_conflict_reloads_status(page: Page, db, make_user, make_tour, make_order):
+    """退款 409：後端只要求 payment_status = 1；載入後被改成 3（已退款）就回 409。"""
+    support = make_user(role="support")
+    order = make_order(make_user(), make_tour(price=1000)["tour_id"], payment_status=1)
+    _login(page, support)
+    _open_detail(page, order["order_id"])
+    expect(_btn(page, "退款")).to_have_count(1)
+    db.execute("UPDATE orders SET payment_status = 3 WHERE order_id = %s", (order["order_id"],))
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(f"/orders/{order['order_id']}/refund")) as resp:
+        _btn(page, "退款").click()
+        _confirm(page)
+    assert resp.value.status == 409
+    expect(page.locator(".swal2-popup")).to_contain_text("只有已付款的訂單可以退款")
+    _confirm(page)
+    expect(page.get_by_test_id("admin-order-status")).to_have_text("已退款")
+    expect(_btn(page, "退款")).to_have_count(0)
