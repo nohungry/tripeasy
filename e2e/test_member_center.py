@@ -214,24 +214,43 @@ def test_member_cancel_already_cancelled_conflict_reloads_status(page: Page, db,
 
 
 def test_member_cancel_button_disabled_while_busy(page: Page, db, make_user, make_tour, make_order):
-    """防連點：確認框開著與請求處理中，取消按鈕都是 disabled；只送出一次取消請求。"""
+    """防連點：確認框開著、以及取消請求處理中（回應被卡住）時，兩顆取消按鈕都是 disabled；
+    對 disabled 的按鈕強制點擊也不會多送請求，放行後 /cancel 的 POST 只送出 1 次。"""
     user = make_user()
     tour = make_tour(price=1000)
     first = make_order(user, tour["tour_id"], payment_status=-1)
     make_order(user, tour["tour_id"], payment_status=-1)
     _login(page, user)
+    posts = []
+    pending = []
+
+    def hold_cancel(route):
+        # 卡住 /cancel：先記下，等測試放行才 continue_
+        posts.append(route.request.url)
+        pending.append(route)
+
+    page.route(re.compile(r"/orders/[^/]+/cancel$"), hold_cancel)
     _open(page, "#/admin/userprofile?tab=orders")
     buttons = page.get_by_test_id("order-cancel-button")
     expect(buttons).to_have_count(2)
-    posts = []
-    page.on("request", lambda r: posts.append(r.url) if r.method == "POST" and r.url.endswith("/cancel") else None)
     row = _row(page, first["order_id"])
     row.get_by_test_id("order-cancel-button").click()
     expect(page.locator(".swal2-popup")).to_be_visible()
     expect(buttons.first).to_be_disabled()
     expect(buttons.last).to_be_disabled()
-    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/cancel")) as resp:
+    with page.expect_request(lambda r: r.method == "POST" and r.url.endswith("/cancel")):
         page.locator(".swal2-confirm").click()
+    # 確認框已關、請求被卡住：按鈕仍須 disabled（只靠確認框期間 disabled 的實作會在這裡失敗）
+    expect(page.locator(".swal2-popup")).to_have_count(0)
+    expect(buttons.first).to_be_disabled()
+    expect(buttons.last).to_be_disabled()
+    buttons.first.click(force=True)
+    buttons.last.click(force=True)
+    expect(page.locator(".swal2-popup")).to_have_count(0)
+    assert len(pending) == 1
+    # 放行後才斷言只送出 1 次
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith("/cancel")) as resp:
+        pending[0].continue_()
     assert resp.value.status == 200
     expect(row).to_contain_text("已取消")
     # 處理完成後解除：另一筆待付款的取消按鈕恢復可按

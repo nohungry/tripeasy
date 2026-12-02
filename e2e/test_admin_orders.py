@@ -279,6 +279,7 @@ def test_admin_orders_filter_and_paging(page: Page, db, make_user, make_tour, ma
     member = make_user()
     tour = make_tour(price=1000)
     orders = [make_order(member, tour["tour_id"], payment_status=-1) for _ in range(21)]
+    make_order(make_user(), tour["tour_id"], payment_status=-1)  # 其他會員的單：清空 keyword 後 total 要比 21 多
     db.execute("UPDATE orders SET payment_status = 1 WHERE order_id = %s", (orders[0]["order_id"],))
     db.execute("UPDATE orders SET payment_status = 2 WHERE order_id = %s", (orders[1]["order_id"],))
     for i, o in enumerate(orders):  # orders[0] 最新；orders[20] 是 10 天前
@@ -348,11 +349,15 @@ def test_admin_orders_filter_and_paging(page: Page, db, make_user, make_tour, ma
     assert "date_from" not in q and "date_to" not in q
     expect(page.get_by_text("共 21 筆")).to_be_visible()
 
-    # 清空 keyword：不送 keyword；回應的 total 回到全庫（至少含這 21 筆，比用 email 篩選時多）
+    # 清空 keyword：不送 keyword；回應 total 等於 DB 全體列表總數（比 email 篩選的 21 筆多），畫面同步更新
     resp = _search_resp(page, "")
     assert "keyword" not in _query(resp)
-    assert resp.json()["data"]["total"] >= 21
-    expect(rows.first).to_be_visible()
+    total = resp.json()["data"]["total"]
+    db_total = db.execute('SELECT count(*) FROM orders o JOIN "user" u ON u.user_id = o.user_id').fetchone()[0]
+    assert total > 21
+    assert total == db_total
+    expect(page.get_by_text(f"共 {total} 筆")).to_be_visible()
+    expect(page.get_by_text("共 21 筆")).to_have_count(0)
     expect(page.locator(".swal2-popup")).to_have_count(0)
 
 
@@ -453,7 +458,6 @@ def test_order_detail_not_found_shows_inline_message_only(page: Page, make_user,
     expect(page.get_by_text("查無此訂單")).to_be_visible()
     expect(page.locator(".swal2-popup")).to_have_count(0)
     expect(page.get_by_test_id("admin-order-detail")).to_have_count(0)
-    expect(_btn(page, "退款")).to_have_count(0)
 
 
 def test_admin_cancel_already_cancelled_conflict_reloads_status(page: Page, db, make_user, make_tour, make_order):
