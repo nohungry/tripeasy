@@ -1,0 +1,213 @@
+## 紅燈：uv run pytest tests/test_product_delete.py tests/test_product_routes.py -v --tb=short（backend 7706d9d）
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 28 items
+
+tests/test_product_delete.py::test_delete_blocked_by[order_item] FAILED  [  3%]
+tests/test_product_delete.py::test_delete_blocked_by[cart_item] FAILED   [  7%]
+tests/test_product_delete.py::test_delete_blocked_by[review] FAILED      [ 10%]
+tests/test_product_delete.py::test_delete_blocked_by[hidden_play] FAILED [ 14%]
+tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour FAILED [ 17%]
+tests/test_product_delete.py::test_delete_removes_all_children FAILED    [ 21%]
+tests/test_product_delete.py::test_delete_tour_without_children_really_deletes FAILED [ 25%]
+tests/test_product_delete.py::test_delete_duplicate_ids_is_200 FAILED    [ 28%]
+tests/test_product_delete.py::test_delete_batch_all_or_nothing FAILED    [ 32%]
+tests/test_product_delete.py::test_delete_unknown_id_is_404_and_nothing_deleted PASSED [ 35%]
+tests/test_product_delete.py::test_delete_validation_messages[body0-\u300c\u884c\u7a0b\u300d\u70ba\u5fc5\u586b\u6b04\u4f4d] FAILED [ 39%]
+tests/test_product_delete.py::test_delete_validation_messages[body1-\u300c\u884c\u7a0b\u300d\u5fc5\u9808\u70ba UUID \u9663\u5217] FAILED [ 42%]
+tests/test_product_delete.py::test_delete_validation_messages[body2-ID \u683c\u5f0f\u4e0d\u6b63\u78ba\uff0c\u9700\u70ba UUID \u683c\u5f0f] FAILED [ 46%]
+tests/test_product_delete.py::test_delete_validation_messages[body3-\u8f38\u5165\u7684\u8cc7\u6599\u683c\u5f0f\u4e0d\u6b63\u78ba] FAILED [ 50%]
+tests/test_product_delete.py::test_delete_locks_tours_in_id_order FAILED [ 53%]
+tests/test_product_delete.py::test_delete_row_gone_while_waiting_is_404_and_nothing_changes FAILED [ 57%]
+tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children FAILED [ 60%]
+tests/test_product_delete.py::test_cart_first_then_delete_is_409 FAILED  [ 64%]
+tests/test_product_delete.py::test_delete_first_then_cart_is_404 FAILED  [ 67%]
+tests/test_product_delete.py::test_delete_first_then_favorite_is_404 FAILED [ 71%]
+tests/test_product_routes.py::test_guest_can_reach_public_tour_detail PASSED [ 75%]
+tests/test_product_routes.py::test_guest_tour_list_is_not_blocked_by_admin_auth PASSED [ 78%]
+tests/test_product_routes.py::test_admin_status_route_is_reachable PASSED [ 82%]
+tests/test_product_routes.py::test_admin_detail_still_requires_admin PASSED [ 85%]
+tests/test_product_routes.py::test_admin_routes_not_exposed_under_user_prefix PASSED [ 89%]
+tests/test_product_routes.py::test_public_routes_not_exposed_under_admin_prefix PASSED [ 92%]
+tests/test_product_routes.py::test_admin_patch_tour_is_reachable PASSED  [ 96%]
+tests/test_product_routes.py::test_delete_tour_releases_db_connection FAILED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_delete_blocked_by[order_item] ______________________
+tests/test_product_delete.py:117: in test_delete_blocked_by
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 409
+E    +  where 500 = <Response [500]>.status_code
+______________________ test_delete_blocked_by[cart_item] _______________________
+tests/test_product_delete.py:117: in test_delete_blocked_by
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 409
+E    +  where 500 = <Response [500]>.status_code
+________________________ test_delete_blocked_by[review] ________________________
+tests/test_product_delete.py:117: in test_delete_blocked_by
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 409
+E    +  where 500 = <Response [500]>.status_code
+_____________________ test_delete_blocked_by[hidden_play] ______________________
+tests/test_product_delete.py:117: in test_delete_blocked_by
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 409
+E    +  where 500 = <Response [500]>.status_code
+__ test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour __
+tests/test_product_delete.py:140: in test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"success","message":"刪除成功"}
+E   assert 200 == 409
+E    +  where 200 = <Response [200]>.status_code
+_______________________ test_delete_removes_all_children _______________________
+tests/test_product_delete.py:164: in test_delete_removes_all_children
+    assert r.status_code == 200, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 200
+E    +  where 500 = <Response [500]>.status_code
+_______________ test_delete_tour_without_children_really_deletes _______________
+tests/test_product_delete.py:176: in test_delete_tour_without_children_really_deletes
+    assert _count(db, "tour", t["tour_id"]) == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = _count(<psycopg.Connection [IDLE] (host=localhost user=tripeasy_admin001 database=tripeasy_db001) at 0x70d8c53d4980>, 'tour', 'efbb87c3-3359-4fe9-b3e1-20691fe440d0')
+_______________________ test_delete_duplicate_ids_is_200 _______________________
+tests/test_product_delete.py:185: in test_delete_duplicate_ids_is_200
+    assert _count(db, "tour", t["tour_id"]) == 0
+E   AssertionError: assert 1 == 0
+E    +  where 1 = _count(<psycopg.Connection [IDLE] (host=localhost user=tripeasy_admin001 database=tripeasy_db001) at 0x70d8c53d4980>, 'tour', '5f98dcd2-6b25-420a-b8f4-36e2a4555222')
+_______________________ test_delete_batch_all_or_nothing _______________________
+tests/test_product_delete.py:197: in test_delete_batch_all_or_nothing
+    assert r.status_code == 409, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 409
+E    +  where 500 = <Response [500]>.status_code
+_ test_delete_validation_messages[body0-\u300c\u884c\u7a0b\u300d\u70ba\u5fc5\u586b\u6b04\u4f4d] _
+tests/test_product_delete.py:226: in test_delete_validation_messages
+    assert r.json()["message"] == message
+E   AssertionError: assert '欄位未填寫正確' == '「行程」為必填欄位'
+E     
+E     - 「行程」為必填欄位
+E     + 欄位未填寫正確
+_ test_delete_validation_messages[body1-\u300c\u884c\u7a0b\u300d\u5fc5\u9808\u70ba UUID \u9663\u5217] _
+tests/test_product_delete.py:226: in test_delete_validation_messages
+    assert r.json()["message"] == message
+E   AssertionError: assert '欄位未填寫正確' == '「行程」必須為 UUID 陣列'
+E     
+E     - 「行程」必須為 UUID 陣列
+E     + 欄位未填寫正確
+_ test_delete_validation_messages[body2-ID \u683c\u5f0f\u4e0d\u6b63\u78ba\uff0c\u9700\u70ba UUID \u683c\u5f0f] _
+tests/test_product_delete.py:226: in test_delete_validation_messages
+    assert r.json()["message"] == message
+E   AssertionError: assert '欄位未填寫正確' == 'ID 格式不正確，需為 UUID 格式'
+E     
+E     - ID 格式不正確，需為 UUID 格式
+E     + 欄位未填寫正確
+_ test_delete_validation_messages[body3-\u8f38\u5165\u7684\u8cc7\u6599\u683c\u5f0f\u4e0d\u6b63\u78ba] _
+tests/test_product_delete.py:226: in test_delete_validation_messages
+    assert r.json()["message"] == message
+E   AssertionError: assert '欄位未填寫正確' == '輸入的資料格式不正確'
+E     
+E     - 輸入的資料格式不正確
+E     + 欄位未填寫正確
+_____________________ test_delete_locks_tours_in_id_order ______________________
+tests/test_product_delete.py:253: in test_delete_locks_tours_in_id_order
+    wait_until_blocked_by(db, holder.info.backend_pid)
+tests/conftest.py:200: in wait_until_blocked_by
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+________ test_delete_row_gone_while_waiting_is_404_and_nothing_changes _________
+tests/test_product_delete.py:284: in test_delete_row_gone_while_waiting_is_404_and_nothing_changes
+    wait_until_blocked_by(db, holder.info.backend_pid)
+tests/conftest.py:200: in wait_until_blocked_by
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+_____________ test_delete_holds_tour_lock_while_deleting_children ______________
+tests/test_product_delete.py:312: in test_delete_holds_tour_lock_while_deleting_children
+    wait_until_blocked_by(db, holder.info.backend_pid)
+tests/conftest.py:200: in wait_until_blocked_by
+    pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+______________________ test_cart_first_then_delete_is_409 ______________________
+tests/test_product_delete.py:353: in test_cart_first_then_delete_is_409
+    assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
+E   AssertionError: ['DELETE FROM public."tour" WHERE "tour_id" = $1']
+E   assert False
+E    +  where False = any(<generator object test_cart_first_then_delete_is_409.<locals>.<genexpr> at 0x70d8c4b30e10>)
+______________________ test_delete_first_then_cart_is_404 ______________________
+tests/test_product_delete.py:393: in test_delete_first_then_cart_is_404
+    assert r.status_code == 404, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 404
+E    +  where 500 = <Response [500]>.status_code
+____________________ test_delete_first_then_favorite_is_404 ____________________
+tests/test_product_delete.py:422: in test_delete_first_then_favorite_is_404
+    assert r.status_code == 404, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 404
+E    +  where 500 = <Response [500]>.status_code
+___________________ test_delete_tour_releases_db_connection ____________________
+tests/test_product_routes.py:88: in test_delete_tour_releases_db_connection
+    assert db.execute("SELECT count(*) FROM tour WHERE tour_id = %s", (tour["tour_id"],)).fetchone()[0] == 0
+E   assert 1 == 0
+=========================== short test summary info ============================
+FAILED tests/test_product_delete.py::test_delete_blocked_by[order_item] - Ass...
+FAILED tests/test_product_delete.py::test_delete_blocked_by[cart_item] - Asse...
+FAILED tests/test_product_delete.py::test_delete_blocked_by[review] - Asserti...
+FAILED tests/test_product_delete.py::test_delete_blocked_by[hidden_play] - As...
+FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+FAILED tests/test_product_delete.py::test_delete_tour_without_children_really_deletes
+FAILED tests/test_product_delete.py::test_delete_duplicate_ids_is_200 - Asser...
+FAILED tests/test_product_delete.py::test_delete_batch_all_or_nothing - Asser...
+FAILED tests/test_product_delete.py::test_delete_validation_messages[body0-\u300c\u884c\u7a0b\u300d\u70ba\u5fc5\u586b\u6b04\u4f4d]
+FAILED tests/test_product_delete.py::test_delete_validation_messages[body1-\u300c\u884c\u7a0b\u300d\u5fc5\u9808\u70ba UUID \u9663\u5217]
+FAILED tests/test_product_delete.py::test_delete_validation_messages[body2-ID \u683c\u5f0f\u4e0d\u6b63\u78ba\uff0c\u9700\u70ba UUID \u683c\u5f0f]
+FAILED tests/test_product_delete.py::test_delete_validation_messages[body3-\u8f38\u5165\u7684\u8cc7\u6599\u683c\u5f0f\u4e0d\u6b63\u78ba]
+FAILED tests/test_product_delete.py::test_delete_locks_tours_in_id_order - Fa...
+FAILED tests/test_product_delete.py::test_delete_row_gone_while_waiting_is_404_and_nothing_changes
+FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - Ass...
+FAILED tests/test_product_delete.py::test_delete_first_then_cart_is_404 - Ass...
+FAILED tests/test_product_delete.py::test_delete_first_then_favorite_is_404
+FAILED tests/test_product_routes.py::test_delete_tour_releases_db_connection
+======================== 20 failed, 8 passed in 32.08s =========================
+
+## 併發三支各跑 10 次（紅燈）
+test_cart_first_then_delete_is_409 run 1: 1 failed in 0.21s
+test_cart_first_then_delete_is_409 run 2: 1 failed in 0.19s
+test_cart_first_then_delete_is_409 run 3: 1 failed in 0.19s
+test_cart_first_then_delete_is_409 run 4: 1 failed in 0.17s
+test_cart_first_then_delete_is_409 run 5: 1 failed in 0.17s
+test_cart_first_then_delete_is_409 run 6: 1 failed in 0.17s
+test_cart_first_then_delete_is_409 run 7: 1 failed in 0.19s
+test_cart_first_then_delete_is_409 run 8: 1 failed in 0.18s
+test_cart_first_then_delete_is_409 run 9: 1 failed in 0.16s
+test_cart_first_then_delete_is_409 run 10: 1 failed in 0.16s
+test_delete_first_then_cart_is_404 run 1: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 2: 1 failed in 0.15s
+test_delete_first_then_cart_is_404 run 3: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 4: 1 failed in 0.13s
+test_delete_first_then_cart_is_404 run 5: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 6: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 7: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 8: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 9: 1 failed in 0.14s
+test_delete_first_then_cart_is_404 run 10: 1 failed in 0.13s
+test_delete_first_then_favorite_is_404 run 1: 1 failed in 0.13s
+test_delete_first_then_favorite_is_404 run 2: 1 failed in 0.13s
+test_delete_first_then_favorite_is_404 run 3: 1 failed in 0.13s
+test_delete_first_then_favorite_is_404 run 4: 1 failed in 0.14s
+test_delete_first_then_favorite_is_404 run 5: 1 failed in 0.14s
+test_delete_first_then_favorite_is_404 run 6: 1 failed in 0.15s
+test_delete_first_then_favorite_is_404 run 7: 1 failed in 0.14s
+test_delete_first_then_favorite_is_404 run 8: 1 failed in 0.13s
+test_delete_first_then_favorite_is_404 run 9: 1 failed in 0.14s
+test_delete_first_then_favorite_is_404 run 10: 1 failed in 0.14s

@@ -76,13 +76,15 @@ def test_admin_patch_tour_is_reachable(api, db, make_user):
     assert after == updated_at  # 沒有改到 seed
 
 
-def test_delete_tour_releases_db_connection(api, make_user, make_tour):
-    """DELETE 商品每次都要把 DB 連線還給 pool（pool 預設 max 10），否則第 11 個請求起會卡住。"""
+def test_delete_tour_releases_db_connection(api, db, make_user, make_tour):
+    """DELETE 商品每次都要把 DB 連線還給 pool（pool 預設 max 10），否則第 11 個請求起會卡住。
+    沒有子表的行程也要真的刪掉（P6a Task 16 前，沒有子表的行程回 200 但 tour 沒被刪）。"""
     admin = make_user(role="admin")
     for _ in range(12):
         tour = make_tour(with_detail=False)
         r = api.delete(ADMIN, headers=auth_header(admin), json={"tour_ids": [tour["tour_id"]]}, timeout=10)
         assert r.status_code == 200, r.text
         assert r.json()["message"] == "刪除成功"
+        assert db.execute("SELECT count(*) FROM tour WHERE tour_id = %s", (tour["tour_id"],)).fetchone()[0] == 0
     r = api.get("/api/v1/user/userinfo/info", headers=auth_header(make_user()), timeout=10)
     assert r.status_code == 200, r.text
