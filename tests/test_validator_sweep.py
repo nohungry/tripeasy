@@ -58,6 +58,7 @@ const targets = [
  ['np.payment', np.paymentSchema, { order_id: uuid }, bodyVals, ['order_id']],
  ['admin.userinfo', adm.userinfoSchema, { keyword: 'abc', role: 'admin' }, queryVals, ['keyword', 'role', 'page', 'limit', 'lang']],
  ['adminOrders.list', ao.adminOrderListSchema, { payment_status: '0,1', keyword: 'abc', date_from: '2026-01-01', date_to: '2026-01-31' }, queryVals, ['payment_status', 'keyword', 'date_from', 'date_to', 'page', 'limit', 'lang']],
+ ['prod.getTourSearch', prod.getTourSearch, { status: '1', country: '日本', region: '東京', create_date: '2026-01-01', keyword: 'abc' }, queryVals, ['status', 'country', 'region', 'create_date', 'keyword', 'page', 'limit', 'lang']],
  ['admin.userPurview', adm.userPurviewSchema, { user_ids: [uuid], role: 'admin' }, bodyVals, ['user_ids', 'role']],
  ['prod.query(search)', prod.queryschema, { page: '1', limit: '10', sort_by: 'date', order: 'asc', lang: 'zh-TW' }, queryVals, ['type', 'item', 'tag', 'country', 'region', 'min_price', 'max_price', 'start_date', 'end_date', 'keyword', 'duration', 'page', 'limit', 'sort_by', 'order', 'lang']],
 ];
@@ -134,7 +135,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder", "product.get_tourSearch"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -146,6 +147,8 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("admin", "patchUserPurview")
     elif name == "admin.getUserinfo":
         src = _handler_source("admin", "getUserinfo")
+    elif name == "product.get_tourSearch":
+        src = _handler_source("product", "get_tourSearch")
     elif name in ("admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"):
         src = _handler_source("admin", name.split(".")[1])
     else:

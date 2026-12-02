@@ -240,6 +240,46 @@ def test_status_not_blocked_by_key_share(api, db, make_user, make_tour):
     assert _status_of(db, t["tour_id"]) == 2
 
 
+def test_status_locks_tours_in_id_order(api, db, make_user, make_tour):
+    """依 tour_id 遞增順序上鎖：請求卡在較大的 tour 時，較小的 tour 已被鎖住（拿掉 ORDER BY tour_id 必紅）。"""
+    h = _admin(make_user)
+    # 前提：d（較大 id）的實體位置（ctid）在 c（較小 id）之前，沒有 ORDER BY 時 Seq Scan 會先掃到 d 而卡住
+    for _ in range(60):
+        d = make_tour(with_detail=False)
+        c = make_tour(with_detail=False)
+        d_first = db.execute(
+            "SELECT (SELECT ctid FROM tour WHERE tour_id = %s) < (SELECT ctid FROM tour WHERE tour_id = %s)",
+            (d["tour_id"], c["tour_id"]),
+        ).fetchone()[0]
+        if d["tour_id"] > c["tour_id"] and d_first:
+            break
+    else:
+        raise AssertionError("找不到 d.id > c.id 且 d 的 ctid 在 c 之前的組合")
+    holder = psycopg.connect(**_db_params())
+    probe = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE", (d["tour_id"],))
+        future = pool.submit(_patch_status, api, h, [c["tour_id"], d["tour_id"]], "2")
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        try:
+            probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR NO KEY UPDATE NOWAIT", (c["tour_id"],))
+            locked = False
+        except psycopg.errors.LockNotAvailable:
+            locked = True
+        probe.rollback()
+        holder.rollback()
+        r = future.result(timeout=20)
+    finally:
+        holder.rollback()
+        probe.rollback()
+        holder.close()
+        probe.close()
+        pool.shutdown(wait=False)
+    assert locked, "較小 id 的 tour 沒有先被鎖住"
+    assert r.status_code == 200, r.text
+
+
 def test_status_row_deleted_while_waiting_is_404_and_nothing_changes(api, db, make_user, make_tour):
     """鎖後列數檢查：holder 未提交地刪掉其中一個 tour，請求卡在鎖上；提交後回 404，另一個 tour 不變。"""
     h = _admin(make_user)
