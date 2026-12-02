@@ -48,6 +48,27 @@ def _patch_status(api, headers, ids, status):
     return api.patch(STATUS, headers=headers, json={"tour_ids": ids, "tour_status": status}, timeout=20)
 
 
+def _physical_order_reversed(db, table, pk, ids):
+    """實體順序（ctid 遞增）是否等於 id 由大到小，即與 id 排序相反（沒有 id tie-break 時才會暴露）。"""
+    rows = db.execute(
+        f"SELECT {pk}::text FROM {table} WHERE {pk}::text = ANY(%s) ORDER BY ctid", ([str(i) for i in ids],)
+    ).fetchall()
+    return [r[0] for r in rows] == sorted((str(i) for i in ids), reverse=True)
+
+
+def _reverse_physical_order(db, table, pk, ids, created="'2026-01-01 00:00:00+00'"):
+    """created_at 全部相同，並依 id 由大到小 UPDATE，讓實體順序與 id 排序相反。
+
+    新版本的位置受頁面空間與 pruning 影響，單次 UPDATE 不保證；重做到 ctid 前提成立，達不到就失敗，不默默放行。
+    """
+    for _ in range(20):
+        for i in sorted(ids, reverse=True):
+            db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
+        if _physical_order_reversed(db, table, pk, ids):
+            return
+    raise AssertionError(f"{table} 的實體順序無法與 {pk} 排序相反")
+
+
 # ------------------------------------------------------------------ 列表
 
 
@@ -55,10 +76,8 @@ def test_list_has_total_and_stable_order(api, db, make_user, make_tour):
     h = _admin(make_user)
     tag = _tag()
     tours = _tours(make_tour, tag, 3)
-    # 讓實體順序與 tour_id 遞減一致：依 id 由大到小逐筆 UPDATE（新版本依序寫到尾端），
-    # 且 created_at 全部相同；沒有主鍵 tie-break 時，同值列會依實體順序輸出而與 id 排序相反
-    for t in sorted(tours, key=lambda x: x["tour_id"], reverse=True):
-        db.execute("UPDATE tour SET created_at = '2026-01-01 00:00:00+00' WHERE tour_id = %s", (t["tour_id"],))
+    # 讓實體順序與 tour_id 排序相反且 created_at 全部相同；沒有主鍵 tie-break 時，同值列會依實體順序輸出
+    _reverse_physical_order(db, "tour", "tour_id", [t["tour_id"] for t in tours])
     expected = sorted(t["tour_id"] for t in tours)
     p1 = _list(api, h, keyword=tag, page=1, limit=2)
     p2 = _list(api, h, keyword=tag, page=2, limit=2)
@@ -139,6 +158,53 @@ def test_list_accepts_current_params_and_default_limit(api, make_user):
     assert d["total"] >= len(d["data"])
 
 
+def test_list_default_limit_is_10(api, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    _tours(make_tour, tag, 11)
+    d = _list(api, h, keyword=tag)  # 不帶 limit：validator fork 的預設 10（pagingSchema 預設是 4）
+    assert len(d["data"]) == 10
+    assert d["total"] == 11
+
+
+def test_list_limit_upper_bound(api, make_user):
+    h = _admin(make_user)
+    assert api.get(ADMIN, headers=h, params={"limit": 50}).status_code == 200
+    r = api.get(ADMIN, headers=h, params={"limit": 51})
+    assert r.status_code == 400, r.text
+
+
+def test_list_keyword_length_boundary(api, make_user):
+    h = _admin(make_user)
+    r = api.get(ADMIN, headers=h, params={"keyword": "a" * 101})
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「關鍵字」最長 100 字"
+    # 前後空白會先 trim，trim 後恰好 100 字可通過
+    r = api.get(ADMIN, headers=h, params={"keyword": "  " + "a" * 100 + "  "})
+    assert r.status_code == 200, r.text
+
+
+def test_list_country_and_region_filter_independently(api, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    _tours(make_tour, tag, 1)  # make_tour 的 country／region 為「測試國」「測試區」
+    assert _list(api, h, keyword=tag, country="測試國", region="測試區")["total"] == 1
+    assert _list(api, h, keyword=tag, country="測試國", region="不存在的地區")["total"] == 0  # 只有 region 篩到 0
+    assert _list(api, h, keyword=tag, country="不存在的國家", region="測試區")["total"] == 0  # 只有 country 篩到 0
+
+
+def test_list_primary_sort_is_created_at_desc(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    tours = _tours(make_tour, tag, 3)
+    ids = sorted(t["tour_id"] for t in tours)
+    # id 越大 created_at 越新：DESC 的結果與 id 遞增順序相反
+    for n, i in enumerate(ids):
+        db.execute("UPDATE tour SET created_at = %s WHERE tour_id = %s", (f"2026-01-0{n + 1} 00:00:00+00", i))
+    d = _list(api, h, keyword=tag)
+    assert [r["旅遊編號"] for r in d["data"]] == list(reversed(ids))
+
+
 # ------------------------------------------------------------------ 上下架
 
 
@@ -187,6 +253,18 @@ def test_status_duplicate_ids_ok(api, db, make_user, make_tour):
     r = _patch_status(api, h, [t["tour_id"], t["tour_id"]], "2")
     assert r.status_code == 200, r.text
     assert _status_of(db, t["tour_id"]) == 2
+
+
+def test_status_updates_all_rows_in_one_transaction(api, db, make_user, make_tour):
+    """有交易的鑑別力：兩列由同一個交易更新，xmin 只有一種（逐筆自動提交會是兩種）。"""
+    h = _admin(make_user)
+    a = make_tour(status=1, with_detail=False)
+    b = make_tour(status=1, with_detail=False)
+    assert _patch_status(api, h, [a["tour_id"], b["tour_id"]], "2").status_code == 200
+    (n,) = db.execute(
+        "SELECT count(DISTINCT xmin::text) FROM tour WHERE tour_id IN (%s, %s)", (a["tour_id"], b["tour_id"])
+    ).fetchone()
+    assert n == 1
 
 
 def _blocked_queries(db, pid):
@@ -321,12 +399,6 @@ def test_detail_food_link_url(api, db, make_user, make_tour):
     assert _detail(api, h, t["tour_id"])["food"]["link_url"] == url
 
 
-def _reverse_physical_order(db, table, pk, ids, created="'2026-01-01 00:00:00+00'"):
-    """created_at 全部相同，並依 id 由大到小 UPDATE，讓實體順序與 id 排序相反。"""
-    for i in sorted(ids, reverse=True):
-        db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
-
-
 def test_detail_has_menu_and_room_ids(api, db, make_user, make_tour):
     h = _admin(make_user)
     t = make_tour(item="food", with_detail=False)
@@ -357,6 +429,29 @@ def test_detail_has_menu_and_room_ids(api, db, make_user, make_tour):
     got = _detail(api, h, t2["tour_id"])["hotel"]["rooms"]
     assert [r["hotel_room_id"] for r in got] == sorted(rids)
     assert set(got[0]) == {"hotel_room_id", "title", "capacity", "room_count", "image", "image_desc"}
+
+
+def test_detail_menu_and_rooms_primary_sort_is_created_at(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)
+    rest = insert(db, "restaurant", tour_id=t["tour_id"])
+    menus = [insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"菜{i}") for i in range(3)]
+    mids = sorted(str(m["restaurant_menu_id"]) for m in menus)
+    # id 越小 created_at 越晚：依 created_at 排序的結果與 id 遞增順序相反
+    for n, i in enumerate(mids):
+        db.execute(
+            "UPDATE restaurant_menu SET created_at = %s WHERE restaurant_menu_id = %s", (f"2026-01-0{3 - n} 00:00:00+00", i)
+        )
+    assert [m["restaurant_menu_id"] for m in _detail(api, h, t["tour_id"])["food"]["menu"]] == list(reversed(mids))
+
+    t2 = make_tour(item="hotel", with_detail=False)
+    hotel = insert(db, "hotel", tour_id=t2["tour_id"])
+    rooms = [insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"房{i}") for i in range(3)]
+    rids = sorted(str(r["hotel_room_id"]) for r in rooms)
+    for n, i in enumerate(rids):
+        db.execute("UPDATE hotel_room SET created_at = %s WHERE hotel_room_id = %s", (f"2026-01-0{3 - n} 00:00:00+00", i))
+    got = _detail(api, h, t2["tour_id"])["hotel"]["rooms"]
+    assert [r["hotel_room_id"] for r in got] == list(reversed(rids))
 
 
 def test_detail_without_menu_has_empty_menu(api, db, make_user, make_tour):
