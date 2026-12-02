@@ -1,0 +1,24 @@
+# Task 16 fix round 1 紅燈（backend 135fa75）
+$ uv run pytest tests/test_product_delete.py tests/test_validator_sweep.py -q --tb=short
+.............F......................................                     [100%]
+=================================== FAILURES ===================================
+_ test_delete_validation_messages[body3-\u300c\u884c\u7a0b\u300d\u81f3\u5c11\u9700\u5305\u542b\u4e00\u500b UUID] _
+tests/test_product_delete.py:221: in test_delete_validation_messages
+    assert r.json()["message"] == message
+E   AssertionError: assert '輸入的資料格式不正確' == '「行程」至少需包含一個 UUID'
+E     
+E     - 「行程」至少需包含一個 UUID
+E     + 輸入的資料格式不正確
+=========================== short test summary info ============================
+FAILED tests/test_product_delete.py::test_delete_validation_messages[body3-\u300c\u884c\u7a0b\u300d\u81f3\u5c11\u9700\u5305\u542b\u4e00\u500b UUID]
+1 failed, 51 passed in 4.06s
+run: 1 passed in 1.14s
+run: 1 passed in 1.14s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s
+run: 1 passed in 1.13s

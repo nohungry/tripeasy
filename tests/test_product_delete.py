@@ -6,7 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 import psycopg
 import pytest
 
-from conftest import _db_params, add_to_cart, auth_header, wait_until_blocked_by
+from conftest import _db_params, add_to_cart, auth_header, blocked_queries, wait_until_blocked_by
 from dbfactory import insert
 
 ADMIN = "/api/v1/admin/product"
@@ -27,15 +27,10 @@ def _count(db, table, tour_id) -> int:
     return db.execute(f"SELECT count(*) FROM {table} WHERE tour_id = %s", (tour_id,)).fetchone()[0]
 
 
-def _blocked_queries(db, pid):
-    return [
-        q for (q,) in db.execute("SELECT query FROM pg_stat_activity WHERE %s = ANY(pg_blocking_pids(pid))", (pid,))
-    ]
-
-
 def _assert_no_open_tx(tour_ids):
     """錯誤路徑回應之後立刻呼叫（先於任何其他 API 請求，避免後面的請求重用同一條 pool 連線而結束洩漏的交易）：
-    用新連線對每個 tour FOR UPDATE NOWAIT，必須成功；再斷言沒有 idle in transaction 的 backend。
+    用新連線對每個 tour FOR UPDATE NOWAIT，必須成功；再斷言沒有 idle in transaction 的 backend
+    （含 'idle in transaction (aborted)'：40P01 之後交易已中止、鎖已放掉，但沒 ROLLBACK 的連線仍停在這個狀態）。
     controller 的錯誤路徑少了 ROLLBACK，連線帶著未結束的交易回到 pool，tour 鎖還在，NOWAIT 會丟 LockNotAvailable。"""
     probe = psycopg.connect(**_db_params())
     try:
@@ -43,7 +38,7 @@ def _assert_no_open_tx(tour_ids):
             probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
         idle = probe.execute(
             "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
-            "AND state = 'idle in transaction' AND pid <> pg_backend_pid()"
+            "AND state LIKE 'idle in transaction%' AND pid <> pg_backend_pid()"
         ).fetchone()[0]
         assert idle == 0, f"有 {idle} 條連線停在 idle in transaction（錯誤路徑沒有 ROLLBACK）"
     finally:
@@ -217,7 +212,7 @@ def test_delete_unknown_id_is_404_and_nothing_deleted(api, db, make_user, make_t
         ({}, "「行程」為必填欄位"),
         ({"tour_ids": "x"}, "「行程」必須為 UUID 陣列"),
         ({"tour_ids": ["x"]}, "ID 格式不正確，需為 UUID 格式"),
-        ({"tour_ids": []}, "輸入的資料格式不正確"),
+        ({"tour_ids": []}, "「行程」至少需包含一個 UUID"),
     ],
 )
 def test_delete_validation_messages(api, make_user, body, message):
@@ -230,7 +225,8 @@ def test_delete_validation_messages(api, make_user, body, message):
 
 
 def test_delete_locks_tours_in_id_order(api, db, make_user, make_tour):
-    """依 tour_id 遞增上鎖：請求卡在較大的 tour 時，較小的 tour 已被鎖住（拿掉 ORDER BY tour_id 必紅）。"""
+    """依 tour_id 遞增上鎖：請求卡在較大的 tour 時，較小的 tour 已被鎖住（拿掉 ORDER BY tour_id 必紅）。
+    鑑別力依賴計畫：沒有 ORDER BY 時，只有走 Seq Scan 才會依實體順序先掃到較大 id 的列；若計畫改走 index 就不再有鑑別力。"""
     h = _admin(make_user)
     # 前提：d（較大 id）的實體位置（ctid）在 c（較小 id）之前，沒有 ORDER BY 時 Seq Scan 會先掃到 d 而卡住
     for _ in range(60):
@@ -251,6 +247,8 @@ def test_delete_locks_tours_in_id_order(api, db, make_user, make_tour):
         holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE", (d["tour_id"],))
         future = pool.submit(_delete, api, h, [c["tour_id"], d["tour_id"]])
         wait_until_blocked_by(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
+        assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
         try:
             probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR NO KEY UPDATE NOWAIT", (c["tour_id"],))
             locked = False
@@ -282,7 +280,7 @@ def test_delete_row_gone_while_waiting_is_404_and_nothing_changes(api, db, make_
         holder.execute("DELETE FROM tour WHERE tour_id = %s", (b["tour_id"],))
         future = pool.submit(_delete, api, h, [a["tour_id"], b["tour_id"]])
         wait_until_blocked_by(db, holder.info.backend_pid)
-        blocked = _blocked_queries(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
         assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
         holder.commit()
         r = future.result(timeout=20)
@@ -310,7 +308,7 @@ def test_delete_holds_tour_lock_while_deleting_children(api, db, make_user, make
         holder.execute("SELECT 1 FROM favorite WHERE tour_id = %s FOR UPDATE", (t["tour_id"],))
         future = pool.submit(_delete, api, h, [t["tour_id"]])
         wait_until_blocked_by(db, holder.info.backend_pid)
-        blocked = _blocked_queries(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
         assert any(q.lstrip().startswith("DELETE FROM public.\"favorite\"") for q in blocked), blocked
         try:
             probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR KEY SHARE NOWAIT", (t["tour_id"],))
@@ -334,6 +332,44 @@ def test_delete_holds_tour_lock_while_deleting_children(api, db, make_user, make
     assert set(_tree_counts(db, t["tour_id"]).values()) == {0}
 
 
+def test_delete_deadlock_victim_rolls_back_connection(api, db, make_user, make_tour):
+    """catch 內的 ROLLBACK（拿掉必紅）：刪除在 DELETE favorite 被 holder 的列鎖擋住（此時已持有 tour 的 FOR UPDATE），
+    holder 再對該 tour 取 FOR KEY SHARE，形成死結（40P01）。holder 的 deadlock_timeout 設得比 API 長，
+    API 那一側先到期、先偵測到環，所以被挑中的是 API。回應 500（40P01 不是 23503，走 next(error)）；
+    交易已中止、鎖已放掉，但沒有 ROLLBACK 的連線會停在 idle in transaction (aborted) 回到 pool。
+    決定性依賴 API 連線的預設 deadlock_timeout（1s）遠小於 holder 的 15s，holder 在 API 卡住後馬上取 KEY SHARE。"""
+    h = _admin(make_user)
+    t = _tour_with_children(db, make_tour, make_user, "travel")
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=2)
+    try:
+        holder.execute("SET deadlock_timeout = '15s'")
+        holder.execute("SELECT 1 FROM favorite WHERE tour_id = %s FOR UPDATE", (t["tour_id"],))
+        future = pool.submit(_delete, api, h, [t["tour_id"]])
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
+        assert any(q.lstrip().startswith("DELETE FROM public.\"favorite\"") for q in blocked), blocked
+
+        def holder_wants_tour():
+            try:
+                holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR KEY SHARE", (t["tour_id"],))
+                return "holder OK"
+            except psycopg.errors.DeadlockDetected:
+                return "holder 40P01"
+
+        holder_result = pool.submit(holder_wants_tour).result(timeout=30)
+        holder.rollback()
+        r = future.result(timeout=30)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert holder_result == "holder OK", f"被挑中的應該是 API 那一側：{holder_result}"
+    assert r.status_code == 500, r.text
+    _assert_no_open_tx([t["tour_id"]])
+    assert _tree_counts(db, t["tour_id"])["tour"] == 1
+
+
 # ------------------------------------------------------------------ 併發：與加入購物車、收藏的兩種先後
 
 
@@ -349,7 +385,7 @@ def test_cart_first_then_delete_is_409(api, db, make_user, make_tour):
         insert(holder, "cart_item", cart_id=cart["cart_id"], tour_id=t["tour_id"])
         future = pool.submit(_delete, api, admin, [t["tour_id"]])
         wait_until_blocked_by(db, holder.info.backend_pid)
-        blocked = _blocked_queries(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
         assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
         assert _count(db, "tour_detail", t["tour_id"]) == 1
         holder.commit()
@@ -382,7 +418,7 @@ def test_delete_first_then_cart_is_404(api, db, make_user, make_tour):
         _holder_deletes_tour(holder, t["tour_id"])
         future = pool.submit(add_to_cart, api, user, t)
         wait_until_blocked_by(db, holder.info.backend_pid)
-        blocked = _blocked_queries(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
         assert any('INSERT INTO public."cart_item"' in q for q in blocked), blocked
         holder.commit()
         r = future.result(timeout=20)
@@ -411,7 +447,7 @@ def test_delete_first_then_favorite_is_404(api, db, make_user, make_tour):
         _holder_deletes_tour(holder, t["tour_id"])
         future = pool.submit(lambda: api.post(f"{FAV}/{t['tour_id']}", headers=auth_header(user), timeout=20))
         wait_until_blocked_by(db, holder.info.backend_pid)
-        blocked = _blocked_queries(db, holder.info.backend_pid)
+        blocked = blocked_queries(db, holder.info.backend_pid)
         assert any('INSERT INTO public."favorite"' in q for q in blocked), blocked
         holder.commit()
         r = future.result(timeout=20)
