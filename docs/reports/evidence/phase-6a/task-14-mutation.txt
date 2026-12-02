@@ -181,3 +181,8 @@ FAILED tests/test_admin_products.py::test_status_updates_all_rows_in_one_transac
 1 failed, 28 passed in 1.91s
 -- 失敗的斷言行（前 8 行）--
 E   assert 2 == 1
+
+=== 已知盲點（Fix round 2 記錄，未實測）===
+突變「只拿掉 BEGIN／COMMIT、保留單句 UPDATE ... ANY($1)」會存活：單句 UPDATE 本身仍然原子，
+test_status_updates_all_rows_in_one_transaction 的 xmin 同一筆交易斷言照樣成立。
+「鎖住 -> 比對列數 -> UPDATE」之間的 TOCTOU 沒有決定性測試能鎖住，留給 Task 16 的刪除併發測試處理。
