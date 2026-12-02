@@ -1185,7 +1185,7 @@ def _set_new_room(key, value):
 
 
 def _set_new_room_title(b):
-    b["product_hotel"]["rooms"].append(_new_room("房" * 256))
+    b["product_hotel"]["rooms"].append(_new_room("房" * 101))  # cart_item／order_item.room_type 是 VARCHAR(100)
 
 
 # (item, 修改函式)：每一項只違反一條規則；欄位與長度對照 migrations（V1__tripeasy_sql.sql）
@@ -1203,6 +1203,14 @@ VALIDATION_CASES = {
     "menu_name": ("food", lambda b: b["product_restaurant"]["menu_items"][0].update(name=LONG255), "超過長度上限"),
     "room_title": ("hotel", _set_new_room_title, "超過長度上限"),
     "room_image_desc": ("hotel", _set_new_room("image_desc", LONG255), "超過長度上限"),
+    "feature_desc2": ("travel", lambda b: b["product_detail"].update(feature_desc2=LONG255), "超過長度上限"),
+    "feature_desc3": ("travel", lambda b: b["product_detail"].update(feature_desc3=LONG255), "超過長度上限"),
+    **{f"img{i}_desc": ("travel", (lambda i: lambda b: b.update({f"product_img{i}_desc": LONG255}))(i), "超過長度上限")
+       for i in range(2, 7)},
+    "preference1_over_smallint": ("travel", lambda b: b.update(product_preference1=32768), "超過上限"),
+    "preference1_below_min": ("travel", lambda b: b.update(product_preference1=0), "不可小於"),
+    "preference2_below_min": ("travel", lambda b: b.update(product_preference2=-1), "不可小於"),
+    "preference3_below_min": ("travel", lambda b: b.update(product_preference3=0), "不可小於"),
     "price_over_int": ("travel", lambda b: b.update(product_price=2147483648), "超過上限"),
     "days_over_int": ("travel", lambda b: b.update(product_days=2147483648), "超過上限"),
     "preference_over_smallint": ("travel", lambda b: b.update(product_preference2=32768), "超過上限"),
@@ -1274,11 +1282,14 @@ POST_CASES = {
         "reservation_limit": 4, "website_info": "介紹", "website_url": "https://r.example.com",
         "business_hours_list": [], "menu_items": [{"name": LONG255, "price": 10}]})}, "「菜名」超過長度上限"),
     "room_title": ("hotel", {"product_hotel": json.dumps({"rooms": [
-        {"title": LONG255, "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})},
+        {"title": LONG100, "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})},
         "「房型名稱」超過長度上限"),
     "room_image_desc": ("hotel", {"product_hotel": json.dumps({"rooms": [
         {"title": "房", "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": LONG255}]})},
         "「房型圖片說明」超過長度上限"),
+    "preference1_below_min": ("travel", {"product_preference1": "0"}, "「偏好一」不可小於允許的最小值"),
+    "preference2_below_min": ("travel", {"product_preference2": "-1"}, "「偏好二」不可小於允許的最小值"),
+    "preference3_below_min": ("travel", {"product_preference3": "0"}, "「偏好三」不可小於允許的最小值"),
     "price_over_int": ("travel", {"product_price": "2147483648"}, "「價格」超過上限"),
     "days_over_int": ("travel", {"product_days": "2147483648"}, "「天數」超過上限"),
     "preference_over_smallint": ("travel", {"product_preference3": "32768"}, "「偏好三」超過上限"),
@@ -1304,10 +1315,72 @@ def test_post_add_rejects_with_same_rules(api, db, make_user, case):
     item, over, expected = POST_CASES[case]
     h = _admin(make_user)
     fields = _post_fields(item, **over)
-    r = _post(api, h, fields)
-    assert r.status_code == 400, r.text
-    assert r.json()["message"] == expected
-    assert db.execute("SELECT count(*) FROM tour WHERE title = %s", (fields["product_name"],)).fetchone()[0] == 0
+    try:
+        r = _post(api, h, fields)
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == expected
+        assert db.execute("SELECT count(*) FROM tour WHERE title = %s", (fields["product_name"],)).fetchone()[0] == 0
+    finally:
+        # 規則失效時 POST 會寫入 tour（測試失敗也不留殘留）；上傳到 backend 容器 uploads volume 的檔案測試端清不到
+        for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
+            delete_tour(db, str(tid))
+
+
+# ---- Fix round 2：房型名稱只比同一間飯店、邊界正向案例
+
+def test_patch_new_room_same_title_as_other_hotel_is_200(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, _rooms = _hotel_tour(db, make_tour, n=1)
+    other_t, other_hotel, _ = _hotel_tour(db, make_tour, n=0)
+    same = f"跨店同名-{_tag()}"
+    insert(db, "hotel_room", hotel_id=other_hotel["hotel_id"], title=same, capacity=2, room_count=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"].append(_new_room(same))
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert db.execute("SELECT count(*) FROM hotel_room WHERE hotel_id = %s AND title = %s", (hotel["hotel_id"], same)).fetchone()[0] == 1
+    assert db.execute("SELECT count(*) FROM hotel_room WHERE hotel_id = %s AND title = %s", (other_hotel["hotel_id"], same)).fetchone()[0] == 1
+
+
+def test_patch_accepts_boundary_values_travel(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="travel")
+    body = _body_of(api, h, t["tour_id"])
+    body.update(
+        product_name=("名" * 250) + _tag()[:5], product_slogan="標" * 255, product_country="國" * 100, product_region="區" * 100,
+        product_price=2147483647, product_days=2147483647, product_preference1=32767, product_preference2=1, product_preference3=32767,
+        product_img2_desc="圖" * 255,
+    )
+    body["product_detail"].update(feature_desc1="特" * 255, feature_desc2="特" * 255, feature_desc3="特" * 255)
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    row = db.execute("SELECT length(country), length(region), price, days, preference1, preference3, length(title) "
+                     "FROM tour WHERE tour_id = %s", (t["tour_id"],)).fetchone()
+    assert tuple(row) == (100, 100, 2147483647, 2147483647, 32767, 32767, 255)
+
+
+def test_patch_accepts_boundary_values_hotel(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, _rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    room100 = _new_room("房" * 100)
+    room100.update(capacity=2147483647, room_count=2147483647, image_desc="說" * 255)
+    body["product_hotel"]["rooms"].append(room100)
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert tuple(db.execute("SELECT capacity, room_count FROM hotel_room WHERE hotel_id = %s AND title = %s",
+                            (hotel["hotel_id"], "房" * 100)).fetchone()) == (2147483647, 2147483647)
+
+
+def test_patch_accepts_boundary_values_food(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = _food_tour(db, make_tour)[0]
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["reservation_limit"] = 2147483647
+    body["product_restaurant"]["menu_items"][0]["name"] = "菜" * 255
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert db.execute("SELECT reservation_limit FROM restaurant WHERE tour_id = %s", (t["tour_id"],)).fetchone()[0] == 2147483647
 
 
 # ---- 上下架：空字串

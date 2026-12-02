@@ -1,0 +1,56 @@
+.FFFFFFFF                                                                [100%]
+=================================== FAILURES ===================================
+____ test_patch_rejects_non_integer_price_and_overlong_strings[room_title] _____
+tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[preference1_below_min] _
+tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[preference2_below_min] _
+tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[preference3_below_min] _
+tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+______________ test_post_add_rejects_with_same_rules[room_title] _______________
+tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   assert 201 == 400
+E    +  where 201 = <Response [201]>.status_code
+_________ test_post_add_rejects_with_same_rules[preference1_below_min] _________
+tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   assert 201 == 400
+E    +  where 201 = <Response [201]>.status_code
+_________ test_post_add_rejects_with_same_rules[preference2_below_min] _________
+tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   assert 201 == 400
+E    +  where 201 = <Response [201]>.status_code
+_________ test_post_add_rejects_with_same_rules[preference3_below_min] _________
+tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   assert 201 == 400
+E    +  where 201 = <Response [201]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[preference1_below_min]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[preference2_below_min]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[preference3_below_min]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_title]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[preference1_below_min]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[preference2_below_min]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[preference3_below_min]
+8 failed, 1 passed, 140 deselected in 1.04s
