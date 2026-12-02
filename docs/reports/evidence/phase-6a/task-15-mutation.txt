@@ -223,7 +223,7 @@ Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compos
 
 
 ==================== Fix round 1（backend 基準 af18c24；每次突變都以 docker compose up -d --build --wait backend 重建，跑完 git checkout 還原，最後重建回 af18c24）====================
-上方 M7、M8、M15 的測試檔行號已更新為 fix round 1 之後的現行行號（M7 :995 -> :1332、M8 :1021 -> :1358、M15 :964 -> :1301）；M1–M6、M9–M14 的行號仍是紅燈 commit 09a331a 當時的版本。
+行號說明：M1–M16 與 F1–F5 段引用的測試檔行號（含 M7 :1332、M8 :1358、M15 :1301，F4／F5 的 :1218、:1290）一律是紅燈 commit 99f1cc3 當時的行號；之後 d7a8223 與 fix round 2 的 0d6dd55 又在 tests/test_admin_products.py 加了案例，現行行號已位移，要核對請看對應 commit（git show 99f1cc3:tests/test_admin_products.py）。F6 起（fix round 2 重跑）的行號是 0d6dd55 的版本。
 F1 的 watcher：突變讓連線帶著未結束的交易回到 pool，測試 teardown 的 delete_tour 會卡在洩漏的鎖上，所以突變腳本在背景每 4 秒（8 秒後開始）終止 idle in transaction 的連線；失敗的斷言在回應之後立刻執行，早於終止。
 F2a 的 test_patch_new_room_same_title_as_existing_is_400 與 F2b 的 test_patch_two_new_rooms_same_title_is_400 在該突變下仍綠，是預期的：各自只守護一半（與既有房型比對、同一次請求內比對），整段拿掉（F2）兩支都紅。
 F3 的 test_patch_non_travel_days_zero_is_200 在「travel 條件失效」下仍綠，是預期的：該測試守的是非 travel 可為 0，F3a 把非 travel 改成至少 1 後轉紅。
@@ -609,66 +609,214 @@ F5 的 6 個綠：編輯與新增的 price_decimal（不受長度常數影響）
   判定：殺掉（紅）
 
 
-==================== Fix round 1 追加（整數上限；backend 基準 dd47a38）====================
+==================== Fix round 2（backend 基準 7706d9d；F6／F7 在 0d6dd55 的測試上重跑，補上測試名與失敗斷言行；每次突變 git checkout 還原後重建，最後重建回 7706d9d）====================
+行號與測試名為 0d6dd55 的版本。F6 的 3 個綠是 preference 三項（SMALLINT 上限由 F7 對應）；F7 的 3 個紅是編輯 2 項與新增 1 項的 preference 上限；F9 的 1 個綠是 test_patch_accepts_boundary_values_hotel（房型名稱剛好 100 字），F9a／F9b 的 2 個綠是沒被突變的那一邊 room_title 與該邊界正向測試；F10 的 3 個綠是 test_patch_room_of_other_hotel_is_404_and_rolls_back、test_patch_new_room_same_title_as_existing_is_400、test_patch_two_new_rooms_same_title_is_400（只守同飯店內的比對）。POST 突變讓請求進到寫檔，每次突變後以 rm -rf /usr/backend/uploads/products/p3_*_post 清理容器 uploads。
 === F6 INTEGER 上限拿掉（MAX_INT 放寬到 1e15）
-檔案：backend/src/utils/Validator/product_Validator.js；突變：'const MAX_INT = 2147483647;' -> 'const MAX_INT = 1e15;'
+檔案：backend/src/utils/Validator/product_Validator.js
 測試選取：tests/test_admin_products.py -k "over_int or over_smallint"
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[price_over_int]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
   紅 test_patch_rejects_non_integer_price_and_overlong_strings[days_over_int]
-     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
-     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
-       assert r.status_code == 400, r.text
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[reservation_limit_over_int]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
-     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
-       assert r.status_code == 400, r.text
-     tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
-       assert r.status_code == 400, r.text
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_capacity_over_int]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_count_over_int]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
   紅 test_post_add_rejects_with_same_rules[price_over_int]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
+
   紅 test_post_add_rejects_with_same_rules[days_over_int]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
+
   紅 test_post_add_rejects_with_same_rules[reservation_limit_over_int]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
+
   紅 test_post_add_rejects_with_same_rules[room_capacity_over_int]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
+
   紅 test_post_add_rejects_with_same_rules[room_count_over_int]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
-  結果：10 failed, 2 passed, 119 deselected in 1.20s
-  判定：殺掉（紅）
+
+  結果：10 failed, 3 passed, 136 deselected in 1.44s
 
 === F7 SMALLINT 上限拿掉（MAX_SMALLINT 放寬到 1e15）
-檔案：backend/src/utils/Validator/product_Validator.js；突變：'const MAX_SMALLINT = 32767;' -> 'const MAX_SMALLINT = 1e15;'
+檔案：backend/src/utils/Validator/product_Validator.js
 測試選取：tests/test_admin_products.py -k "over_int or over_smallint"
-  紅 test_post_add_rejects_with_same_rules[preference_over_smallint]
-     tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
-       assert r.status_code == 400, r.text
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[preference1_over_smallint]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
      E   assert 500 == 400
      E    +  where 500 = <Response [500]>.status_code
-  結果：2 failed, 10 passed, 119 deselected in 0.88s
-  判定：殺掉（紅）
 
-F6 的 2 個綠是 preference 兩項（SMALLINT 上限由 F7 對應）；F7 的 2 個紅是編輯與新增的 preference。
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[preference_over_smallint]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
+  紅 test_post_add_rejects_with_same_rules[preference_over_smallint]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+
+  結果：3 failed, 10 passed, 136 deselected in 0.98s
+
+=== F8 preference 下限拿掉（新增與編輯共用的 commonProductFields，三個欄位都拿掉 .min(1)）
+檔案：backend/src/utils/Validator/product_Validator.js
+測試選取：tests/test_admin_products.py -k "below_min"
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[preference1_below_min]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[preference2_below_min]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[preference3_below_min]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+
+  紅 test_post_add_rejects_with_same_rules[preference1_below_min]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"旅遊項目及其相關資料新增成功","data":{"tour":{"tour_id":"8e7fb2a3-dfb0-4bd1-990e-7004947e73de","type":"tourgroup","item":"travel","status":1,"title":"p3-7945f0cb-p
+     E   assert 201 == 400
+     E    +  where 201 = <Response [201]>.status_code
+
+  紅 test_post_add_rejects_with_same_rules[preference2_below_min]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"旅遊項目及其相關資料新增成功","data":{"tour":{"tour_id":"3be68af4-b772-4856-94fa-d2f0a6c2a49d","type":"tourgroup","item":"travel","status":1,"title":"p3-d00de542-p
+     E   assert 201 == 400
+     E    +  where 201 = <Response [201]>.status_code
+
+  紅 test_post_add_rejects_with_same_rules[preference3_below_min]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"旅遊項目及其相關資料新增成功","data":{"tour":{"tour_id":"42016345-7f31-4d62-8d8c-136b47b436de","type":"tourgroup","item":"travel","status":1,"title":"p3-c0ee950f-p
+     E   assert 201 == 400
+     E    +  where 201 = <Response [201]>.status_code
+
+  結果：6 failed, 143 deselected in 0.71s
+
+=== F9 房型名稱上限改回 255（新增與編輯兩處）
+檔案：backend/src/utils/Validator/product_Validator.js
+測試選取：tests/test_admin_products.py -k "room_title"
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+
+  紅 test_post_add_rejects_with_same_rules[room_title]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"旅遊項目及其相關資料新增成功","data":{"tour":{"tour_id":"30c19dc1-1b6c-4891-abb0-4878fba97d6d","type":"backpacker","item":"hotel","status":1,"title":"p3-7d9731de-p
+     E   assert 201 == 400
+     E    +  where 201 = <Response [201]>.status_code
+
+  結果：2 failed, 1 passed, 146 deselected in 0.43s
+
+=== F9a 只有編輯的房型名稱上限改回 255
+檔案：backend/src/utils/Validator/product_Validator.js
+測試選取：tests/test_admin_products.py -k "room_title"
+
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+     tests/test_admin_products.py:1232: in test_patch_rejects_non_integer_price_and_overlong_strings
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+
+  結果：1 failed, 2 passed, 146 deselected in 0.42s
+
+=== F9b 只有新增的房型名稱上限改回 255
+檔案：backend/src/utils/Validator/product_Validator.js
+測試選取：tests/test_admin_products.py -k "room_title"
+
+  紅 test_post_add_rejects_with_same_rules[room_title]
+     tests/test_admin_products.py:1320: in test_post_add_rejects_with_same_rules
+         assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"旅遊項目及其相關資料新增成功","data":{"tour":{"tour_id":"a2287ead-9563-4edb-8da8-98112127ea40","type":"backpacker","item":"hotel","status":1,"title":"p3-58d900e6-p
+     E   assert 201 == 400
+     E    +  where 201 = <Response [201]>.status_code
+
+  結果：1 failed, 2 passed, 146 deselected in 0.40s
+
+=== F10 房型同名檢查拿掉 WHERE hotel_id（讀全部飯店的房型名稱）
+檔案：backend/src/controllers/product.js
+測試選取：tests/test_admin_products.py -k "same_title or other_hotel"
+
+  紅 test_patch_new_room_same_title_as_other_hotel_is_200
+     tests/test_admin_products.py:1340: in test_patch_new_room_same_title_as_other_hotel_is_200
+         assert r.status_code == 200, r.text
+     E   AssertionError: {"status":"failed","message":"房型名稱不可重複"}
+     E   assert 400 == 200
+     E    +  where 400 = <Response [400]>.status_code
+
+  結果：1 failed, 3 passed, 145 deselected in 0.58s
