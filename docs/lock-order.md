@@ -1,6 +1,6 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`）。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14、§15）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`，§15 為 `ac5f8b4`）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
@@ -245,6 +245,29 @@ P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trad
 
 測試：`tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409`（決定性：holder 扮演先到的取消，持有 `orders` 列鎖並改成 2 不提交；請求以 `pg_stat_activity.query` 斷言卡在 `lockOrder` 的 `FOR UPDATE`，提交後回 409）、`::test_concurrent_cancel_once`（Barrier 兩個取消，`[200, 409]`）、`::test_cancel_and_summary_no_deadlock`（Barrier 取消與摘要 8 輪，取消恆 200、摘要不是 500、保留已釋放）、`::test_cancel_overdue_turns_expired`（會員、後台各一，DB 為 4 即已 COMMIT）、`::test_cancel_in_progress_is_409`、`::test_cancel_non_pending_is_409`、`::test_cancel_releases_reserved_points`、`::test_cancel_releases_reserved_coupon`。突變證據 `docs/reports/evidence/phase-6a/task-12-mutation.txt`。
 
+### 15. `tour` 與子表：`PATCH /admin/product/status`
+
+P6a Task 14；backend `ac5f8b4`。本節先寫上下架；Task 15（編輯）、Task 16（刪除）再補。
+
+上下架（`controllers/product.js:1366-1406`，`patch_tourStatus`）：
+
+1. `BEGIN`（`:1373`）。
+2. `tour` `FOR NO KEY UPDATE`，`ORDER BY tour_id`（`:1377`）：對去重後的 id 一趟鎖住。鎖到的列數少於 id 數（middleware 檢查之後、鎖之前有行程被刪）→ `ROLLBACK`、404 `查無此項目`（`:1380-1384`）。
+3. `UPDATE tour SET status, updated_at`（`:1386`），`COMMIT`（`:1389`）。
+4. 交易內只有 `tour` 這一張表的鎖，不碰其他表，所以不會與規範順序（`user → orders → … → cart_item`）的任何一環構成循環。
+
+為什麼用 `FOR NO KEY UPDATE` 而不是 `FOR UPDATE`：上下架只改 `status`、`updated_at`，不改鍵；UPDATE 本身取得的就是 NO KEY UPDATE 層級。預先用 `FOR UPDATE` 會和子表 INSERT／UPDATE 時 FK 檢查隱含的 `FOR KEY SHARE` 互斥，讓結帳或加入購物車無謂地等上下架。
+
+無環，建立在 grep 結果上：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src`（HEAD `ac5f8b4`）共 17 處明確上鎖語句，其中鎖 `tour` 的只有 `controllers/product.js:1377`。其餘 16 處鎖的是 `user_coupon`（`controllers/admin.js:304`）、`cart`／`cart_item`（`controllers/cart.js:31`、`:41`、`:97`、`:148`、`:153`；`utils/trade.js:384`）、`user`（`controllers/checkout.js:29`、`controllers/userinfo.js:159`、`utils/roles.js:16`）、`payment`（`controllers/newebpay.js:150`）、`orders`（`utils/trade.js:24`、`:26`、`:229`）、`user_coupon`（`utils/trade.js:303`）、`user_level`（`utils/trade.js:314`）。上下架的交易持有 `tour` 鎖時不再要求任何其他明確的鎖，沒有「持有 `tour` 再等別的鎖」的邊，因此不可能成環。
+
+與其他路徑的關係：
+
+- **刪除商品（`delete_tourProduct`，`controllers/product.js:1409` 起）**：目前沒有交易、沒有明確的鎖，逐筆 DELETE，一次只持一列隱含鎖，不會成環。Task 16 會改成 `SELECT tour_id FROM tour WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE`。`FOR UPDATE` 與上下架的 `FOR NO KEY UPDATE` 互斥，兩者都 `ORDER BY tour_id`，鎖的取得順序一致，所以多筆併發時不會互相等成環。
+- **子表 FK 對 `tour` 隱含的 `FOR KEY SHARE`**：INSERT 這些表時，FK 檢查會對被引用的 `tour` 列取 `FOR KEY SHARE`：`cart_item`（`controllers/cart.js:53`）、`order_item`（`controllers/checkout.js:67`）、`favorite`（`controllers/collection.js:76`）、`review`（`controllers/product.js:1513`）、`hidden_play`（`controllers/product.js:1545`）、`notification`（`controllers/admin.js:140`、`controllers/promotion.js:107`）。`FOR KEY SHARE` 與 `FOR NO KEY UPDATE` 相容，所以結帳、加入購物車、收藏、評論不會被上下架擋住，上下架也不會被它們擋住。它們與刪除路徑（Task 16 的 `FOR UPDATE`）才互斥，見 spec §6.3。
+- **編輯商品（`UPDATE tour`，`controllers/product.js:1263`）**：目前也沒有交易與明確的鎖；Task 15 補上。
+
+測試：`tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds`（決定性：holder 持有該 tour 的 `FOR NO KEY UPDATE` 或 `FOR UPDATE`（模擬 Task 16 之後的刪除）不提交，請求以 `pg_stat_activity.query` 斷言卡在 `FROM public."tour"` 的 `FOR NO KEY UPDATE`，提交後 200）、`::test_status_not_blocked_by_key_share`（holder 持有 `FOR KEY SHARE`，請求不被擋住，以回應完成判斷）、`::test_status_row_deleted_while_waiting_is_404_and_nothing_changes`（holder 未提交地刪掉其中一個 tour，提交後 404，另一個 tour 不變）、`::test_status_locks_tours_in_id_order`（請求卡在較大 id 的 tour 時，較小 id 的已被鎖住）。
+
 ## 已知問題（已解決）
 
 **多個 cart 時，新增購物車與付款結算可能死結。** 已於 P5 解決：V6 補 `cart UNIQUE(user_id)`，每位會員至多一個 cart，新增購物車改 `INSERT … ON CONFLICT (user_id) DO NOTHING` 後再 `FOR UPDATE`；兩條路徑鎖的是同一列，不再有「各鎖一個、互等」的可能。
@@ -286,6 +309,7 @@ P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trad
 - `tests/test_admin_members.py::test_role_change_does_not_conflict_with_key_share_lock`（P6a Task 6 fix round 1）：holder 對 admin 列取 `FOR KEY SHARE` 不放，換角色請求仍回 200，證明鎖模式是 `FOR NO KEY UPDATE`（§12）
 - `tests/test_admin_members.py::test_unbind_waits_for_reservation_then_409`（P6a Task 7，決定性）：holder 把券改成保留中不提交，解除綁定請求卡在 `FOR UPDATE`，提交後回 409、列仍在（§13）
 - `tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass`（P6a Task 6 fix round 1，決定性）：holder 鎖較大 id 的 admin 列，請求卡住時較小 id 的目標列已被同一趟鎖住；測試先確認兩列的前提（較大 id 的 admin 的 `ctid` 在目標之前），Seq Scan 依實體順序會先掃到它，所以拿掉 `ORDER BY user_id` 必紅（§12）
+- `tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds`、`::test_status_not_blocked_by_key_share`、`::test_status_row_deleted_while_waiting_is_404_and_nothing_changes`、`::test_status_locks_tours_in_id_order`（P6a Task 14，決定性，見 §15）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。
 

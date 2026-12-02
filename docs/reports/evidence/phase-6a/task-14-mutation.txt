@@ -1,0 +1,133 @@
+Task 14 突變驗證（backend 基準 ac5f8b4；每項突變只改 backend/src/controllers/product.js，重建並等 healthy 後跑 tests/test_admin_products.py，之後 git checkout 還原）
+備註：
+- 第一次的「M6 逐筆更新、不開交易」存活（21 passed）是突變腳本的 bug（把 COMMIT 取代到新增商品函式），不是測試漏洞；修正腳本後重跑，結果見檔尾的第二段 M6。
+- 第一次的「M14 鎖不排序」存活，原因是當時沒有鎖順序的測試；補上 test_status_locks_tours_in_id_order 後重跑，結果見檔尾的第二段 M14。
+- 第二段 M14 的 1 failed 之外其餘 21 passed；第二段 M6 為 4 failed。
+
+=== M1 拿掉旅遊編號 tie-break ===
+1 failed, 20 passed in 1.34s
+FAILED tests/test_admin_products.py::test_list_has_total_and_stable_order - A...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['bb4598a9-b4...55e0ba4fe2df'] == ['6c3fbdb3-81...785db606f473']
+
+=== M2 create_date 改用 UTC ===
+1 failed, 20 passed in 1.32s
+FAILED tests/test_admin_products.py::test_admin_products_create_date_uses_taipei_day
+-- 失敗的斷言行（前 8 行）--
+E   assert 0 == 1
+
+=== M3 keyword 拿掉 escapeLike ===
+2 failed, 19 passed in 1.39s
+FAILED tests/test_admin_products.py::test_list_keyword_percent_is_literal - a...
+FAILED tests/test_admin_products.py::test_list_keyword_underscore_is_literal
+-- 失敗的斷言行（前 8 行）--
+E   assert 2 == 1
+E   AssertionError: assert ['b7f9848f-d7...62dc8998d9ea'] == ['931c983a-42...62dc8998d9ea']
+
+=== M4 total 改成分頁後計數 ===
+2 failed, 19 passed in 1.32s
+FAILED tests/test_admin_products.py::test_list_has_total_and_stable_order - a...
+FAILED tests/test_admin_products.py::test_admin_products_page_past_end_keeps_total
+-- 失敗的斷言行（前 8 行）--
+E   assert 2 == 3
+E   assert 0 == 3
+
+=== M5 上下架訊息顛倒 ===
+2 failed, 19 passed in 1.31s
+FAILED tests/test_admin_products.py::test_status_unpublish_message - Assertio...
+FAILED tests/test_admin_products.py::test_status_publish_message - AssertionE...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert '上架成功' == '下架成功'
+E   AssertionError: assert '下架成功' == '上架成功'
+
+=== M6 逐筆更新、不開交易 ===
+21 passed in 1.29s
+-- 失敗的斷言行（前 8 行）--
+
+=== M7 拿掉鎖 ===
+3 failed, 18 passed in 1.31s
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE]
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE]
+FAILED tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1)']
+E   assert False
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1)']
+E   assert False
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1)']
+E   assert False
+
+=== M8 拿掉列數檢查 ===
+1 failed, 20 passed in 1.33s
+FAILED tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: {"status":"success","message":"下架成功"}
+E   assert 200 == 404
+
+=== M9 link_url 讀錯欄位 ===
+1 failed, 20 passed in 1.30s
+FAILED tests/test_admin_products.py::test_detail_food_link_url - KeyError: 'l...
+-- 失敗的斷言行（前 8 行）--
+E   KeyError: 'link_url'
+
+=== M10 menu 拿掉 id tie-break ===
+1 failed, 20 passed in 1.29s
+FAILED tests/test_admin_products.py::test_detail_has_menu_and_room_ids - Asse...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['e78b703a-8f...8e73923ff02a'] == ['d9a949e7-42...8245ac5c1ec8']
+
+=== M11 rooms 拿掉 id tie-break ===
+1 failed, 20 passed in 1.39s
+FAILED tests/test_admin_products.py::test_detail_has_menu_and_room_ids - Asse...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['94e71179-0d...7801b43f3ebf'] == ['335024c1-27...73ce84307206']
+
+=== M12 鎖模式改 FOR UPDATE ===
+4 failed, 17 passed in 11.32s
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE]
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE]
+FAILED tests/test_admin_products.py::test_status_not_blocked_by_key_share - A...
+FAILED tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE']
+E   assert False
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE']
+E   assert False
+E   AssertionError: 上下架被 KEY SHARE 擋住（鎖太強）
+E   assert False
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE']
+E   assert False
+
+=== M13 營業時間拿掉 ORDER BY ===
+1 failed, 20 passed in 1.31s
+FAILED tests/test_admin_products.py::test_detail_business_hours_ordered - Ass...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['17:00~21:00', '11:00~14:00'] == ['11:00~14:00', '17:00~21:00']
+
+=== M14 鎖不排序 ===
+21 passed in 1.28s
+-- 失敗的斷言行（前 8 行）--
+
+=== M14 鎖不排序 ===
+1 failed, 21 passed in 1.43s
+FAILED tests/test_admin_products.py::test_status_locks_tours_in_id_order - As...
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: 較小 id 的 tour 沒有先被鎖住
+E   assert False
+
+=== M6 逐筆更新、不開交易 ===
+4 failed, 18 passed in 1.53s
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE]
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE]
+FAILED tests/test_admin_products.py::test_status_locks_tours_in_id_order - As...
+FAILED tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = $1']
+E   assert False
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = $1']
+E   assert False
+E   AssertionError: 較小 id 的 tour 沒有先被鎖住
+E   assert False
+E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = $1']
+E   assert False
+
