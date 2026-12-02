@@ -122,13 +122,31 @@ def test_member_opening_products_goes_home(page: Page, make_user):
 
 @pytest.mark.parametrize(
     "role,target",
-    [("product_manager", "products"), ("support", "orders")],
+    [("product_manager", "products")],
 )
 def test_staff_with_permission_opens_placeholder(page: Page, make_user, role, target):
     _login(page, make_user(role=role))
     _open(page, f"#/admin/manage/{target}")
     expect(page.get_by_text("建置中")).to_be_visible()
     expect(page).to_have_url(re.compile(rf"/#/admin/manage/{target}$"))
+
+
+def test_support_opens_orders_page(page: Page, make_user):
+    _login(page, make_user(role="support"))
+    _open(page, "#/admin/manage/orders")
+    expect(page.get_by_role("heading", name="訂單管理")).to_be_visible()
+    expect(page.get_by_text("建置中")).to_have_count(0)
+    expect(page).to_have_url(re.compile(r"/#/admin/manage/orders$"))
+
+
+def test_product_manager_cannot_open_orders(page: Page, make_user):
+    _login(page, make_user(role="product_manager"))
+    _open(page, "#/admin/manage/dashboard")
+    expect(page.get_by_test_id("admin-current-role")).to_have_text("商品管理員")
+    expect(page.get_by_test_id("admin-menu-orders")).to_have_count(0)
+    _open(page, "#/admin/manage/orders")
+    page.wait_for_url("**/#/admin/manage/dashboard")
+    expect(page.get_by_role("heading", name="儀表板")).to_be_visible()
 
 
 def test_role_page_redirects_to_members_for_admin(page: Page, make_user):

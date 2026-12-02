@@ -1,0 +1,458 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 64 items
+
+e2e/test_admin_orders.py::test_support_cancels_member_pending_order[chromium] FAILED [  1%]
+e2e/test_admin_orders.py::test_support_refunds_paid_order[chromium] FAILED [  3%]
+e2e/test_admin_orders.py::test_refund_button_hidden_for_unpaid[chromium] FAILED [  4%]
+e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:cancel-\u53d6\u6d88\u8a02\u55ae-\u9000\u6b3e] FAILED [  6%]
+e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:refund-\u9000\u6b3e-\u53d6\u6d88\u8a02\u55ae] FAILED [  7%]
+e2e/test_admin_orders.py::test_admin_cancel_overdue_conflict_reloads_status[chromium] FAILED [  9%]
+e2e/test_admin_orders.py::test_refunded_coupon_order_detail_renders[chromium] FAILED [ 10%]
+e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium] FAILED [ 12%]
+e2e/test_admin_orders.py::test_first_item_removed_shows_placeholder[chromium] FAILED [ 14%]
+e2e/test_admin_orders.py::test_list_shows_overdue_label[chromium] FAILED [ 15%]
+e2e/test_admin_orders.py::test_admin_orders_api_401_redirects_to_login[chromium] FAILED [ 17%]
+e2e/test_member_center.py::test_header_links_open_tabs[chromium] PASSED  [ 18%]
+e2e/test_member_center.py::test_orders_tab_lists_paid_order_with_detail[chromium] PASSED [ 20%]
+e2e/test_member_center.py::test_order_detail_shows_coupon_discount[chromium] PASSED [ 21%]
+e2e/test_member_center.py::test_orders_paging_uses_limit_10[chromium] PASSED [ 23%]
+e2e/test_member_center.py::test_continue_payment_goes_to_pay_page[chromium] PASSED [ 25%]
+e2e/test_member_center.py::test_overdue_pending_order_has_no_continue_button[chromium] PASSED [ 26%]
+e2e/test_member_center.py::test_member_cancels_pending_order[chromium] FAILED [ 28%]
+e2e/test_member_center.py::test_member_cancel_overdue_conflict_reloads_status[chromium] FAILED [ 29%]
+e2e/test_member_center.py::test_sidebar_back_returns_previous_tab[chromium] FAILED [ 31%]
+e2e/test_member_center.py::test_personal_order_redirects_to_orders_tab[chromium] FAILED [ 32%]
+e2e/test_member_center.py::test_orders_tab_empty[chromium] PASSED        [ 34%]
+e2e/test_member_center.py::test_admin_automatic_redirects_to_preference_tab[chromium] PASSED [ 35%]
+e2e/test_member_center.py::test_profile_tab_from_query[chromium] PASSED  [ 37%]
+e2e/test_member_center.py::test_level_tab_shows_points_and_records[chromium] PASSED [ 39%]
+e2e/test_member_center.py::test_level_tab_negative_points_shows_zero[chromium] PASSED [ 40%]
+e2e/test_member_center.py::test_notify_settings_persist_after_reload[chromium] PASSED [ 42%]
+e2e/test_member_center.py::test_delisted_saved_region_shown_with_note[chromium] PASSED [ 43%]
+e2e/test_admin_access.py::test_member_typing_admin_url_goes_home[chromium] PASSED [ 45%]
+e2e/test_admin_access.py::test_guest_admin_url_goes_login[chromium] PASSED [ 46%]
+e2e/test_admin_access.py::test_staff_sees_admin_link_not_member_links[chromium] PASSED [ 48%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-admin] PASSED [ 50%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-product_manager] PASSED [ 51%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-marketing] PASSED [ 53%]
+e2e/test_admin_access.py::test_dashboard_shows_role_and_menu[chromium-support] PASSED [ 54%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-website] PASSED [ 56%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-admin-service] PASSED [ 57%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-website] PASSED [ 59%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-product_manager-service] PASSED [ 60%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-website] PASSED [ 62%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-marketing-service] PASSED [ 64%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-website] PASSED [ 65%]
+e2e/test_admin_access.py::test_only_admin_can_open_website_and_service[chromium-support-service] PASSED [ 67%]
+e2e/test_admin_access.py::test_staff_login_lands_on_dashboard[chromium] PASSED [ 68%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-product_manager-orders] PASSED [ 70%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-product_manager-members] PASSED [ 71%]
+e2e/test_admin_access.py::test_staff_without_permission_goes_dashboard[chromium-marketing-products] PASSED [ 73%]
+e2e/test_admin_access.py::test_member_opening_products_goes_home[chromium] PASSED [ 75%]
+e2e/test_admin_access.py::test_staff_with_permission_opens_placeholder[chromium-product_manager-products] PASSED [ 76%]
+e2e/test_admin_access.py::test_support_opens_orders_page[chromium] FAILED [ 78%]
+e2e/test_admin_access.py::test_product_manager_cannot_open_orders[chromium] PASSED [ 79%]
+e2e/test_admin_access.py::test_role_page_redirects_to_members_for_admin[chromium] PASSED [ 81%]
+e2e/test_admin_access.py::test_role_page_redirects_product_manager_to_dashboard[chromium] PASSED [ 82%]
+e2e/test_admin_access.py::test_logged_in_staff_opening_login_goes_dashboard[chromium] PASSED [ 84%]
+e2e/test_admin_access.py::test_guest_opening_manage_root_goes_login[chromium] PASSED [ 85%]
+e2e/test_admin_access.py::test_staff_opening_manage_root_goes_dashboard[chromium] PASSED [ 87%]
+e2e/test_admin_access.py::test_expired_token_opening_admin_directly_goes_login[chromium] PASSED [ 89%]
+e2e/test_admin_access.py::test_expired_token_other_page_then_in_site_navigation_goes_login[chromium] PASSED [ 90%]
+e2e/test_admin_access.py::test_staff_header_hides_cart_and_all_member_links[chromium] PASSED [ 92%]
+e2e/test_admin_access.py::test_member_header_shows_cart_and_member_links_without_admin_link[chromium] PASSED [ 93%]
+e2e/test_admin_access.py::test_staff_mobile_header_has_admin_link_only[chromium] PASSED [ 95%]
+e2e/test_admin_access.py::test_member_mobile_header_shows_profile_arrow[chromium] PASSED [ 96%]
+e2e/test_admin_access.py::test_staff_logout_from_admin_layout_restores_member_header[chromium] PASSED [ 98%]
+e2e/test_admin_access.py::test_staff_login_does_not_persist_role_or_permissions[chromium] PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________ test_support_cancels_member_pending_order[chromium] ______________
+e2e/test_admin_orders.py:98: in test_support_cancels_member_pending_order
+    _open_list(page)
+e2e/test_admin_orders.py:46: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+__________________ test_support_refunds_paid_order[chromium] ___________________
+e2e/test_admin_orders.py:125: in test_support_refunds_paid_order
+    _open_detail(page, order["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+________________ test_refund_button_hidden_for_unpaid[chromium] ________________
+e2e/test_admin_orders.py:155: in test_refund_button_hidden_for_unpaid
+    _open_detail(page, pending["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_ test_action_buttons_follow_permissions[chromium-order:cancel-\u53d6\u6d88\u8a02\u55ae-\u9000\u6b3e] _
+e2e/test_admin_orders.py:198: in test_action_buttons_follow_permissions
+    _open_detail(page, other["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_ test_action_buttons_follow_permissions[chromium-order:refund-\u9000\u6b3e-\u53d6\u6d88\u8a02\u55ae] _
+e2e/test_admin_orders.py:198: in test_action_buttons_follow_permissions
+    _open_detail(page, other["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_________ test_admin_cancel_overdue_conflict_reloads_status[chromium] __________
+e2e/test_admin_orders.py:209: in test_admin_cancel_overdue_conflict_reloads_status
+    _open_detail(page, order["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_____________ test_refunded_coupon_order_detail_renders[chromium] ______________
+e2e/test_admin_orders.py:242: in test_refunded_coupon_order_detail_renders
+    _open_detail(page, order["order_id"])
+e2e/test_admin_orders.py:62: in _open_detail
+    with page.expect_response(
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+________________ test_admin_orders_filter_and_paging[chromium] _________________
+e2e/test_admin_orders.py:278: in test_admin_orders_filter_and_paging
+    _open_list(page)
+e2e/test_admin_orders.py:46: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_____________ test_first_item_removed_shows_placeholder[chromium] ______________
+e2e/test_admin_orders.py:351: in test_first_item_removed_shows_placeholder
+    _open_list(page)
+e2e/test_admin_orders.py:46: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+___________________ test_list_shows_overdue_label[chromium] ____________________
+e2e/test_admin_orders.py:369: in test_list_shows_overdue_label
+    _open_list(page)
+e2e/test_admin_orders.py:46: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+____________ test_admin_orders_api_401_redirects_to_login[chromium] ____________
+e2e/test_admin_orders.py:381: in test_admin_orders_api_401_redirects_to_login
+    _open_list(page)
+e2e/test_admin_orders.py:46: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_________________ test_member_cancels_pending_order[chromium] __________________
+e2e/test_member_center.py:167: in test_member_cancels_pending_order
+    row.get_by_test_id("order-cancel-button").click()
+.venv/lib/python3.13/site-packages/playwright/sync_api/_generated.py:11045: in click
+    self._sync(
+.venv/lib/python3.13/site-packages/playwright/_impl/locator.py:222: in click
+    return await self._frame.click(
+.venv/lib/python3.13/site-packages/playwright/_impl/frame.py:587: in click
+    return await self._channel.click(
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+E   playwright._impl._errors.TimeoutError: Locator.click: Timeout 30000ms exceeded.
+E   Call log:
+E     - waiting for get_by_test_id("order-row").filter(has_text="f027567d").get_by_test_id("order-cancel-button")
+_________ test_member_cancel_overdue_conflict_reloads_status[chromium] _________
+e2e/test_member_center.py:183: in test_member_cancel_overdue_conflict_reloads_status
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(1)
+E   AssertionError: Locator expected to have count '1'
+E   Actual value: 0 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("order-row").filter(has_text="4b693034").get_by_test_id("order-cancel-button") with timeout 5000ms
+E     - waiting for get_by_test_id("order-row").filter(has_text="4b693034").get_by_test_id("order-cancel-button")
+E       14 × locator resolved to 0 elements
+E          - unexpected value "0"
+_______________ test_sidebar_back_returns_previous_tab[chromium] _______________
+e2e/test_member_center.py:208: in test_sidebar_back_returns_previous_tab
+    expect(page).to_have_url(re.compile(r"#/admin/userprofile\?tab=level$"))
+E   AssertionError: Page URL expected to be 're.compile('#/admin/userprofile\\?tab=level$')'
+E   Actual value: about:blank 
+E   Call log:
+E     - Expect "to_have_url" with timeout 5000ms
+E       14 × locator resolved to <html>…</html>
+E          - unexpected value "about:blank"
+____________ test_personal_order_redirects_to_orders_tab[chromium] _____________
+e2e/test_member_center.py:216: in test_personal_order_redirects_to_orders_tab
+    page.wait_for_url(re.compile(r".*#/admin/userprofile\?tab=orders$"))
+.venv/lib/python3.13/site-packages/playwright/sync_api/_generated.py:21479: in wait_for_url
+    self._sync(
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:713: in wait_for_url
+    return await self._main_frame.wait_for_url(
+.venv/lib/python3.13/site-packages/playwright/_impl/frame.py:356: in wait_for_url
+    await self.wait_for_navigation(url=url, wait_until=wait_until, timeout=timeout)
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/frame.py:285: in rest
+    navigated_event: "channels.FrameNavigatedEvent" = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.wait_for_url: Timeout 30000ms exceeded.
+E   =========================== logs ===========================
+E   waiting for navigation until "load"
+E     navigated to "http://localhost:5173/#/admin/personalOrder"
+E   ============================================================
+___________________ test_support_opens_orders_page[chromium] ___________________
+e2e/test_admin_access.py:137: in test_support_opens_orders_page
+    expect(page.get_by_role("heading", name="訂單管理")).to_be_visible()
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_role("heading", name="訂單管理") with timeout 5000ms
+E     - waiting for get_by_role("heading", name="訂單管理")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 客服
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - paragraph: 建置中
+E   - img
+E   - img
+=========================== short test summary info ============================
+FAILED e2e/test_admin_orders.py::test_support_cancels_member_pending_order[chromium]
+FAILED e2e/test_admin_orders.py::test_support_refunds_paid_order[chromium] - ...
+FAILED e2e/test_admin_orders.py::test_refund_button_hidden_for_unpaid[chromium]
+FAILED e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:cancel-\u53d6\u6d88\u8a02\u55ae-\u9000\u6b3e]
+FAILED e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:refund-\u9000\u6b3e-\u53d6\u6d88\u8a02\u55ae]
+FAILED e2e/test_admin_orders.py::test_admin_cancel_overdue_conflict_reloads_status[chromium]
+FAILED e2e/test_admin_orders.py::test_refunded_coupon_order_detail_renders[chromium]
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+FAILED e2e/test_admin_orders.py::test_first_item_removed_shows_placeholder[chromium]
+FAILED e2e/test_admin_orders.py::test_list_shows_overdue_label[chromium] - pl...
+FAILED e2e/test_admin_orders.py::test_admin_orders_api_401_redirects_to_login[chromium]
+FAILED e2e/test_member_center.py::test_member_cancels_pending_order[chromium]
+FAILED e2e/test_member_center.py::test_member_cancel_overdue_conflict_reloads_status[chromium]
+FAILED e2e/test_member_center.py::test_sidebar_back_returns_previous_tab[chromium]
+FAILED e2e/test_member_center.py::test_personal_order_redirects_to_orders_tab[chromium]
+FAILED e2e/test_admin_access.py::test_support_opens_orders_page[chromium] - A...
+================== 16 failed, 48 passed in 217.76s (0:03:37) ===================

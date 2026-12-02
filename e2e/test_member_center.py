@@ -151,6 +151,73 @@ def test_overdue_pending_order_has_no_continue_button(page: Page, db, make_user,
         db.execute("DELETE FROM payment WHERE order_id = %s", (in_progress["order_id"],))
 
 
+def test_member_cancels_pending_order(page: Page, db, make_user, make_tour, make_order):
+    user = make_user()
+    tour = make_tour(price=1000)
+    pending = make_order(user, tour["tour_id"], payment_status=-1)
+    paid = make_order(user, tour["tour_id"], payment_status=1)
+    _login(page, user)
+    _open(page, "#/admin/userprofile?tab=orders")
+    expect(page.get_by_test_id("order-row")).to_have_count(2)
+    # 對照：已付款沒有取消按鈕，待付款有
+    expect(_row(page, paid["order_id"]).get_by_test_id("order-cancel-button")).to_have_count(0)
+    row = _row(page, pending["order_id"])
+    expect(row).to_contain_text("待付款")
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(f"/orders/{pending['order_id']}/cancel")) as resp:
+        row.get_by_test_id("order-cancel-button").click()
+        page.locator(".swal2-confirm").click()
+    assert resp.value.status == 200
+    assert db.execute("SELECT payment_status FROM orders WHERE order_id = %s", (pending["order_id"],)).fetchone()[0] == 2
+    # 成功後重新載入：狀態文字與按鈕
+    expect(row).to_contain_text("已取消")
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(0)
+    expect(row.get_by_role("button", name="繼續付款")).to_have_count(0)
+
+
+def test_member_cancel_overdue_conflict_reloads_status(page: Page, db, make_user, make_tour, make_order):
+    user = make_user()
+    pending = make_order(user, make_tour(price=1000)["tour_id"], payment_status=-1)
+    _login(page, user)
+    _open(page, "#/admin/userprofile?tab=orders")
+    row = _row(page, pending["order_id"])
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(1)
+    db.execute("UPDATE orders SET created_at = now() - interval '61 minutes' WHERE order_id = %s", (pending["order_id"],))
+    with page.expect_response(lambda r: r.request.method == "POST" and r.url.endswith(f"/orders/{pending['order_id']}/cancel")) as resp:
+        row.get_by_test_id("order-cancel-button").click()
+        page.locator(".swal2-confirm").click()
+    assert resp.value.status == 409
+    assert db.execute("SELECT payment_status FROM orders WHERE order_id = %s", (pending["order_id"],)).fetchone()[0] == 4
+    expect(page.locator(".swal2-popup")).to_contain_text("訂單已逾時")
+    page.locator(".swal2-confirm").click()
+    expect(row).to_contain_text("已逾時")
+    expect(row.get_by_test_id("order-cancel-button")).to_have_count(0)
+    expect(row.get_by_role("button", name="繼續付款")).to_have_count(0)
+
+
+def test_sidebar_back_returns_previous_tab(page: Page, make_user):
+    user = make_user()
+    _login(page, user)
+    _open(page, "#/admin/userprofile")
+    expect(page.locator(".sidebaritem.active")).to_have_text("會員資訊")
+    page.locator(".sidebaritem", has_text="會員等級").click()
+    expect(page).to_have_url(re.compile(r"#/admin/userprofile\?tab=level$"))
+    page.locator(".sidebaritem", has_text="個人訂單查看").click()
+    expect(page).to_have_url(re.compile(r"#/admin/userprofile\?tab=orders$"))
+    expect(page.locator(".sidebaritem.active")).to_have_text("個人訂單查看")
+    page.go_back()
+    expect(page).to_have_url(re.compile(r"#/admin/userprofile\?tab=level$"))
+    expect(page.locator(".sidebaritem.active")).to_have_text("會員等級")
+
+
+def test_personal_order_redirects_to_orders_tab(page: Page, make_user):
+    user = make_user()
+    _login(page, user)
+    _open(page, "#/admin/personalOrder")
+    page.wait_for_url(re.compile(r".*#/admin/userprofile\?tab=orders$"))
+    expect(page.locator(".sidebaritem.active")).to_have_text("個人訂單查看")
+    expect(page.get_by_text("目前沒有訂單")).to_be_visible()
+
+
 def test_orders_tab_empty(page: Page, make_user):
     user = make_user()
     _login(page, user)
