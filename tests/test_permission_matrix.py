@@ -52,7 +52,7 @@ ENDPOINTS: list[Endpoint] = [
     Endpoint("product.list", "GET", "/product", "product:read", 200, params={"page": 1, "limit": 1}),
     Endpoint("product.detail", "GET", "/product/{uuid}", "product:read", 200),  # 隨機 uuid 仍回 200 查詢成功
     Endpoint("product.status", "PATCH", "/product/status", "product:write", 400, json={}),  # 欄位未填寫正確
-    Endpoint("product.patch", "PATCH", "/product/{uuid}", "product:write", 400, json={"tour_product": {}}),  # 查無此項目（validator 層回 400）
+    Endpoint("product.patch", "PATCH", "/product/{uuid}", "product:write", 400, json={"tour_product": {}}),  # Task 15：舊欄位名在新 validator 回 400（不支援的欄位），不進 controller
     Endpoint("product.delete", "DELETE", "/product", "product:write", 400, json={}),  # 欄位未填寫正確
     Endpoint("promotions.get", "GET", "/promotions", "promotion:read", 200, params=PAGING),
     Endpoint("promotions.upsert", "POST", "/promotions/upsert", "promotion:write", 400, json={}),  # 「tour_ids」為必填欄位

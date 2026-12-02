@@ -912,6 +912,17 @@ def test_patch_round_trip_from_detail(api, db, make_user, make_tour, item):
     assert _strip_volatile(_detail(api, h, t["tour_id"])) == _strip_volatile(first)
 
 
+def test_patch_round_trip_from_detail_with_dates(api, db, make_user, make_tour):
+    """對照表的日期列（tour_start_date／tour_end_date → product_start_date／product_end_date，含 end > start 規則）也要原封存回。"""
+    h = _admin(make_user)
+    t = make_tour(item="travel", start_date=datetime.date(2030, 3, 1), end_date=datetime.date(2030, 3, 5))
+    first = _detail(api, h, t["tour_id"])
+    assert first["tour_product"]["tour_start_date"] and first["tour_product"]["tour_end_date"]
+    r = _patch(api, h, t["tour_id"], _to_body(first))
+    assert r.status_code == 200, r.text
+    assert _strip_volatile(_detail(api, h, t["tour_id"])) == _strip_volatile(first)
+
+
 def test_patch_round_trip_from_seed_food_tour_copy(api, db, make_user):
     """seed 的 food 行程（完整英文 week、逗號多段、跨午夜）GET 後原封不動 PATCH 要成功。
     GC9：不寫 seed，把一個 seed food 行程的 tour／restaurant／營業時間／菜單複製成測試行程再編輯。"""

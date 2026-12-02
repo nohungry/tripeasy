@@ -1,0 +1,222 @@
+Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compose up -d --build --wait backend 重建，跑完 git checkout 還原）
+
+=== M1 編輯時寫入 status
+檔案：backend/src/controllers/product.js；突變：'SET\n         title = $2,' -> 'SET status = 2,\n         title = $2,'
+測試選取：-k 'test_patch_keeps_status'
+  紅 test_patch_keeps_status[1]
+     tests/test_admin_products.py:557: in test_patch_keeps_status
+     E   AssertionError: assert 2 == 1
+  結果：1 failed, 1 passed, 75 deselected in 0.23s
+  判定：殺掉（紅）
+
+=== M2 營業時間不整份刪除
+檔案：backend/src/controllers/product.js；突變：'await client.query(\'DELETE FROM public."restaurant_business" WHERE res' -> ''
+測試選取：-k 'test_patch_replaces_business_hours'
+  紅 test_patch_replaces_business_hours
+     tests/test_admin_products.py:584: in test_patch_replaces_business_hours
+     E   AssertionError: assert [('Monday', '...17:00~21:00')] == [('Monday', '...17:00~21:00')]
+  結果：1 failed, 76 deselected in 0.18s
+  判定：殺掉（紅）
+
+=== M3 菜單不整份刪除
+檔案：backend/src/controllers/product.js；突變：'await client.query(\'DELETE FROM public."restaurant_menu" WHERE restaur' -> ''
+測試選取：-k 'test_patch_replaces_menu'
+  紅 test_patch_replaces_menu
+     tests/test_admin_products.py:657: in test_patch_replaces_menu
+     E   AssertionError: assert [('舊菜0', 50.0..., 80.0, None)] == [('新菜甲', 120...., 80.0, None)]
+  結果：1 failed, 76 deselected in 0.18s
+  判定：殺掉（紅）
+
+=== M4 房型不檢查 hotel_id（其他飯店的房型）
+檔案：backend/src/controllers/product.js；突變："WHERE hotel_room_id = $1 AND hotel_id = $2 FOR UPDATE'" -> "WHERE hotel_room_id = $1 AND $2::uuid IS NOT NULL FOR UPDATE'"
+測試選取：-k 'test_patch_room_of_other_hotel'
+  紅 test_patch_room_of_other_hotel_is_404_and_rolls_back
+     tests/test_admin_products.py:765: in test_patch_room_of_other_hotel_is_404_and_rolls_back
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  結果：1 failed, 76 deselected in 0.27s
+  判定：殺掉（紅）
+
+=== M5 房型可以改名（不檢查 title）
+檔案：backend/src/controllers/product.js；突變：'if (existing.rows[0].title !== room.title) {' -> 'if (false) {'
+測試選取：-k 'test_patch_existing_room_title_change'
+  紅 test_patch_existing_room_title_change_is_400
+     tests/test_admin_products.py:790: in test_patch_existing_room_title_change_is_400
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  結果：1 failed, 76 deselected in 0.21s
+  判定：殺掉（紅）
+
+=== M6 拿掉交易（不 BEGIN，每句自動提交）
+檔案：backend/src/controllers/product.js；突變："await client.query('BEGIN');\n    began = true;\n\n    // 取鎖順序" -> 'began = true;\n\n    // 取鎖順序'
+測試選取：-k 'test_patch_room_of_other_hotel or test_patch_existing_room_title_change or test_patch_wrong_sub_object or test_patch_change_item or test_patch_missing_sub_row'
+  紅 test_patch_room_of_other_hotel_is_404_and_rolls_back
+     tests/test_admin_products.py:768: in test_patch_room_of_other_hotel_is_404_and_rolls_back
+     E   AssertionError: assert (('p3-e439e25...jpg', '房型圖')]) == (('p3-f8e7115...jpg', '房型圖')])
+  紅 test_patch_existing_room_title_change_is_400
+     tests/test_admin_products.py:792: in test_patch_existing_room_title_change_is_400
+     E   AssertionError: assert (('p3-79e50ed...jpg', '房型圖')]) == (('p3-a1c8ce3...jpg', '房型圖')])
+  紅 test_patch_missing_sub_row_is_404_and_rolls_back
+     tests/test_admin_products.py:889: in test_patch_missing_sub_row_is_404_and_rolls_back
+     E   AssertionError: assert ('p3-b80bd925...y='Etc/UTC'))) == ('p3-08b3d9e6...y='Etc/UTC')))
+  結果：3 failed, 2 passed, 72 deselected in 0.49s
+  判定：殺掉（紅）
+
+=== M7 拿掉 tour 鎖
+檔案：backend/src/controllers/product.js；突變：'SELECT type, item FROM public."tour" WHERE tour_id = $1 FOR UPDATE\'' -> 'SELECT type, item FROM public."tour" WHERE tour_id = $1\''
+測試選取：-k 'test_patch_waits_on_tour_lock'
+  紅 test_patch_waits_on_tour_lock_then_succeeds
+     tests/test_admin_products.py:995: in test_patch_waits_on_tour_lock_then_succeeds
+     E   AssertionError: ['UPDATE public."tour" SET
+  結果：1 failed, 76 deselected in 0.19s
+  判定：殺掉（紅）
+
+=== M8 拿掉 hotel_room 鎖
+檔案：backend/src/controllers/product.js；突變："WHERE hotel_room_id = $1 AND hotel_id = $2 FOR UPDATE'" -> "WHERE hotel_room_id = $1 AND hotel_id = $2'"
+測試選取：-k 'test_patch_waits_on_hotel_room_lock'
+  紅 test_patch_waits_on_hotel_room_lock_then_succeeds
+     tests/test_admin_products.py:1021: in test_patch_waits_on_hotel_room_lock_then_succeeds
+     E   AssertionError: ['UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, image_desc = $6
+  結果：1 failed, 76 deselected in 0.20s
+  判定：殺掉（紅）
+
+=== M9 clock_timestamp 改 now()
+檔案：backend/src/controllers/product.js；突變：'clock_timestamp()' -> 'now()'
+測試選取：-k 'test_patch_inserted_rows_have_strictly_increasing or test_patch_menu_order_follows_request'
+  紅 test_patch_menu_order_follows_request
+     tests/test_admin_products.py:668: in test_patch_menu_order_follows_request
+     E   AssertionError: assert ['甲', '丙', '乙'] == ['丙', '乙', '甲']
+  紅 test_patch_inserted_rows_have_strictly_increasing_created_at
+     tests/test_admin_products.py:683: in test_patch_inserted_rows_have_strictly_increasing_created_at
+     E   AssertionError: [datetime.datetime(2026, 12, 2, 10, 42, 35, 814436, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, ....ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 12, 2, 1
+  結果：2 failed, 75 deselected in 0.36s
+  判定：殺掉（紅）
+
+=== M10 capacity 與 room_count 對調
+檔案：backend/src/controllers/product.js；突變：'capacity = $3, room_count = $4, image = $5' -> 'capacity = $4, room_count = $3, image = $5'
+測試選取：-k 'test_patch_room_capacity_and_count_not_swapped or test_patch_updates_only_target_room'
+  紅 test_patch_updates_only_target_room
+     tests/test_admin_products.py:710: in test_patch_updates_only_target_room
+     E   AssertionError: assert (9, 4, 'https...ed.jpg', '改過') == (4, 9, 'https...ed.jpg', '改過')
+  紅 test_patch_room_capacity_and_count_not_swapped
+     tests/test_admin_products.py:722: in test_patch_room_capacity_and_count_not_swapped
+     E   assert (5, 2) == (2, 5)
+  結果：2 failed, 75 deselected in 0.25s
+  判定：殺掉（紅）
+
+=== M11 子物件與 item 不符時不回 400
+檔案：backend/src/controllers/product.js；突變：'if (SUB_OBJECTS.some(' -> 'if (false && SUB_OBJECTS.some('
+測試選取：-k 'test_patch_wrong_sub_object'
+  紅 test_patch_wrong_sub_object_is_400
+     tests/test_admin_products.py:865: in test_patch_wrong_sub_object_is_400
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  結果：1 failed, 76 deselected in 0.17s
+  判定：殺掉（紅）
+
+=== M12 大小分類可以修改（不檢查）
+檔案：backend/src/controllers/product.js；突變：'if (body.product_type !== type || body.product_item !== item) {' -> 'if (false) {'
+測試選取：-k 'test_patch_change_item'
+  紅 test_patch_change_item_or_type_is_400
+     tests/test_admin_products.py:852: in test_patch_change_item_or_type_is_400
+     E   AssertionError: ('product_item', '{"status":"success","message":"更新成功"}')
+  結果：1 failed, 76 deselected in 0.16s
+  判定：殺掉（紅）
+
+=== M13 營業時間不檢查格式
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'.required().pattern(BUSINESS_HOURS_PATTERN)' -> '.required()'
+測試選取：-k 'test_patch_rejects_bad_business_hours'
+  紅 test_patch_rejects_bad_business_hours[9:00~12:00]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00-12:00]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~12:00,17:00~21:00]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~12:00; 17:00~21:00]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~24:00]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~12:60]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~12:00, ]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[\u516c\u4f11]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_business_hours[09:00~12:00 ]
+     tests/test_admin_products.py:612: in test_patch_rejects_bad_business_hours
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  結果：9 failed, 1 passed, 67 deselected in 0.96s
+  判定：殺掉（紅）
+
+=== M14 星期不限定值域
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'.required().valid(...WEEK_NAMES)' -> '.required()'
+測試選取：-k 'test_patch_rejects_bad_week'
+  紅 test_patch_rejects_bad_week[Mon]
+     tests/test_admin_products.py:625: in test_patch_rejects_bad_week
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_week[monday]
+     tests/test_admin_products.py:625: in test_patch_rejects_bad_week
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_week[\u9031\u4e00]
+     tests/test_admin_products.py:625: in test_patch_rejects_bad_week
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  紅 test_patch_rejects_bad_week[Sun]
+     tests/test_admin_products.py:625: in test_patch_rejects_bad_week
+     E   AssertionError: {"status":"success","message":"更新成功"}
+  結果：4 failed, 1 passed, 72 deselected in 0.50s
+  判定：殺掉（紅）
+
+=== M15 上下架接受空字串
+檔案：backend/src/utils/Validator/product_Validator.js；突變："tour_status: Joi.string().valid('1', '2')" -> 'tour_status: Joi.string().valid(...supportedStatuses)'
+測試選取：-k 'test_status_empty_string'
+  紅 test_status_empty_string_is_400_not_500
+     tests/test_admin_products.py:964: in test_status_empty_string_is_400_not_500
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+  結果：1 failed, 76 deselected in 0.15s
+  判定：殺掉（紅）
+
+=== M16 拿掉 UPDATE 的 WHERE hotel_id（房型更新不限飯店）
+檔案：backend/src/controllers/product.js；突變：'WHERE hotel_room_id = $1 AND hotel_id = $2`,\n            [room.hotel_r' -> 'WHERE hotel_room_id = $1 AND $2::uuid IS NOT NULL`,\n            [room.'
+測試選取：-k 'test_patch_room_of_other_hotel or test_patch_updates_only_target_room'
+  結果：2 passed, 75 deselected in 0.20s
+  判定：存活（全綠）。屬等價突變：同一交易內 `:1345` 的 SELECT ... AND hotel_id = $2 FOR UPDATE 已確認並鎖住該列屬於本飯店（M4 證明該檢查有被測試守住），hotel_id 不會被改，所以 UPDATE 的 hotel_id 條件只是縱深防禦，沒有可觀察的行為差異；不為它補測試。
+
+
+（M9 三處一起改時，測試停在第一個失敗的斷言（菜單），營業時間與房型的斷言沒有跑到；因此下面 M9a、M9b、M9c 各自只改一處，各自留下失敗的斷言行。M9a 的 :687 是營業時間 created_at，M9b 的 :683 是菜單 created_at、:668 是 GET 讀回順序，M9c 的 :697 是房型 created_at。）
+=== M9a 只把營業時間 INSERT 的 clock_timestamp 改 now()
+檔案：backend/src/controllers/product.js；突變：'VALUES ($1, $2, $3, clock_timestamp())' -> 'VALUES ($1, $2, $3, now())'
+測試選取：-k 'test_patch_inserted_rows_have_strictly_increasing'
+  紅 test_patch_inserted_rows_have_strictly_increasing_created_at
+     tests/test_admin_products.py:687: in test_patch_inserted_rows_have_strictly_increasing_created_at
+     E   AssertionError: [datetime.datetime(2026, 12, 2, 10, 53, 39, 908272, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, ....ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 12, 2, 1
+  結果：1 failed, 77 deselected in 0.26s
+  判定：殺掉（紅）
+
+=== M9b 只把菜單 INSERT 的 clock_timestamp 改 now()
+檔案：backend/src/controllers/product.js；突變：'VALUES ($1, $2, $3, $4, clock_timestamp())' -> 'VALUES ($1, $2, $3, $4, now())'
+測試選取：-k 'test_patch_inserted_rows_have_strictly_increasing or test_patch_menu_order_follows_request'
+  紅 test_patch_menu_order_follows_request
+     tests/test_admin_products.py:668: in test_patch_menu_order_follows_request
+     E   AssertionError: assert ['乙', '丙', '甲'] == ['丙', '乙', '甲']
+  紅 test_patch_inserted_rows_have_strictly_increasing_created_at
+     tests/test_admin_products.py:683: in test_patch_inserted_rows_have_strictly_increasing_created_at
+     E   AssertionError: [datetime.datetime(2026, 12, 2, 10, 53, 50, 491515, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, ....ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 12, 2, 1
+  結果：2 failed, 76 deselected in 0.24s
+  判定：殺掉（紅）
+
+=== M9c 只把房型 INSERT 的 clock_timestamp 改 now()
+檔案：backend/src/controllers/product.js；突變：'VALUES ($1, $2, $3, $4, $5, $6, clock_timestamp())' -> 'VALUES ($1, $2, $3, $4, $5, $6, now())'
+測試選取：-k 'test_patch_inserted_rows_have_strictly_increasing'
+  紅 test_patch_inserted_rows_have_strictly_increasing_created_at
+     tests/test_admin_products.py:697: in test_patch_inserted_rows_have_strictly_increasing_created_at
+     E   AssertionError: [datetime.datetime(2026, 12, 2, 10, 54, 1, 14573, tzinfo=zoneinfo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 12...fo.ZoneInfo(key='Etc/UTC')), datetime.datetime(2026, 12, 2,
+  結果：1 failed, 77 deselected in 0.19s
+  判定：殺掉（紅）
+
+
+全部 19 項：M1–M15 與 M9a、M9b、M9c 殺掉；M16 為等價突變（見上）。每項結束後 backend 工作樹以 git checkout 還原，最後再以 docker compose up -d --build --wait backend 重建回 c5caa06。
