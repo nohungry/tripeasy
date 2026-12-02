@@ -1,0 +1,13 @@
+# Task 16 fix round 1 綠燈與突變（backend 991d10b）
+$ uv run pytest tests -q            -> 1376 passed in 76.88s
+$ uv run pytest e2e -q              -> 181 passed in 190.47s
+$ test_delete_deadlock_victim_rolls_back_connection 連跑 10 次 -> 10/10 passed（各約 1.13s）
+$ /usr/backend/uploads/products 內 p3_* 數量 -> 0
+
+# 突變：拿掉 delete_tourProduct catch 內的 ROLLBACK（重建後跑 tests/test_product_delete.py，還原後重建）
+E   AssertionError: 有 1 條連線停在 idle in transaction（錯誤路徑沒有 ROLLBACK）
+E   assert 1 == 0
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+FAILED tests/test_product_delete.py::test_delete_deadlock_victim_rolls_back_connection
+FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - Fai...
+2 failed, 19 passed in 13.06s
