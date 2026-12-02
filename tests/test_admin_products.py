@@ -1347,7 +1347,7 @@ def test_patch_accepts_boundary_values_travel(api, db, make_user, make_tour):
     t = make_tour(item="travel")
     body = _body_of(api, h, t["tour_id"])
     body.update(
-        product_name=("名" * 250) + _tag()[:5], product_slogan="標" * 255, product_country="國" * 100, product_region="區" * 100,
+        product_name=(f"{TEST_TOUR_PREFIX}{_tag()}-" + "名" * 255)[:255], product_slogan="標" * 255, product_country="國" * 100, product_region="區" * 100,
         product_price=2147483647, product_days=2147483647, product_preference1=32767, product_preference2=1, product_preference3=32767,
         product_img2_desc="圖" * 255,
     )
