@@ -545,6 +545,27 @@ def _hours_rows(db, restaurant_id):
     ).fetchall())
 
 
+def _assert_no_open_tx(tour_id=None, hotel_id=None):
+    """錯誤路徑回應之後立刻呼叫（先於任何其他 API 請求，避免後面的請求重用同一條 pool 連線而結束洩漏的交易）：
+    用新連線對 tour（有房型時連房型）FOR UPDATE NOWAIT，必須成功；再斷言沒有 idle in transaction 的 backend。
+    controller 的 finish 若沒有 ROLLBACK，連線帶著未結束的交易回到 pool，鎖還在，NOWAIT 會丟 LockNotAvailable。
+    查無此行程的 404 沒有任何列鎖可以探測，只能靠 pg_stat_activity。"""
+    probe = psycopg.connect(**_db_params())
+    try:
+        if tour_id is not None:
+            probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+        if hotel_id is not None:
+            probe.execute("SELECT 1 FROM hotel_room WHERE hotel_id = %s FOR UPDATE NOWAIT", (hotel_id,))
+        idle = probe.execute(
+            "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+            "AND state = 'idle in transaction' AND pid <> pg_backend_pid()"
+        ).fetchone()[0]
+        assert idle == 0, f"有 {idle} 條連線停在 idle in transaction（錯誤路徑沒有 ROLLBACK）"
+    finally:
+        probe.rollback()
+        probe.close()
+
+
 @pytest.mark.parametrize("status", [1, 2])
 def test_patch_keeps_status(api, db, make_user, make_tour, status):
     h = _admin(make_user)
@@ -620,11 +641,14 @@ def test_patch_rejects_bad_week(api, db, make_user, make_tour, week):
     h = _admin(make_user)
     t, rest = _food_tour(db, make_tour)
     body = _body_of(api, h, t["tour_id"])
+    before = (_tour_row(db, t["tour_id"]), _hours_rows(db, rest["restaurant_id"]))
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
     body["product_restaurant"]["business_hours_list"] = [{"week": week, "business_hours": "09:00~12:00"}]
     r = _patch(api, h, t["tour_id"], body)
     assert r.status_code == 400, r.text
     msg = r.json()["message"]
     assert "星期" in msg and '"' not in msg and "week" not in msg, msg
+    assert (_tour_row(db, t["tour_id"]), _hours_rows(db, rest["restaurant_id"])) == before
 
 
 def test_patch_hours_order_in_get_follows_time_not_request(api, db, make_user, make_tour):
@@ -764,6 +788,7 @@ def test_patch_room_of_other_hotel_is_404_and_rolls_back(api, db, make_user, mak
     r = _patch(api, h, t["tour_id"], body)
     assert r.status_code == 404, r.text
     assert r.json()["message"] == "查無此房型"
+    _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
     after = (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"]), _room_rows(db, hotel2["hotel_id"]))
     assert after == before
     assert db.execute("SELECT facility_desc FROM hotel WHERE hotel_id = %s", (hotel["hotel_id"],)).fetchone()[0] == "設施"
@@ -789,6 +814,7 @@ def test_patch_existing_room_title_change_is_400(api, db, make_user, make_tour):
     r = _patch(api, h, t["tour_id"], body)
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "既有房型的名稱不可修改"
+    _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
     assert (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"])) == before
 
 
@@ -828,16 +854,27 @@ def test_patch_missing_body_is_400(api, db, make_user, make_tour, make_body):
     else:
         r = api.patch(url, headers=h, json=[], timeout=20)
     assert r.status_code == 400, r.text
+    assert r.json()["message"] == "欄位未填寫正確"
     assert _tour_row(db, t["tour_id"]) == before
 
 
-def test_patch_unknown_tour_is_404(api, make_user, make_tour):
+def test_patch_non_uuid_tour_id_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour()
+    body = _body_of(api, h, t["tour_id"])
+    r = _patch(api, h, "not-a-uuid", body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "ID 格式不正確，需為 UUID 格式"
+
+
+def test_patch_unknown_tour_is_404(api, db, make_user, make_tour):
     h = _admin(make_user)
     t = make_tour()
     body = _body_of(api, h, t["tour_id"])
     r = _patch(api, h, str(uuid.uuid4()), body)
     assert r.status_code == 404, r.text
     assert r.json()["message"] == "查無此項目"
+    _assert_no_open_tx()
 
 
 def test_patch_change_item_or_type_is_400(api, db, make_user, make_tour):
@@ -851,6 +888,7 @@ def test_patch_change_item_or_type_is_400(api, db, make_user, make_tour):
         r = _patch(api, h, t["tour_id"], body)
         assert r.status_code == 400, (field, r.text)
         assert r.json()["message"] == "「大分類」與「小分類」不可修改"
+        _assert_no_open_tx(t["tour_id"])
         assert _tour_row(db, t["tour_id"]) == before
 
 
@@ -864,14 +902,19 @@ def test_patch_wrong_sub_object_is_400(api, db, make_user, make_tour):
     r = _patch(api, h, t["tour_id"], body)
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "「小分類」與填寫的內容不符"
+    _assert_no_open_tx(t["tour_id"])
     assert _tour_row(db, t["tour_id"]) == before
 
     t2 = make_tour(item="travel")
+    before2 = _tour_row(db, t2["tour_id"])
     body = _body_of(api, h, t2["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
     body["product_restaurant"] = _body_of(api, h, t["tour_id"])["product_restaurant"]
     r = _patch(api, h, t2["tour_id"], body)
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "「小分類」與填寫的內容不符"
+    _assert_no_open_tx(t2["tour_id"])
+    assert _tour_row(db, t2["tour_id"]) == before2
 
 
 def test_patch_missing_sub_row_is_404_and_rolls_back(api, db, make_user, make_tour):
@@ -886,6 +929,28 @@ def test_patch_missing_sub_row_is_404_and_rolls_back(api, db, make_user, make_to
     r = _patch(api, h, t["tour_id"], body)
     assert r.status_code == 404, r.text
     assert r.json()["message"] == "查無此項目"
+    _assert_no_open_tx(t["tour_id"])
+    assert _tour_row(db, t["tour_id"]) == before
+
+
+@pytest.mark.parametrize("item", ["travel", "spot", "hotel"])
+def test_patch_missing_sub_row_is_404_and_rolls_back_other_items(api, db, make_user, make_tour, item):
+    """travel／spot 沒有 tour_detail 列、hotel 沒有 hotel 列：404，tour 欄位不變，連線沒有洩漏交易。"""
+    h = _admin(make_user)
+    t = make_tour(item=item, with_detail=False)
+    before = _tour_row(db, t["tour_id"])
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    if item == "hotel":
+        body["product_hotel"] = {"facility_desc": "x", "rooms": []}
+    else:
+        body["product_detail"] = {
+            **{f"feature_img{i}": f"https://img.example.com/f{i}.jpg" for i in (1, 2, 3)},
+            **{f"feature_desc{i}": f"特色{i}" for i in (1, 2, 3)}, "itinerary": "行程"}
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此項目"
+    _assert_no_open_tx(t["tour_id"])
     assert _tour_row(db, t["tour_id"]) == before
 
 
@@ -964,6 +1029,267 @@ def test_patch_round_trip_from_seed_food_tour_copy(api, db, make_user):
     finally:
         if new_id:
             delete_tour(db, new_id)
+
+
+# ---- Fix round 1：子物件必填規則、天數、房型同名、價格與長度
+
+def _sub_snapshot(db, tour_id):
+    sqls = {
+        "detail": "SELECT feature_img1, feature_desc1, feature_img2, feature_desc2, feature_img3, feature_desc3, itinerary "
+                  "FROM tour_detail WHERE tour_id = %s",
+        "restaurant": "SELECT reservation_limit, website_info, website_url FROM restaurant WHERE tour_id = %s",
+        "hours": "SELECT b.week, b.business_hours FROM restaurant_business b JOIN restaurant r USING (restaurant_id) "
+                 "WHERE r.tour_id = %s ORDER BY 1, 2",
+        "menu": "SELECT m.restaurant_menu_id::text, m.name, m.price, m.description FROM restaurant_menu m "
+                "JOIN restaurant r USING (restaurant_id) WHERE r.tour_id = %s ORDER BY 1",
+        "hotel": "SELECT facility_desc, food_desc, room_desc, leisure_desc, traffic_desc, other_desc FROM hotel WHERE tour_id = %s",
+        "rooms": "SELECT r.hotel_room_id::text, r.title, r.capacity, r.room_count, r.image, r.image_desc FROM hotel_room r "
+                 "JOIN hotel h USING (hotel_id) WHERE h.tour_id = %s ORDER BY 1",
+    }
+    return {k: db.execute(q, (tour_id,)).fetchall() for k, q in sqls.items()}
+
+
+def _make_item_tour(db, make_tour, item):
+    if item == "food":
+        return _food_tour(db, make_tour)[0]
+    if item == "hotel":
+        return _hotel_tour(db, make_tour)[0]
+    return make_tour(item=item)
+
+
+def _edited_name():
+    return f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+
+
+@pytest.mark.parametrize("missing", ["business_hours_list", "menu_items"])
+def test_patch_food_requires_hours_and_menu_lists(api, db, make_user, make_tour, missing):
+    """(B) 營業時間與菜單是整份取代：沒帶不代表保留，回 400，tour 與子表完全不變。"""
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = _edited_name()
+    del body["product_restaurant"][missing]
+    before = (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"]))
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert '"' not in msg and "business_hours_list" not in msg and "menu_items" not in msg, msg
+    assert (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"])) == before
+
+
+@pytest.mark.parametrize("item", ["travel", "spot", "food", "hotel"])
+def test_patch_without_sub_object_keeps_sub_tables(api, db, make_user, make_tour, item):
+    """(C) 對應的子物件整個沒帶：200，只更新 tour，子表內容（含菜單與房型編號）完全不變。"""
+    h = _admin(make_user)
+    t = _make_item_tour(db, make_tour, item)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = _edited_name()
+    for key in ("product_detail", "product_restaurant", "product_hotel"):
+        body.pop(key, None)
+    before = _sub_snapshot(db, t["tour_id"])
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert _tour_row(db, t["tour_id"])[0] == body["product_name"]
+    assert _sub_snapshot(db, t["tour_id"]) == before
+
+
+def test_patch_hotel_without_rooms_keeps_rooms(api, db, make_user, make_tour):
+    """rooms 選填：沒帶時房型不變（不刪除、不更新），飯店說明照更新。"""
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=2)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"].pop("rooms")
+    body["product_hotel"]["facility_desc"] = "只改設施說明"
+    before = _room_rows(db, hotel["hotel_id"])
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert _room_rows(db, hotel["hotel_id"]) == before
+    assert db.execute("SELECT facility_desc FROM hotel WHERE hotel_id = %s", (hotel["hotel_id"],)).fetchone()[0] == "只改設施說明"
+
+
+def test_patch_travel_days_zero_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="travel")
+    before = _tour_row(db, t["tour_id"])
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = _edited_name()
+    body["product_days"] = 0
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "天數" in msg and '"' not in msg and "product_days" not in msg, msg
+    assert _tour_row(db, t["tour_id"]) == before
+
+
+@pytest.mark.parametrize("item", ["hotel", "food", "spot"])
+def test_patch_non_travel_days_zero_is_200(api, db, make_user, make_tour, item):
+    h = _admin(make_user)
+    t = _make_item_tour(db, make_tour, item)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_days"] = 0
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert db.execute("SELECT days FROM tour WHERE tour_id = %s", (t["tour_id"],)).fetchone()[0] == 0
+
+
+DUP_ROOM = "房型名稱不可重複"
+
+
+def _new_room(title):
+    return {"title": title, "capacity": 2, "room_count": 1, "image": "https://img.example.com/n.jpg", "image_desc": "新"}
+
+
+def test_patch_new_room_same_title_as_existing_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=2)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = _edited_name()
+    body["product_hotel"]["facility_desc"] = "被改過的設施"
+    body["product_hotel"]["rooms"][0].update(capacity=9, room_count=9)
+    body["product_hotel"]["rooms"].append(_new_room(rooms[1]["title"]))
+    before = (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"]))
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == DUP_ROOM
+    _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+    assert (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"])) == before
+
+
+def test_patch_two_new_rooms_same_title_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = _edited_name()
+    same = f"同名新房-{_tag()}"
+    body["product_hotel"]["rooms"] += [_new_room(same), _new_room(same)]
+    before = (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"]))
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == DUP_ROOM
+    _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+    assert (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"])) == before
+    assert db.execute("SELECT count(*) FROM hotel_room WHERE hotel_id = %s AND title = %s", (hotel["hotel_id"], same)).fetchone()[0] == 0
+
+
+LONG255 = "長" * 256
+LONG100 = "長" * 101
+LONG_URL = "https://x.example.com/" + "a" * 240  # 262 字元的合法網址
+
+
+def _set_new_room(key, value):
+    def mutate(b):
+        room = _new_room(f"超長房-{_tag()}")
+        room[key] = value
+        b["product_hotel"]["rooms"].append(room)
+    return mutate
+
+
+def _set_new_room_title(b):
+    b["product_hotel"]["rooms"].append(_new_room("房" * 256))
+
+
+# (item, 修改函式)：每一項只違反一條規則；欄位與長度對照 migrations（V1__tripeasy_sql.sql）
+VALIDATION_CASES = {
+    "price_decimal": ("travel", lambda b: b.update(product_price=12.5), "必須是整數"),
+    "country": ("travel", lambda b: b.update(product_country=LONG100), "超過長度上限"),
+    "region": ("travel", lambda b: b.update(product_region=LONG100), "超過長度上限"),
+    "google_map_url": ("travel", lambda b: b.update(product_google_map_url=LONG_URL), "超過長度上限"),
+    "calendar_url": ("travel", lambda b: b.update(product_calendar_url=LONG_URL), "超過長度上限"),
+    "name": ("travel", lambda b: b.update(product_name=LONG255), "超過長度上限"),
+    "slogan": ("travel", lambda b: b.update(product_slogan=LONG255), "超過長度上限"),
+    "img1_desc": ("travel", lambda b: b.update(product_img1_desc=LONG255), "超過長度上限"),
+    "feature_desc1": ("travel", lambda b: b["product_detail"].update(feature_desc1=LONG255), "超過長度上限"),
+    "website_url": ("food", lambda b: b["product_restaurant"].update(website_url=LONG_URL), "超過長度上限"),
+    "menu_name": ("food", lambda b: b["product_restaurant"]["menu_items"][0].update(name=LONG255), "超過長度上限"),
+    "room_title": ("hotel", _set_new_room_title, "超過長度上限"),
+    "room_image_desc": ("hotel", _set_new_room("image_desc", LONG255), "超過長度上限"),
+}
+
+
+@pytest.mark.parametrize("case", list(VALIDATION_CASES))
+def test_patch_rejects_non_integer_price_and_overlong_strings(api, db, make_user, make_tour, case):
+    item, mutate, expect = VALIDATION_CASES[case]
+    h = _admin(make_user)
+    t = _make_item_tour(db, make_tour, item)
+    body = _body_of(api, h, t["tour_id"])
+    mutate(body)
+    before = (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"]))
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert expect in msg and '"' not in msg and "product_" not in msg and "_" not in msg, msg
+    assert (_tour_row(db, t["tour_id"]), _sub_snapshot(db, t["tour_id"])) == before
+
+
+def _post_fields(item="travel", **over):
+    fields = {
+        "product_name": f"{TEST_TOUR_PREFIX}{_tag()}-post", "product_price": "1000", "product_description": "描述",
+        "product_type": "tourgroup" if item == "travel" else "backpacker", "product_item": item, "product_status": "1",
+        "product_slogan": "標語", "product_days": "3", "product_country": "日本", "product_region": "東京",
+        "product_address": "地址", "product_google_map_url": "https://maps.example.com/x",
+        "product_calendar_url": "https://cal.example.com/x", "product_preference1": "1", "product_preference2": "2",
+        "product_preference3": "3", **{f"product_img{i}_desc": f"圖{i}" for i in range(1, 7)},
+    }
+    if item == "travel":
+        fields["product_detail"] = json.dumps({**{f"feature_desc{i}": f"特色{i}" for i in (1, 2, 3)}, "itinerary": "行程"})
+    elif item == "food":
+        fields["product_restaurant"] = json.dumps({
+            "reservation_limit": 4, "website_info": "介紹", "website_url": "https://r.example.com",
+            "business_hours_list": [{"week": "Monday", "business_hours": "11:00~14:00"}],
+            "menu_items": [{"name": "菜", "price": 10, "description": ""}]})
+    elif item == "hotel":
+        fields["product_hotel"] = json.dumps({"facility_desc": "設施", "rooms": [
+            {"title": "房", "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})
+    fields.update(over)
+    return fields
+
+
+def _post(api, headers, fields):
+    # 文字欄位用 multipart 送出，十個必填圖片欄位各帶一個極小的假 PNG（圖片欄位檢查在驗證之前）；
+    # 驗證失敗在 controller（上傳到儲存、寫入 DB）之前就回 400，所以沒有任何東西被上傳
+    images = ["product_cover_image", *[f"product_img{i}" for i in range(1, 7)], *[f"feature_img{i}" for i in range(1, 4)]]
+    files = {k: (None, v) for k, v in fields.items()}
+    files.update({k: (f"{k}.png", b"\x89PNG\r\n", "image/png") for k in images})
+    return api.post(f"{ADMIN}/add", headers=headers, files=files, timeout=20)
+
+
+POST_CASES = {
+    "price_decimal": ("travel", {"product_price": "12.5"}, "「價格」必須是整數"),
+    "country": ("travel", {"product_country": LONG100}, "「國家」超過長度上限"),
+    "region": ("travel", {"product_region": LONG100}, "「地區」超過長度上限"),
+    "google_map_url": ("travel", {"product_google_map_url": LONG_URL}, "「地圖連結」超過長度上限"),
+    "calendar_url": ("travel", {"product_calendar_url": LONG_URL}, "「行事曆連結」超過長度上限"),
+    "feature_desc1": ("travel", {"product_detail": json.dumps({
+        "feature_desc1": LONG255, "feature_desc2": "二", "feature_desc3": "三", "itinerary": "行程"})}, "「特色說明一」超過長度上限"),
+    "website_url": ("food", {"product_restaurant": json.dumps({
+        "reservation_limit": 4, "website_info": "介紹", "website_url": LONG_URL,
+        "business_hours_list": [], "menu_items": []})}, "「餐廳網址」超過長度上限"),
+    "menu_name": ("food", {"product_restaurant": json.dumps({
+        "reservation_limit": 4, "website_info": "介紹", "website_url": "https://r.example.com",
+        "business_hours_list": [], "menu_items": [{"name": LONG255, "price": 10}]})}, "「菜名」超過長度上限"),
+    "room_title": ("hotel", {"product_hotel": json.dumps({"rooms": [
+        {"title": LONG255, "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})},
+        "「房型名稱」超過長度上限"),
+    "room_image_desc": ("hotel", {"product_hotel": json.dumps({"rooms": [
+        {"title": "房", "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": LONG255}]})},
+        "「房型圖片說明」超過長度上限"),
+    "business_hours_unpadded": ("food", {"product_restaurant": json.dumps({
+        "reservation_limit": 4, "website_info": "介紹", "website_url": "https://r.example.com",
+        "business_hours_list": [{"week": "Monday", "business_hours": "9:00~12:00"}], "menu_items": []})},
+        "「營業時間」格式需為補零的 HH:MM~HH:MM，多段請以逗號加空白串接，例如 11:00~14:00, 17:00~21:00"),
+}
+
+
+@pytest.mark.parametrize("case", list(POST_CASES))
+def test_post_add_rejects_with_same_rules(api, db, make_user, case):
+    """新增與編輯共用同一份規則（價格整數、長度上限、營業時間補零）；驗證失敗回中文訊息、不帶參數名，且沒有寫入。"""
+    item, over, expected = POST_CASES[case]
+    h = _admin(make_user)
+    fields = _post_fields(item, **over)
+    r = _post(api, h, fields)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == expected
+    assert db.execute("SELECT count(*) FROM tour WHERE title = %s", (fields["product_name"],)).fetchone()[0] == 0
 
 
 # ---- 上下架：空字串

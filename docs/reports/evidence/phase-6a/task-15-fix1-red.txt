@@ -1,0 +1,549 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 377 items
+
+tests/test_admin_products.py::test_list_has_total_and_stable_order PASSED [  0%]
+tests/test_admin_products.py::test_list_keyword_percent_is_literal PASSED [  0%]
+tests/test_admin_products.py::test_list_keyword_underscore_is_literal PASSED [  0%]
+tests/test_admin_products.py::test_admin_products_page_past_end_keeps_total PASSED [  1%]
+tests/test_admin_products.py::test_list_create_date_matches_day PASSED   [  1%]
+tests/test_admin_products.py::test_admin_products_create_date_uses_taipei_day PASSED [  1%]
+tests/test_admin_products.py::test_list_params_validation_messages PASSED [  1%]
+tests/test_admin_products.py::test_list_accepts_current_params_and_default_limit PASSED [  2%]
+tests/test_admin_products.py::test_list_default_limit_is_10 PASSED       [  2%]
+tests/test_admin_products.py::test_list_limit_upper_bound PASSED         [  2%]
+tests/test_admin_products.py::test_list_keyword_length_boundary PASSED   [  2%]
+tests/test_admin_products.py::test_list_country_and_region_filter_independently PASSED [  3%]
+tests/test_admin_products.py::test_list_primary_sort_is_created_at_desc PASSED [  3%]
+tests/test_admin_products.py::test_status_unpublish_message PASSED       [  3%]
+tests/test_admin_products.py::test_status_publish_message PASSED         [  3%]
+tests/test_admin_products.py::test_status_is_atomic PASSED               [  4%]
+tests/test_admin_products.py::test_status_updates_updated_at PASSED      [  4%]
+tests/test_admin_products.py::test_status_duplicate_ids_ok PASSED        [  4%]
+tests/test_admin_products.py::test_status_updates_all_rows_in_one_transaction PASSED [  5%]
+tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE] PASSED [  5%]
+tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE] PASSED [  5%]
+tests/test_admin_products.py::test_status_waits_for_key_share_holder PASSED [  5%]
+tests/test_admin_products.py::test_status_locks_tours_in_id_order PASSED [  6%]
+tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes PASSED [  6%]
+tests/test_admin_products.py::test_detail_food_link_url PASSED           [  6%]
+tests/test_admin_products.py::test_detail_has_menu_and_room_ids PASSED   [  6%]
+tests/test_admin_products.py::test_detail_menu_and_rooms_primary_sort_is_created_at PASSED [  7%]
+tests/test_admin_products.py::test_detail_without_menu_has_empty_menu PASSED [  7%]
+tests/test_admin_products.py::test_detail_business_hours_ordered PASSED  [  7%]
+tests/test_admin_products.py::test_patch_keeps_status[1] PASSED          [  7%]
+tests/test_admin_products.py::test_patch_keeps_status[2] PASSED          [  8%]
+tests/test_admin_products.py::test_patch_rejects_status_field PASSED     [  8%]
+tests/test_admin_products.py::test_patch_replaces_business_hours PASSED  [  8%]
+tests/test_admin_products.py::test_patch_hours_accept_multi_slot_and_midnight PASSED [  9%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[9:00~12:00] PASSED [  9%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00-12:00] PASSED [  9%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~12:00,17:00~21:00] PASSED [  9%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~12:00; 17:00~21:00] PASSED [ 10%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~24:00] PASSED [ 10%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~12:60] PASSED [ 10%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~12:00, ] PASSED [ 10%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[] PASSED [ 11%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[\u516c\u4f11] PASSED [ 11%]
+tests/test_admin_products.py::test_patch_rejects_bad_business_hours[09:00~12:00 ] PASSED [ 11%]
+tests/test_admin_products.py::test_patch_rejects_bad_week[Mon] PASSED    [ 11%]
+tests/test_admin_products.py::test_patch_rejects_bad_week[monday] PASSED [ 12%]
+tests/test_admin_products.py::test_patch_rejects_bad_week[\u9031\u4e00] PASSED [ 12%]
+tests/test_admin_products.py::test_patch_rejects_bad_week[] PASSED       [ 12%]
+tests/test_admin_products.py::test_patch_rejects_bad_week[Sun] PASSED    [ 12%]
+tests/test_admin_products.py::test_patch_hours_order_in_get_follows_time_not_request PASSED [ 13%]
+tests/test_admin_products.py::test_patch_replaces_menu PASSED            [ 13%]
+tests/test_admin_products.py::test_patch_menu_order_follows_request PASSED [ 13%]
+tests/test_admin_products.py::test_patch_inserted_rows_have_strictly_increasing_created_at PASSED [ 14%]
+tests/test_admin_products.py::test_patch_updates_only_target_room PASSED [ 14%]
+tests/test_admin_products.py::test_patch_room_capacity_and_count_not_swapped PASSED [ 14%]
+tests/test_admin_products.py::test_patch_adds_room_without_id PASSED     [ 14%]
+tests/test_admin_products.py::test_patch_new_room_any_title_ok PASSED    [ 15%]
+tests/test_admin_products.py::test_patch_room_of_other_hotel_is_404_and_rolls_back PASSED [ 15%]
+tests/test_admin_products.py::test_patch_room_count_zero_allowed PASSED  [ 15%]
+tests/test_admin_products.py::test_patch_existing_room_title_change_is_400 PASSED [ 15%]
+tests/test_admin_products.py::test_room_count_zero_means_no_vacancy PASSED [ 16%]
+tests/test_admin_products.py::test_patch_missing_body_is_400[none] PASSED [ 16%]
+tests/test_admin_products.py::test_patch_missing_body_is_400[empty] PASSED [ 16%]
+tests/test_admin_products.py::test_patch_missing_body_is_400[array] PASSED [ 16%]
+tests/test_admin_products.py::test_patch_non_uuid_tour_id_is_400 PASSED  [ 17%]
+tests/test_admin_products.py::test_patch_unknown_tour_is_404 PASSED      [ 17%]
+tests/test_admin_products.py::test_patch_change_item_or_type_is_400 PASSED [ 17%]
+tests/test_admin_products.py::test_patch_wrong_sub_object_is_400 PASSED  [ 18%]
+tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back PASSED [ 18%]
+tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[travel] PASSED [ 18%]
+tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[spot] PASSED [ 18%]
+tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[hotel] PASSED [ 19%]
+tests/test_admin_products.py::test_patch_round_trip_from_detail[travel] PASSED [ 19%]
+tests/test_admin_products.py::test_patch_round_trip_from_detail[spot] PASSED [ 19%]
+tests/test_admin_products.py::test_patch_round_trip_from_detail[food] PASSED [ 19%]
+tests/test_admin_products.py::test_patch_round_trip_from_detail[hotel] PASSED [ 20%]
+tests/test_admin_products.py::test_patch_round_trip_from_detail_with_dates PASSED [ 20%]
+tests/test_admin_products.py::test_patch_round_trip_from_seed_food_tour_copy PASSED [ 20%]
+tests/test_admin_products.py::test_patch_food_requires_hours_and_menu_lists[business_hours_list] PASSED [ 20%]
+tests/test_admin_products.py::test_patch_food_requires_hours_and_menu_lists[menu_items] PASSED [ 21%]
+tests/test_admin_products.py::test_patch_without_sub_object_keeps_sub_tables[travel] PASSED [ 21%]
+tests/test_admin_products.py::test_patch_without_sub_object_keeps_sub_tables[spot] PASSED [ 21%]
+tests/test_admin_products.py::test_patch_without_sub_object_keeps_sub_tables[food] PASSED [ 22%]
+tests/test_admin_products.py::test_patch_without_sub_object_keeps_sub_tables[hotel] PASSED [ 22%]
+tests/test_admin_products.py::test_patch_hotel_without_rooms_keeps_rooms PASSED [ 22%]
+tests/test_admin_products.py::test_patch_travel_days_zero_is_400 FAILED  [ 22%]
+tests/test_admin_products.py::test_patch_non_travel_days_zero_is_200[hotel] PASSED [ 23%]
+tests/test_admin_products.py::test_patch_non_travel_days_zero_is_200[food] PASSED [ 23%]
+tests/test_admin_products.py::test_patch_non_travel_days_zero_is_200[spot] PASSED [ 23%]
+tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400 FAILED [ 23%]
+tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400 FAILED [ 24%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[price_decimal] FAILED [ 24%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[country] FAILED [ 24%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[region] FAILED [ 24%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[google_map_url] FAILED [ 25%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[calendar_url] FAILED [ 25%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[name] PASSED [ 25%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[slogan] PASSED [ 25%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[img1_desc] PASSED [ 26%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[feature_desc1] FAILED [ 26%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[website_url] FAILED [ 26%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[menu_name] FAILED [ 27%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_title] FAILED [ 27%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_image_desc] FAILED [ 27%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[price_decimal] FAILED [ 27%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[country] FAILED [ 28%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[region] FAILED [ 28%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[google_map_url] FAILED [ 28%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[calendar_url] FAILED [ 28%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[feature_desc1] FAILED [ 29%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[website_url] FAILED [ 29%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[menu_name] FAILED [ 29%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_title] FAILED [ 29%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_image_desc] FAILED [ 30%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[business_hours_unpadded] PASSED [ 30%]
+tests/test_admin_products.py::test_status_empty_string_is_400_not_500 PASSED [ 30%]
+tests/test_admin_products.py::test_list_status_empty_string_still_means_no_filter PASSED [ 31%]
+tests/test_admin_products.py::test_patch_waits_on_tour_lock_then_succeeds PASSED [ 31%]
+tests/test_admin_products.py::test_patch_waits_on_hotel_room_lock_then_succeeds PASSED [ 31%]
+tests/test_product_routes.py::test_guest_can_reach_public_tour_detail PASSED [ 31%]
+tests/test_product_routes.py::test_guest_tour_list_is_not_blocked_by_admin_auth PASSED [ 32%]
+tests/test_product_routes.py::test_admin_status_route_is_reachable PASSED [ 32%]
+tests/test_product_routes.py::test_admin_detail_still_requires_admin PASSED [ 32%]
+tests/test_product_routes.py::test_admin_routes_not_exposed_under_user_prefix PASSED [ 32%]
+tests/test_product_routes.py::test_public_routes_not_exposed_under_admin_prefix PASSED [ 33%]
+tests/test_product_routes.py::test_admin_patch_tour_is_reachable PASSED  [ 33%]
+tests/test_product_routes.py::test_delete_tour_releases_db_connection PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[admin-members.list] PASSED  [ 33%]
+tests/test_permission_matrix.py::test_matrix[admin-members.detail] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[admin-members.search] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[admin-members.roles] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[admin-members.coupons] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[admin-members.unbind] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.post] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.get] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.patch] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.delete] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.refund] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.list] PASSED   [ 36%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.detail] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.cancel] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[admin-product.add] PASSED   [ 37%]
+tests/test_permission_matrix.py::test_matrix[admin-product.list] PASSED  [ 37%]
+tests/test_permission_matrix.py::test_matrix[admin-product.detail] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[admin-product.status] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[admin-product.patch] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[admin-product.delete] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.get] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.upsert] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.delete] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.get] PASSED   [ 40%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.detail] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.post] PASSED  [ 40%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.update] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.expiry] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.delete] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.assign] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.list] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.detail] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.search] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.roles] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.coupons] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.unbind] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.get] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.patch] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.delete] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.refund] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.list] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.detail] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.cancel] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.add] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.list] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.detail] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.status] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.patch] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.delete] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.get] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.upsert] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.delete] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.get] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.detail] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.post] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.update] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.expiry] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.delete] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.assign] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.list] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.detail] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.search] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.roles] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.coupons] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.unbind] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.post] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.get] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.patch] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.delete] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.refund] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.list] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.detail] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.cancel] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.add] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.list] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.detail] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.status] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.patch] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.delete] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.get] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.upsert] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.delete] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.get] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.detail] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.post] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.update] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.expiry] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.delete] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.assign] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[support-members.list] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[support-members.detail] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[support-members.search] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[support-members.roles] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[support-members.coupons] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[support-members.unbind] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.post] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.get] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.patch] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.delete] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[support-orders.refund] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[support-orders.list] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[support-orders.detail] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[support-orders.cancel] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[support-product.add] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[support-product.list] PASSED [ 61%]
+tests/test_permission_matrix.py::test_matrix[support-product.detail] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[support-product.status] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[support-product.patch] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[support-product.delete] PASSED [ 62%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.get] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.upsert] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.delete] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.get] PASSED [ 63%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.detail] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.post] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.update] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.expiry] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.delete] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.assign] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-members.list] PASSED   [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-members.detail] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-members.search] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-members.roles] PASSED  [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-members.coupons] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-members.unbind] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.post] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.get] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.patch] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.delete] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-orders.refund] PASSED  [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-orders.list] PASSED    [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-orders.detail] PASSED  [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-orders.cancel] PASSED  [ 69%]
+tests/test_permission_matrix.py::test_matrix[User-product.add] PASSED    [ 69%]
+tests/test_permission_matrix.py::test_matrix[User-product.list] PASSED   [ 69%]
+tests/test_permission_matrix.py::test_matrix[User-product.detail] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix[User-product.status] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix[User-product.patch] PASSED  [ 70%]
+tests/test_permission_matrix.py::test_matrix[User-product.delete] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.get] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.upsert] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.delete] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.get] PASSED    [ 71%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.detail] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.post] PASSED   [ 72%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.update] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.expiry] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.delete] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.assign] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.list] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.detail] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.search] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.roles] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.coupons] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.unbind] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.post] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.get] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.patch] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.delete] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.refund] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.list] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.detail] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.cancel] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.add] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.list] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.detail] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.status] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.patch] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.delete] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.get] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.upsert] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.delete] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.get] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.detail] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.post] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.update] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.expiry] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.delete] PASSED [ 81%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.assign] PASSED [ 81%]
+tests/test_permission_matrix.py::test_matrix_covers_every_admin_route PASSED [ 81%]
+tests/test_permission_matrix.py::test_require_permission_without_perms_throws_at_startup PASSED [ 81%]
+tests/test_permission_matrix.py::test_upload_listing_ignores_compose_warnings_but_not_find_errors PASSED [ 82%]
+tests/test_permission_matrix.py::test_upload_listing_does_not_swallow_find_errors PASSED [ 82%]
+tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/add] PASSED [ 82%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-product_manager] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-marketing] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-support] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-product_manager] PASSED [ 83%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-marketing] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-support] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-product_manager] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-marketing] PASSED [ 84%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-support] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-product_manager] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-marketing] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-support] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-product_manager] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-marketing] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-support] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-product_manager] PASSED [ 87%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-marketing] PASSED [ 87%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-support] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-members.roles] PASSED [ 87%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-members.roles] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-members.roles] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-members.roles] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.refund] PASSED [ 88%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.refund] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.refund] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.cancel] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.cancel] PASSED [ 89%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.cancel] PASSED [ 90%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.delete] PASSED [ 90%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.delete] PASSED [ 90%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.delete] PASSED [ 90%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.status] PASSED [ 91%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.status] PASSED [ 91%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.status] PASSED [ 91%]
+tests/test_permission_matrix.py::test_demoted_support_old_token_refund_is_403 PASSED [ 92%]
+tests/test_validator_sweep.py::test_hostile_matrix_has_no_joi_default_leaks PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[cart] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[discounts] PASSED [ 92%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[checkout] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[newebpay] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.get_tourData] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userinfo.postuserSignup] PASSED [ 93%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[userProfile.patchuserprofileData] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[orders] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[purchases] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[points] PASSED [ 94%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[automation] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[collection] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.patchUserPurview] PASSED [ 95%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getUserinfo] PASSED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrders] PASSED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.getAdminOrder] PASSED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[admin.postCancelOrder] PASSED [ 96%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.get_tourSearch] PASSED [ 97%]
+tests/test_validator_sweep.py::test_middlewares_read_joi_errors_only_through_user_message[product.patch_admin_tourDetail] PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_installment_unsafe_string PASSED [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_cart_people PASSED   [ 97%]
+tests/test_validator_sweep.py::test_http_json_1e400_discount_point PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_json_1e400_checkout_used_point PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_empty_coupon_id PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-unknown] PASSED [ 98%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[user-unknown] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[discount-unknown] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_checkout_unknown_keys_and_array_root[root-array] PASSED [ 99%]
+tests/test_validator_sweep.py::test_http_search_unknown_query_key PASSED [100%]
+
+=================================== FAILURES ===================================
+______________________ test_patch_travel_days_zero_is_400 ______________________
+tests/test_admin_products.py:1118: in test_patch_travel_days_zero_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+______________ test_patch_new_room_same_title_as_existing_is_400 _______________
+tests/test_admin_products.py:1152: in test_patch_new_room_same_title_as_existing_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+__________________ test_patch_two_new_rooms_same_title_is_400 __________________
+tests/test_admin_products.py:1167: in test_patch_two_new_rooms_same_title_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"success","message":"更新成功"}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+___ test_patch_rejects_non_integer_price_and_overlong_strings[price_decimal] ___
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______ test_patch_rejects_non_integer_price_and_overlong_strings[country] ______
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______ test_patch_rejects_non_integer_price_and_overlong_strings[region] _______
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+__ test_patch_rejects_non_integer_price_and_overlong_strings[google_map_url] ___
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_patch_rejects_non_integer_price_and_overlong_strings[calendar_url] ____
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_patch_rejects_non_integer_price_and_overlong_strings[feature_desc1] ___
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____ test_patch_rejects_non_integer_price_and_overlong_strings[website_url] ____
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____ test_patch_rejects_non_integer_price_and_overlong_strings[menu_name] _____
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____ test_patch_rejects_non_integer_price_and_overlong_strings[room_title] _____
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+__ test_patch_rejects_non_integer_price_and_overlong_strings[room_image_desc] __
+tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____________ test_post_add_rejects_with_same_rules[price_decimal] _____________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+________________ test_post_add_rejects_with_same_rules[country] ________________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+________________ test_post_add_rejects_with_same_rules[region] _________________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____________ test_post_add_rejects_with_same_rules[google_map_url] _____________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____________ test_post_add_rejects_with_same_rules[calendar_url] ______________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____________ test_post_add_rejects_with_same_rules[feature_desc1] _____________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______________ test_post_add_rejects_with_same_rules[website_url] ______________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_______________ test_post_add_rejects_with_same_rules[menu_name] _______________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______________ test_post_add_rejects_with_same_rules[room_title] _______________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____________ test_post_add_rejects_with_same_rules[room_image_desc] ____________
+tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_patch_travel_days_zero_is_400 - Ass...
+FAILED tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400
+FAILED tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[price_decimal]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[country]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[region]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[google_map_url]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[calendar_url]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[feature_desc1]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[website_url]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[menu_name]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_image_desc]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[price_decimal]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[country]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[region]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[google_map_url]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[calendar_url]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[feature_desc1]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[website_url]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[menu_name]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_title]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_image_desc]
+======================= 23 failed, 354 passed in 15.69s ========================
