@@ -1,0 +1,74 @@
+# Task 13 前端突變驗證（每項突變後跑對應 E2E，確認轉紅，再還原；還原後 frontend git status 乾淨）
+# 註：4a 在初始載入就 400（assert 400 == 200，URL 帶 payment_status=），4b 同理；4c 斷言 'keyword' not in query 失敗。
+
+## 突變 1 退款按鈕不檢查 payment_status
+檔案：frontend/src/views/admin/manage/orderDetailPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'refund_button_hidden or support_cancels' -q
+FAILED e2e/test_admin_orders.py::test_support_cancels_member_pending_order[chromium]
+FAILED e2e/test_admin_orders.py::test_refund_button_hidden_for_unpaid[chromium]
+2 failed, 9 deselected in 11.39s
+結果：紅（突變被殺）
+
+## 突變 2 取消按鈕不檢查 can('order:cancel')
+檔案：frontend/src/views/admin/manage/orderDetailPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'follow_permissions' -q
+FAILED e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:cancel-\u53d6\u6d88\u8a02\u55ae-\u9000\u6b3e]
+1 failed, 1 passed, 9 deselected in 6.22s
+結果：紅（突變被殺）
+
+## 突變 3a 後台 409 逾時不重新載入
+檔案：frontend/src/views/admin/manage/orderDetailPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k overdue_conflict -q
+FAILED e2e/test_admin_orders.py::test_admin_cancel_overdue_conflict_reloads_status[chromium]
+1 failed, 10 deselected in 5.90s
+結果：紅（突變被殺）
+
+## 突變 3b 會員端 409 逾時不重新載入
+檔案：frontend/src/views/admin/userprofilePage.vue
+指令：uv run pytest e2e/test_member_center.py -k overdue_conflict -q
+FAILED e2e/test_member_center.py::test_member_cancel_overdue_conflict_reloads_status[chromium]
+1 failed, 16 deselected in 6.03s
+結果：紅（突變被殺）
+
+## 突變 4a 空狀態篩選送空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k filter_and_paging -q
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 10 deselected in 0.97s
+結果：紅（突變被殺）
+
+## 突變 4b 空日期篩選送空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k filter_and_paging -q
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 10 deselected in 0.97s
+結果：紅（突變被殺）
+
+## 突變 4c 空 keyword 送空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k filter_and_paging -q
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 10 deselected in 1.91s
+結果：紅（突變被殺）
+
+## 突變 5 first_item_title null 不處理
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k first_item_removed -q
+FAILED e2e/test_admin_orders.py::test_first_item_removed_shows_placeholder[chromium]
+1 failed, 10 deselected in 5.85s
+結果：紅（突變被殺）
+
+## 突變 6 側欄改回 replace
+檔案：frontend/src/views/admin/userprofilePage.vue
+指令：uv run pytest e2e/test_member_center.py -k sidebar_back -q
+FAILED e2e/test_member_center.py::test_sidebar_back_returns_previous_tab[chromium]
+1 failed, 16 deselected in 5.93s
+結果：紅（突變被殺）
+
+## 突變 7 會員取消按鈕不檢查 can_continue_payment
+檔案：frontend/src/views/admin/userprofilePage.vue
+指令：uv run pytest e2e/test_member_center.py -k member_cancels_pending -q
+FAILED e2e/test_member_center.py::test_member_cancels_pending_order[chromium]
+1 failed, 16 deselected in 5.88s
+結果：紅（突變被殺）
+
