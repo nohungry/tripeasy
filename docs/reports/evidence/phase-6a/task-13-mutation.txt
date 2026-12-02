@@ -72,3 +72,284 @@ FAILED e2e/test_member_center.py::test_member_cancels_pending_order[chromium]
 1 failed, 16 deselected in 5.88s
 結果：紅（突變被殺）
 
+
+
+# ===== Fix round 1（frontend 34fb7c1 之後；每項皆還原，frontend git status 乾淨）=====
+# 4a／4b 原輸出相同的原因：舊突變讓 api.js 對「空狀態」「空日期」一律送空字串，但頁面初次載入本來就是空篩選，
+#   所以兩者都在 _open_list（e2e/test_admin_orders.py:55）的初次載入就 400，從未走到「清空篩選」那一步，
+#   FAILED 行與 assertion 行完全一樣（只差 URL 的 payment_status= / date_from=）。下面 4a／4b 重跑並保留 assertion 行；
+#   M-A、M-B1~3 改在 ordersPage.vue 的 onSearch 讓「清空」沿用上次的值，只影響清空那一步，才真正驗到清空後不送參數。
+
+## M-A 清空 keyword 時沿用上次的值（只影響清空那一步）
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:353: in test_admin_orders_filter_and_paging
+E   AssertionError: assert 'keyword' not in {'keyword': ['p0-d7a90b82@example.com'], 'limit': ['20'], 'page': ['1']}
+E    +  where {'keyword': ['p0-d7a90b82@example.com'], 'limit': ['20'], 'page': ['1']} = _query(<Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=p0-d7a90b82%40example.com' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=p0-d7a90
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 2.16s
+結果：紅（突變被殺）
+
+## M-B1 清空狀態時沿用上次的值（只影響清空那一步）
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:331: in test_admin_orders_filter_and_paging
+E   AssertionError: assert 'payment_status' not in {'keyword': ['p0-2dd6ee01@example.com'], 'limit': ['20'], 'page': ['1'], 'payment_status': ['-1,0']}
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.81s
+結果：紅（突變被殺）
+
+## M-B2 清空起日時沿用上次的值（只影響清空那一步）
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:341: in test_admin_orders_filter_and_paging
+e2e/test_admin_orders.py:70: in _search
+e2e/test_admin_orders.py:65: in _search_resp
+E   AssertionError: assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=p0-ea2687e9%40example.com&date_from=2.../admin/orders?page=1&limit=20&keyword=p0-ea2687e9%40example.com&date_from=2026-12-02&date_to=2026-12-01' method='GET'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=p0-ea2687e9%40example.com&date_from=2.../admin/orders?page=1&limit=20&keyword=p0-ea2687e9%40example.com&date_from=2026-12-02&date_to=2026-12-01' method='GET'>> = <playwright._impl._sync_base.EventInfo ob
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.93s
+結果：紅（突變被殺）
+
+## M-B3 清空迄日時沿用上次的值（只影響清空那一步）
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:348: in test_admin_orders_filter_and_paging
+E   AssertionError: assert ('date_from' not in {'date_to': ['2026-12-01'], 'keyword': ['p0-351bbbd3@example.com'], 'limit': ['20'], 'page': ['1']} and 'date_to' not in {'date_to': ['2026-12-01'], 'keyword': ['p0-351bbbd3@example.com'], 'limit': ['20'], 'page': ['1']})
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.97s
+結果：紅（突變被殺）
+
+## 4a（重跑）空狀態一律送 payment_status=空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:291: in test_admin_orders_filter_and_paging
+e2e/test_admin_orders.py:55: in _open_list
+E   AssertionError: assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&payment_status=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&payment_status=' method='GET'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&payment_status=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&payment_status=' method='GET'>> = <playwright._impl._sync_base.EventInfo object at 0x7a9fa95c57f0>.value
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.06s
+結果：紅（突變被殺）
+
+## 4b（重跑）空起日一律送 date_from=空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:291: in test_admin_orders_filter_and_paging
+e2e/test_admin_orders.py:55: in _open_list
+E   AssertionError: assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_from=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_from=' method='GET'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_from=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_from=' method='GET'>> = <playwright._impl._sync_base.EventInfo object at 0x7ea789fc57f0>.value
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.05s
+結果：紅（突變被殺）
+
+## 4b2（重跑）空迄日一律送 date_to=空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:291: in test_admin_orders_filter_and_paging
+e2e/test_admin_orders.py:55: in _open_list
+E   AssertionError: assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_to=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_to=' method='GET'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_to=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&date_to=' method='GET'>> = <playwright._impl._sync_base.EventInfo object at 0x71b36a9d97f0>.value
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 1.01s
+結果：紅（突變被殺）
+
+## 4c（重跑）空 keyword 一律送 keyword=空字串
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k 'filter_and_paging' -q --tb=short
+e2e/test_admin_orders.py:353: in test_admin_orders_filter_and_paging
+E   AssertionError: assert 'keyword' not in {'keyword': [''], 'limit': ['20'], 'page': ['1']}
+E    +  where {'keyword': [''], 'limit': ['20'], 'page': ['1']} = _query(<Response url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=' request=<Request url='http://localhost:3000/api/v1/admin/orders?page=1&limit=20&keyword=' method='GET'>>)
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected in 2.06s
+結果：紅（突變被殺）
+
+## 8 退款按鈕不檢查 can(order:refund)
+檔案：frontend/src/views/admin/manage/orderDetailPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'follow_permissions' -q --tb=short
+e2e/test_admin_orders.py:215: in test_action_buttons_follow_permissions
+E   AssertionError: Locator expected to have count '0'
+E   Actual value: 1 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("admin-order-detail").get_by_role("button", name="退款", exact=True) with timeout 5000ms
+E     - waiting for get_by_test_id("admin-order-detail").get_by_role("button", name="退款", exact=True)
+E       14 × locator resolved to 1 element
+E          - unexpected value "1"
+FAILED e2e/test_admin_orders.py::test_action_buttons_follow_permissions[chromium-order:refund-\u9000\u6b3e-\u53d6\u6d88\u8a02\u55ae]
+1 failed, 1 passed, 14 deselected in 6.50s
+結果：紅（突變被殺）
+
+## F1 列表載入失敗前就先提交篩選與頁碼（還原舊行為）
+檔案：frontend/src/views/admin/manage/ordersPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'list_failure' -q --tb=short
+e2e/test_admin_orders.py:430: in test_list_failure_keeps_applied_state_consistent
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("第 2 / 2 頁，共 21 筆") with timeout 5000ms
+E     - waiting for get_by_text("第 2 / 2 頁，共 21 筆")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E         - listitem:
+E           - link "訂單管理":
+E             - /url: "#/admin/manage/orders"
+E         - listitem:
+E           - link "會員管理":
+E             - /url: "#/admin/manage/members"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 客服
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - heading "訂單管理" [level=2]
+E     - textbox "訂單編號或會員 Email": p0-8ffeadf9@example.com
+E     - checkbox "待付款"
+E     - text: 待付款
+E     - checkbox "已付款"
+E     - text: 已付款
+E     - checkbox "已取消"
+E     - text: 已取消
+E     - checkbox "已退款"
+E     - text: 已退款
+E     - checkbox "已逾時（已結轉）"
+E     - text: 已逾時（已結轉） 建立日期起
+E     - textbox "建立日期起": 2030-01-02
+E     - text: 建立日期迄
+E     - textbox "建立日期迄": 2030-01-01
+E     - button "搜尋"
+E     - table:
+E       - rowgroup:
+E         - row "訂單編號 會員 建立時間 第一個行程 應付金額 狀態":
+E           - columnheader "訂單編號"
+E           - columnheader "會員"
+E           - columnheader "建立時間"
+E           - columnheader "第一個行程"
+E           - columnheader "應付金額"
+E           - columnheader "狀態"
+E       - rowgroup:
+E         - row "0b620217 P0 測試 p0-8ffeadf9@example.com 2026/12/2 11:40:00 p3-e2f33ee2 NT$1,000 待付款":
+E           - cell "0b620217":
+E             - link "0b620217":
+E               - /url: "#/admin/manage/orders/0b620217-a7f4-4dd0-8924-80b86b00367c"
+E           - cell "P0 測試 p0-8ffeadf9@example.com"
+E           - cell "2026/12/2 11:40:00"
+E           - cell "p3-e2f33ee2"
+E           - cell "NT$1,000"
+E           - cell "待付款"
+E     - button "上一頁" [disabled]
+E     - text: 第 1 / 2 頁，共 21 筆
+E     - button "下一頁"
+E   - img
+E   - img
+FAILED e2e/test_admin_orders.py::test_list_failure_keeps_applied_state_consistent[chromium]
+1 failed, 15 deselected in 6.33s
+結果：紅（突變被殺）
+
+## F2 會員取消按鈕沒有 disabled（防連點）
+檔案：frontend/src/views/admin/userprofilePage.vue
+指令：uv run pytest e2e/test_member_center.py -k 'disabled_while_busy' -q --tb=short
+e2e/test_member_center.py:231: in test_member_cancel_button_disabled_while_busy
+E   AssertionError: Locator expected to be disabled
+E   Actual value: enabled 
+E   Call log:
+E     - Expect "to_be_disabled" get_by_test_id("order-cancel-button").first with timeout 5000ms
+E     - waiting for get_by_test_id("order-cancel-button").first
+E       14 × locator resolved to <button type="button" data-v-30cf206c="" data-testid="order-cancel-button" class="btn btn-outline-danger btn-sm"> 取消訂單 </button>
+E          - unexpected value "enabled"
+FAILED e2e/test_member_center.py::test_member_cancel_button_disabled_while_busy[chromium]
+1 failed, 18 deselected in 6.17s
+結果：紅（突變被殺）
+
+## F3a 後台只在「訂單已逾時」才重載（其他 409 不重載）
+檔案：frontend/src/views/admin/manage/orderDetailPage.vue
+指令：uv run pytest e2e/test_admin_orders.py -k 'conflict' -q --tb=short
+e2e/test_admin_orders.py:473: in test_admin_cancel_already_cancelled_conflict_reloads_status
+E   AssertionError: Locator expected to have text '已取消'
+E   Actual value: 待付款 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-order-status") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-order-status")
+E       14 × locator resolved to <dd data-v-56333397="" data-testid="admin-order-status">待付款</dd>
+E          - unexpected value "待付款"
+E   
+E   Aria snapshot:
+E   - definition: 待付款
+e2e/test_admin_orders.py:492: in test_admin_refund_already_refunded_conflict_reloads_status
+E   AssertionError: Locator expected to have text '已退款'
+E   Actual value: 已付款 
+E   Call log:
+E     - Expect "to_have_text" get_by_test_id("admin-order-status") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-order-status")
+E       14 × locator resolved to <dd data-v-56333397="" data-testid="admin-order-status">已付款</dd>
+E          - unexpected value "已付款"
+E   
+E   Aria snapshot:
+E   - definition: 已付款
+FAILED e2e/test_admin_orders.py::test_admin_cancel_already_cancelled_conflict_reloads_status[chromium]
+FAILED e2e/test_admin_orders.py::test_admin_refund_already_refunded_conflict_reloads_status[chromium]
+2 failed, 1 passed, 13 deselected in 12.32s
+結果：紅（突變被殺）
+
+## F3b 會員端只在「訂單已逾時」才重載（其他 409 不重載）
+檔案：frontend/src/views/admin/userprofilePage.vue
+指令：uv run pytest e2e/test_member_center.py -k 'conflict' -q --tb=short
+e2e/test_member_center.py:212: in test_member_cancel_already_cancelled_conflict_reloads_status
+E   AssertionError: Locator expected to contain text '已取消'
+E   Actual value: b71a93db2026/12/2 11:28:30p3-788b331f 1 項待付款NT$1,000 付款期限 2026/12/2 12:28:30 明細  繼續付款  取消訂單  
+E   Call log:
+E     - Expect "to_contain_text" get_by_test_id("order-row").filter(has_text="b71a93db") with timeout 5000ms
+E     - waiting for get_by_test_id("order-row").filter(has_text="b71a93db")
+E       14 × locator resolved to <div class="order-row" data-v-30cf206c="" data-testid="order-row">…</div>
+E          - unexpected value "b71a93db2026/12/2 11:28:30p3-788b331f 1 項待付款NT$1,000 付款期限 2026/12/2 12:28:30 明細  繼續付款  取消訂單 "
+E   
+E   Aria snapshot:
+E   - text: b71a93db2026/12/2 11:28:30 p3-788b331f 1 項 待付款 NT$1,000 付款期限 2026/12/2 12:28:30
+E   - button "明細"
+E   - button "繼續付款"
+E   - button "取消訂單"
+FAILED e2e/test_member_center.py::test_member_cancel_already_cancelled_conflict_reloads_status[chromium]
+1 failed, 1 passed, 17 deselected in 8.28s
+結果：紅（突變被殺）
+
+## F4 get_admin_order 拿掉 silentStatuses（400/404 會跳錯誤框）
+檔案：frontend/src/utils/api.js
+指令：uv run pytest e2e/test_admin_orders.py -k 'not_found' -q --tb=short
+e2e/test_admin_orders.py:454: in test_order_detail_not_found_shows_inline_message_only
+E   AssertionError: Locator expected to have count '0'
+E   Actual value: 1 
+E   Call log:
+E     - Expect "to_have_count" locator(".swal2-popup") with timeout 5000ms
+E     - waiting for locator(".swal2-popup")
+E       14 × locator resolved to 1 element
+E          - unexpected value "1"
+e2e/test_admin_orders.py:453: in test_order_detail_not_found_shows_inline_message_only
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E   Error: strict mode violation: get_by_text("查無此訂單") resolved to 2 elements:
+E       1) <p class="empty" data-v-56333397="">查無此訂單</p> aka get_by_text("查無此訂單", exact=True)
+E       2) <div id="swal2-html-container" class="swal2-html-container">查無此訂單項目</div> aka get_by_text("查無此訂單項目")
+E    
+E   Call log:
+E     - Expect "to_be_visible" get_by_text("查無此訂單") with timeout 5000ms
+E     - waiting for get_by_text("查無此訂單")
+FAILED e2e/test_admin_orders.py::test_order_detail_not_found_shows_inline_message_only[chromium-not-a-uuid-400]
+FAILED e2e/test_admin_orders.py::test_order_detail_not_found_shows_inline_message_only[chromium-random-uuid-404]
+2 failed, 14 deselected in 6.29s
+結果：紅（突變被殺）
+
