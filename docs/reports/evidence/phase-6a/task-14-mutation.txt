@@ -2,6 +2,7 @@ Task 14 突變驗證（backend 基準 ac5f8b4；每項突變只改 backend/src/c
 備註：
 - 第一次的「M6 逐筆更新、不開交易」存活（21 passed）是突變腳本的 bug（把 COMMIT 取代到新增商品函式），不是測試漏洞；修正腳本後重跑，結果見檔尾的第二段 M6。
 - 第一次的「M14 鎖不排序」存活，原因是當時沒有鎖順序的測試；補上 test_status_locks_tours_in_id_order 後重跑，結果見檔尾的第二段 M14。
+- 補充（Fix round 1）：第二段 M6 實際上連 FOR NO KEY UPDATE 鎖語句一起拿掉了（失敗斷言行顯示 holder 擋住的是逐筆 UPDATE），鑑別的是鎖而非交易；只拿掉交易的突變見檔尾 Fix round 1 段的 M20。
 - 第二段 M14 的 1 failed 之外其餘 21 passed；第二段 M6 為 4 failed。
 
 === M1 拿掉旅遊編號 tie-break ===
@@ -115,7 +116,7 @@ FAILED tests/test_admin_products.py::test_status_locks_tours_in_id_order - As...
 E   AssertionError: 較小 id 的 tour 沒有先被鎖住
 E   assert False
 
-=== M6 逐筆更新、不開交易 ===
+=== M6 逐筆更新、不開交易（第二段；補充：此突變實際上連 FOR NO KEY UPDATE 鎖語句一起拿掉了，與 Fix round 1 的 M20 不同，M20 保留鎖語句與列數檢查）===
 4 failed, 18 passed in 1.53s
 FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE]
 FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE]
@@ -131,3 +132,52 @@ E   assert False
 E   AssertionError: ['UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = $1']
 E   assert False
 
+
+
+# ===== Fix round 1 突變（backend 基準 ac5f8b4；同樣只改 backend 原始碼、重建並等 healthy 後跑 tests/test_admin_products.py、之後 git checkout 還原）=====
+
+=== M15 拿掉 limit fork（預設退回 4） ===
+FAILED tests/test_admin_products.py::test_list_default_limit_is_10 - Assertio...
+1 failed, 28 passed in 1.97s
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert 4 == 10
+E    +  where 4 = len([{'上下架狀態': 1, '價錢': 1000, '建立時間': '2026-12-02T07:58:10.969Z', '所屬國家': '測試國', ...}, {'上下架狀態': 1, '價錢': 1000, '建立時間': '2...T07:58:10.963Z', '所屬國家': '測試國', ...}, {'上下架狀態': 1, '價錢': 1000, '建立時間': '2026-12-02T07:58:10.960Z', '所屬國家': '測試國', ...}])
+
+=== M16 validator 丟掉 region ===
+FAILED tests/test_admin_products.py::test_list_country_and_region_filter_independently
+1 failed, 28 passed in 1.92s
+-- 失敗的斷言行（前 8 行）--
+E   assert 1 == 0
+
+=== M17 列表只留旅遊編號排序 ===
+FAILED tests/test_admin_products.py::test_list_primary_sort_is_created_at_desc
+1 failed, 28 passed in 1.96s
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['213aa7d3-20...4b549b9c07d2'] == ['aae24c50-e8...ebf3f620720f']
+E     
+E     At index 0 diff: '213aa7d3-2093-456a-ad28-ebf3f620720f' != 'aae24c50-e89c-41d2-82d8-4b549b9c07d2'
+E     Use -v to get more diff
+
+=== M18 menu 只留 id 排序 ===
+FAILED tests/test_admin_products.py::test_detail_menu_and_rooms_primary_sort_is_created_at
+1 failed, 28 passed in 1.93s
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['71ae71ad-8a...e1109a890cf1'] == ['aa2350ea-79...bf6ed1e74561']
+E     
+E     At index 0 diff: '71ae71ad-8a8e-46c9-83c7-bf6ed1e74561' != 'aa2350ea-7924-4716-b251-e1109a890cf1'
+E     Use -v to get more diff
+
+=== M19 rooms 只留 id 排序 ===
+FAILED tests/test_admin_products.py::test_detail_menu_and_rooms_primary_sort_is_created_at
+1 failed, 28 passed in 1.92s
+-- 失敗的斷言行（前 8 行）--
+E   AssertionError: assert ['0fd776ea-b4...32508092e75f'] == ['c1c7ed8a-9c...1ac51556d654']
+E     
+E     At index 0 diff: '0fd776ea-b461-41f9-975d-1ac51556d654' != 'c1c7ed8a-9cc7-49ed-8c84-32508092e75f'
+E     Use -v to get more diff
+
+=== M20 只拿掉 BEGIN／COMMIT（鎖語句與列數檢查保留），UPDATE 改逐筆 ===
+FAILED tests/test_admin_products.py::test_status_updates_all_rows_in_one_transaction
+1 failed, 28 passed in 1.91s
+-- 失敗的斷言行（前 8 行）--
+E   assert 2 == 1
