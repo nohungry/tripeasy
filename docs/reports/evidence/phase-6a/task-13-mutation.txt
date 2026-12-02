@@ -353,3 +353,29 @@ FAILED e2e/test_admin_orders.py::test_order_detail_not_found_shows_inline_messag
 2 failed, 14 deselected in 6.29s
 結果：紅（突變被殺）
 
+
+# ===== Fix round 2（frontend 未改；突變皆已還原，frontend git status 乾淨）=====
+
+## M-C ordersPage.vue load()：清空 keyword 的回應收到但不提交（畫面留舊結果）
+檔案：frontend/src/views/admin/manage/ordersPage.vue（在 seq 檢查後加 `if (!nextApplied.keyword && applied.value.keyword) return;`）
+指令：uv run pytest e2e/test_admin_orders.py -k filter_and_paging -q --tb=short
+e2e/test_admin_orders.py:359: in test_admin_orders_filter_and_paging
+E   AssertionError: Locator expected to be visible
+E   Actual value: None
+E     - Expect "to_be_visible" get_by_text("共 42 筆") with timeout 5000ms
+E     - waiting for get_by_text("共 42 筆")
+FAILED e2e/test_admin_orders.py::test_admin_orders_filter_and_paging[chromium]
+1 failed, 15 deselected
+結果：紅（突變被殺）
+
+## M-D userprofilePage.vue cancelOrder：確認框後立即 cancelBusy = false（請求處理中不設 busy）
+檔案：frontend/src/views/admin/userprofilePage.vue（`if (!confirmed.isConfirmed) return;` 前加 `this.cancelBusy = false;`）
+指令：uv run pytest e2e/test_member_center.py -k disabled_while_busy -q --tb=short
+e2e/test_member_center.py:245: in test_member_cancel_button_disabled_while_busy
+    expect(buttons.first).to_be_disabled()
+E   AssertionError: Locator expected to be disabled
+E   Actual value: enabled
+E     - Expect "to_be_disabled" get_by_test_id("order-cancel-button").first with timeout 5000ms
+FAILED e2e/test_member_center.py::test_member_cancel_button_disabled_while_busy[chromium]
+1 failed, 18 deselected
+結果：紅（突變被殺）
