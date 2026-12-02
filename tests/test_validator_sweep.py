@@ -63,6 +63,7 @@ const targets = [
  ['prod.getTourSearch', prod.getTourSearch, { status: '1', country: '日本', region: '東京', create_date: '2026-01-01', keyword: 'abc' }, queryVals, ['status', 'country', 'region', 'create_date', 'keyword', 'page', 'limit', 'lang']],
  ['prod.updateProduct', prod.updateProductSchema, UPD, bodyVals.concat(OVERLONG), ['product_type', 'product_item', 'product_name', 'product_slogan', 'product_description', 'product_notice', 'product_price', 'product_days', 'product_start_date', 'product_end_date', 'product_country', 'product_region', 'product_address', 'product_google_map_url', 'product_calendar_url', 'product_preference1', 'product_cover_image', 'product_img1', 'product_img1_desc', 'product_restaurant', 'product_restaurant.reservation_limit', 'product_restaurant.website_info', 'product_restaurant.website_url', 'product_restaurant.business_hours_list', 'product_restaurant.menu_items', 'product_hotel', 'product_hotel.facility_desc', 'product_hotel.rooms', 'product_detail', 'product_detail.feature_img1', 'product_detail.feature_desc1', 'product_detail.itinerary', 'product_status', 'product_hotel.rooms.0', 'product_hotel.rooms.0.hotel_room_id', 'product_hotel.rooms.0.title', 'product_hotel.rooms.0.capacity', 'product_hotel.rooms.0.room_count', 'product_hotel.rooms.0.image', 'product_hotel.rooms.0.image_desc', 'product_hotel.rooms.0.zqfoo', 'product_restaurant.menu_items.0', 'product_restaurant.menu_items.0.name', 'product_restaurant.menu_items.0.price', 'product_restaurant.menu_items.0.description', 'product_restaurant.business_hours_list.0', 'product_restaurant.business_hours_list.0.week', 'product_restaurant.business_hours_list.0.business_hours', 'product_detail.feature_desc2', 'product_detail.feature_desc3', 'product_preference2', 'product_preference3', 'product_img2_desc']],
  ['prod.updateProduct travel', prod.updateProductSchema, { ...UPD, product_item: 'travel' }, bodyVals, ['product_days', 'product_item', 'product_type']],
+ ['prod.deleteProduct', prod.delete_tourProduct, { tour_ids: [uuid] }, bodyVals, ['tour_ids']],
  ['admin.userPurview', adm.userPurviewSchema, { user_ids: [uuid], role: 'admin' }, bodyVals, ['user_ids', 'role']],
  ['prod.query(search)', prod.queryschema, { page: '1', limit: '10', sort_by: 'date', order: 'asc', lang: 'zh-TW' }, queryVals, ['type', 'item', 'tag', 'country', 'region', 'min_price', 'max_price', 'start_date', 'end_date', 'keyword', 'duration', 'page', 'limit', 'sort_by', 'order', 'lang']],
 ];
@@ -139,7 +140,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder", "product.get_tourSearch", "product.patch_admin_tourDetail"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder", "product.get_tourSearch", "product.patch_admin_tourDetail", "product.delete_tourProduct"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -155,6 +156,8 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("product", "get_tourSearch")
     elif name == "product.patch_admin_tourDetail":
         src = _handler_source("product", "patch_admin_tourDetail")
+    elif name == "product.delete_tourProduct":
+        src = _handler_source("product", "delete_tourProduct")
     elif name in ("admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"):
         src = _handler_source("admin", name.split(".")[1])
     else:

@@ -1,14 +1,14 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14、§15）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`，§15 為 `7706d9d`（`dd47a38` 與 `7706d9d` 只動 `utils/Validator/product_Validator.js`，`controllers/product.js` 與 `middlewares/product/index.js` 的行號與 `af18c24` 相同）；§1 與全檔其他節的 `controllers/checkout.js` 行號都以 `98d7d0c` 為準，`c5caa06`、`af18c24`、`dd47a38`、`7706d9d`（Task 15 與 fix round 1、2）只動 `controllers/product.js`、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`，其餘檔案的行號與 `98d7d0c` 相同）。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14、§15）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`（§14 內的 grep 清單與行號是該 commit 當時的快照，保留原值），§15 為 `135fa75`（Task 16；Task 15 當時是 `7706d9d`：`dd47a38` 與 `7706d9d` 只動 `utils/Validator/product_Validator.js`，`controllers/product.js` 與 `middlewares/product/index.js` 的行號與 `af18c24` 相同）；§1 與全檔其他節的 `controllers/checkout.js` 行號都以 `98d7d0c` 為準，`c5caa06`、`af18c24`、`dd47a38`、`7706d9d`（Task 15 與 fix round 1、2）只動 `controllers/product.js`、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`，其餘檔案的行號與 `98d7d0c` 相同；`135fa75`（Task 16）動了 `controllers/product.js`（刪除）、`controllers/cart.js`、`controllers/collection.js`、`controllers/checkout.js`（只改一段註解，行數不變）、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`、`utils/resStatus.js`：`cart.js` 與 `collection.js` 的 `catch` 各加 4 行，所以 §9、§11 與 §15 引用的兩檔行號，在 `catch` 之後的都是 `135fa75` 的值（比前一版 +4）；`product.js` 在刪除函式之後的行號比 `7706d9d` −2；`middlewares/product/index.js` 在 `:395` 之後 −1（刪 `console.log`），本檔沒有引用那一段的行號）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
-`user (FOR NO KEY UPDATE, checkout only)` → `orders (FOR UPDATE)` → `payment (FOR UPDATE)` → `orders/order_item` → `user_coupon` / `point_record` → `user_level` → `cart (FOR UPDATE)` → `cart_item` → `tour (交易表中最後一個：checkout 預鎖為 FOR KEY SHARE，依 tour_id；上下架／編輯／刪除為 FOR UPDATE，同樣依 tour_id)` → `tour 自己的子表列鎖 (tour_detail；restaurant → restaurant_business、restaurant_menu；hotel → hotel_room；排在 tour 之後，取鎖路徑見 §15 清單第 8 列與例外 3)`
+`user (FOR NO KEY UPDATE, checkout only)` → `orders (FOR UPDATE)` → `payment (FOR UPDATE)` → `orders/order_item` → `user_coupon` / `point_record` → `user_level` → `cart (FOR UPDATE)` → `cart_item` → `tour (交易表中最後一個：checkout 預鎖為 FOR KEY SHARE，依 tour_id；上下架／編輯／刪除為 FOR UPDATE，同樣依 tour_id)` → `tour 自己的子表列鎖 (tour_detail；restaurant → restaurant_business、restaurant_menu；hotel → hotel_room；排在 tour 之後，取鎖路徑見 §15 清單第 8 列與例外 3；`favorite`、`notification` 的列：刪除路徑在持有 tour 之後 DELETE 它們，見 §15 清單第 9 列與例外 2)`
 
 **`tour` 在交易表（`user` 到 `cart_item`）的規範順序中排最後；`tour` 自己的子表列鎖排在 `tour` 之後。** 取得 `tour` 的鎖（明確的 `FOR UPDATE`／`FOR KEY SHARE`，或子表 INSERT 的 FK 檢查隱含的 KEY SHARE）之後還可能等什麼，只在 §15「`tour` 取鎖路徑清單」逐路徑記錄，本檔其他位置不重述。結帳（`controllers/checkout.js`）因此把預鎖放在 `cancelPendingOrders` 之後，取鎖順序是 `user → orders → tour`；加入購物車（`cart → cart_item → tour`，`controllers/cart.js:31`、`:41`、`:53`）本來就符合。
 
-Task 16 把刪除改成交易式（`ORDER BY tour_id FOR UPDATE`）時，§15 清單第 9 列、例外 2 與例外 3 必須整段重寫。細節與四方環的歷史見 §15。
+Task 16（backend `135fa75`）已把刪除改成交易式（`ORDER BY tour_id FOR UPDATE`），§15 清單第 9 列與例外 2 已整段重寫，例外 3 已重核。細節與四方環的歷史見 §15。
 
 任何碰 `cart_item` 的交易必須先 `FOR UPDATE` 鎖其所屬 `cart`。
 
@@ -155,24 +155,26 @@ HTTP 入口 `controllers/admin.js:321-346`（BEGIN `:327`、COMMIT `:329`；P6a 
 
 ### 9. 購物車
 
-`controllers/cart.js`。三條寫入路徑都遵守「先鎖 `cart`，再碰 `cart_item`」，最後 `recalcCartTotal`（`:5-12`）UPDATE `cart`（已持有鎖）。
+`controllers/cart.js`（行號以 backend `135fa75` 為準）。三條寫入路徑都遵守「先鎖 `cart`，再碰 `cart_item`」，最後 `recalcCartTotal`（`:5-12`）UPDATE `cart`（已持有鎖）。
 
-**新增** `POST`（`:15-83`）
+**新增** `POST`（`:15-87`）
 1. INSERT `cart` `ON CONFLICT (user_id) DO NOTHING`（P5 V6 之後 `cart` 有 `UNIQUE(user_id)`）：`:26-29`；再 `cart` `FOR UPDATE`，以 `user_id` 找（一個會員至多一列，不需 `ORDER BY`）：`:30-33`
 2. `cart_item` `FOR UPDATE`，以合併鍵（同 `tour_id`、`start_date`、`room_type`）找：`:37-43`
 3. `cart_item` UPDATE 數量（`:47`）或 INSERT（`:52`）
 4. `recalcCartTotal`：`:58`
 
-**修改** `PATCH`（`:136-188`）
-1. `cart` `FOR UPDATE OF c`，以 `cart_item_id` 連回所屬 cart：`:146-150`
-2. `cart_item` `FOR UPDATE`：`:152-155`
-3. `cart_item` UPDATE：`:156`
-4. `recalcCartTotal`：`:162`
+**修改** `PATCH`（`:140-192`）
+1. `cart` `FOR UPDATE OF c`，以 `cart_item_id` 連回所屬 cart：`:150-154`
+2. `cart_item` `FOR UPDATE`：`:156-159`
+3. `cart_item` UPDATE：`:160`
+4. `recalcCartTotal`：`:166`
 
-**刪除** `DELETE`（`:86-133`）
-1. `cart` `FOR UPDATE OF c`，同上：`:95-99`
-2. `cart_item` DELETE：`:101`
-3. `recalcCartTotal`：`:107`
+**刪除** `DELETE`（`:90-137`）
+1. `cart` `FOR UPDATE OF c`，同上：`:99-103`
+2. `cart_item` DELETE：`:105`
+3. `recalcCartTotal`：`:111`
+
+**加入購物車與刪除商品競爭時 23503 轉 404（P6a）**：刪除先鎖住 `tour`（§15 清單第 9 列）時，`cart_item` INSERT（`:53`）的 FK 檢查對 `tour` 取 KEY SHARE 而排隊；刪除提交後 INSERT 丟 23503（約束 `cart_item_tour_id_fkey`），`catch`（`:75`）先 `ROLLBACK`（`:76`，釋放已持有的 `cart` 列鎖），再回 404 `查無此旅遊項目`（`:78-80`），不是 500。其他 23503 約束（例如指向 `cart` 的）不轉換，仍走 500。反向（購物車先寫入、刪除後到）見 §15 清單第 9 列：刪除在 `tour` 的 `FOR UPDATE` 上等購物車提交，提交後看到 `cart_item` 回 409。測試：`tests/test_product_delete.py::test_delete_first_then_cart_is_404`、`::test_cart_first_then_delete_is_409`（決定性，見 §15）。
 
 **列表** `GET`：不開交易、不加鎖。
 
@@ -198,7 +200,9 @@ HTTP 入口 `controllers/admin.js:321-346`（BEGIN `:327`、COMMIT `:329`；P6a 
 2. `INSERT INTO favorite … ON CONFLICT (user_id, tour_id) DO NOTHING RETURNING favorite_id`：`controllers/collection.js:75-79`。單一語句，只取該會員這一組 `(user_id, tour_id)` 的唯一索引鍵鎖。
 3. 若 DO NOTHING（沒有回傳列），不加鎖 `SELECT favorite_id … WHERE user_id = $1 AND tour_id = $2`：`controllers/collection.js:89-92`，回 200 並附原本的 `favorite_id`。SELECT 也查不到（代表那筆剛好被同時刪掉）時回到第 2 步，**最多 3 輪（首次加 2 次重試）**（`:74` 的 `attempt < 3` 迴圈），3 輪都查不到就丟錯，回 500。每一輪的 INSERT、SELECT 都是獨立、自動提交的語句，不會跨輪持有鎖，所以重試不會成環。
 
-**刪除** `DELETE /info/:favorite_id`：單一 `DELETE … WHERE favorite_id = $1 AND user_id = $2 RETURNING favorite_id`（`controllers/collection.js:115-118`）。
+**刪除** `DELETE /info/:favorite_id`：單一 `DELETE … WHERE favorite_id = $1 AND user_id = $2 RETURNING favorite_id`（`controllers/collection.js:119-122`，`135fa75`）。
+
+**新增與刪除商品競爭時 23503 轉 404（P6a）**：刪除先鎖住 `tour`（§15 清單第 9 列）時，`favorite` INSERT（`controllers/collection.js:75-79`）的 FK 檢查對 `tour` 取 KEY SHARE 而排隊；刪除提交後 INSERT 丟 23503（約束 `favorite_tour_id_fkey`），`catch`（`:103`）回 404 `查無此旅遊項目`（`:105-107`），不是 500。單句自動提交，沒有交易可 ROLLBACK；3 輪重試的迴圈（`:74`）在這個錯誤上直接跳出，不重試。測試：`tests/test_product_delete.py::test_delete_first_then_favorite_is_404`（決定性，見 §15）。
 
 **列表** `GET /info/all`：不開交易、不加鎖。
 
@@ -264,9 +268,9 @@ P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trad
 
 測試：`tests/test_order_cancel.py::test_cancel_waits_for_other_cancel_then_409`（決定性：holder 扮演先到的取消，持有 `orders` 列鎖並改成 2 不提交；請求以 `pg_stat_activity.query` 斷言卡在 `lockOrder` 的 `FOR UPDATE`，提交後回 409）、`::test_concurrent_cancel_once`（Barrier 兩個取消，`[200, 409]`）、`::test_cancel_and_summary_no_deadlock`（Barrier 取消與摘要 8 輪，取消恆 200、摘要不是 500、保留已釋放）、`::test_cancel_overdue_turns_expired`（會員、後台各一，DB 為 4 即已 COMMIT）、`::test_cancel_in_progress_is_409`、`::test_cancel_non_pending_is_409`、`::test_cancel_releases_reserved_points`、`::test_cancel_releases_reserved_coupon`。突變證據 `docs/reports/evidence/phase-6a/task-12-mutation.txt`。
 
-### 15. `tour` 與子表：`PATCH /admin/product/status`、`PATCH /admin/product/:tour_id`、結帳預鎖
+### 15. `tour` 與子表：`PATCH /admin/product/status`、`PATCH /admin/product/:tour_id`、`DELETE /admin/product`、結帳預鎖
 
-P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fix round 5 把預鎖移到取消舊單之後）；backend `7706d9d`（Task 15 編輯與 fix round 1）。本節寫上下架與編輯；Task 16（刪除）再補。
+P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fix round 5 把預鎖移到取消舊單之後）；backend `7706d9d`（Task 15 編輯與 fix round 1）；Task 16（刪除）為 backend `135fa75`，本節與清單的行號以 `135fa75` 為準（上下架、編輯一段的行號與 `7706d9d` 相同，`controllers/product.js` 在刪除函式之後的行號 −2）。本節寫上下架、編輯與刪除。
 
 上下架（`controllers/product.js:1403-1443`，`patch_tourStatus`）：
 
@@ -284,9 +288,18 @@ P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fi
 5. `COMMIT`（`:1383`）。任何一步失敗都 `ROLLBACK`。
 6. 取得 `tour` 之後還可能等什麼：見下方「`tour` 取鎖路徑清單」第 8 列與例外 3。
 
-鎖模式：照原計畫用 `FOR UPDATE`（使用者 2026-12-02 裁決；Task 14 曾改為 `FOR NO KEY UPDATE`，fix round 3 改回，Task 15 的編輯也照原計畫用 `FOR UPDATE`，只鎖單一 `tour`）。子表 INSERT 的 FK 檢查會對被引用的 `tour` 列取 `FOR KEY SHARE`，與 `FOR UPDATE` 互斥（各路徑見下方清單）。
+刪除（`controllers/product.js:1445-1522`，`delete_tourProduct`，Task 16；單一交易；`pool.connect()` 在 `try` 內（`:1457`），`finally` 以 `if (client) client.release()` 釋放（`:1519-1521`）；middleware 的存在檢查是不加鎖的 `SELECT`，回 404 `查無此項目`，鎖內另有筆數檢查）：
 
-結帳預鎖（fix round 4 加入、fix round 5 移位）：結帳 `controllers/checkout.js:50-53` 在 `cancelPendingOrders`（`:43`）之後、讀行程狀態（`:55`）與逐筆 INSERT `order_item`（`:83`）之前，先對購物車內所有不重複的 `tour_id` 一趟 `SELECT tour_id FROM tour WHERE tour_id = ANY($1) ORDER BY tour_id FOR KEY SHARE`，持有到 COMMIT（`:99`）。沒有這一步時，`order_item` 逐筆 INSERT 的 FK 檢查依 `cart_item_id` 順序（隨機 uuid，不是 `tour_id` 順序）各取一個 `tour` 的 KEY SHARE，與依 `tour_id` 取 `FOR UPDATE` 的多筆上下架順序相反，會成環（40P01，已重現）。現在兩邊都依 `tour_id` 遞增取 `tour` 鎖，`tour` 與 `tour` 之間不會反向；逐筆 INSERT 時 KEY SHARE 已持有（清單第 4 列）。Task 16 的多筆刪除（`ORDER BY tour_id FOR UPDATE`）同樣受惠。
+1. `BEGIN`（`:1458`）；`tour_ids` 先去重（`:1455`）。
+2. `SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE`（`:1459-1462`）：這是連線上的第一個鎖，取得它之前本交易沒有持有任何鎖。鎖到的列數少於去重後的 id 數（middleware 檢查之後、鎖之前有行程被刪）→ `ROLLBACK`（`:1465`）、404 `查無此項目`（`:1466`）。
+3. 引用檢查：對 `order_item`、`cart_item`、`review`、`hidden_play`（`DELETE_BLOCKING_TABLES`，`:1446`）各一句不加鎖的 `SELECT DISTINCT tour_id … WHERE tour_id = ANY($1)`（`:1472-1475`）；任一命中 → `ROLLBACK`（`:1480`）、409 `行程已被訂單、購物車、評論或秘境分享引用，請改用下架`，`data.blocked = [{ tour_id, reasons }]`，依 `tour_id` 遞增、`reasons` 依上列表名順序（`:1478-1481`）。
+4. 九句 DELETE（`:1487-1497` 的陣列，`:1498-1500` 逐句執行）：`favorite`（`:1488`）、`notification`（`:1489`）、`tour_detail`（`:1490`）、`restaurant_business`（`:1491`）、`restaurant_menu`（`:1492`）、`restaurant`（`:1493`）、`hotel_room`（`:1494`）、`hotel`（`:1495`）、`tour`（`:1496`），全部 `WHERE … tour_id = ANY($1)`（或以 `restaurant_id`／`hotel_id` 子查詢）。
+5. `COMMIT`（`:1501`）。`catch`：`ROLLBACK`（`:1510`）；`error.code === '23503'`（防禦；鎖住 `tour` 之後不該撞外鍵）→ 409 同一句訊息，沒有 `data`（`:1513-1515`）。
+6. 取得 `tour` 之後還可能等什麼：見下方「`tour` 取鎖路徑清單」第 9 列與例外 2。
+
+鎖模式：照原計畫用 `FOR UPDATE`（使用者 2026-12-02 裁決；Task 14 曾改為 `FOR NO KEY UPDATE`，fix round 3 改回，Task 15 的編輯也照原計畫用 `FOR UPDATE`，只鎖單一 `tour`；Task 16 的刪除同樣用 `FOR UPDATE`，依 `tour_id` 一趟鎖多列）。子表 INSERT 的 FK 檢查會對被引用的 `tour` 列取 `FOR KEY SHARE`，與 `FOR UPDATE` 互斥（各路徑見下方清單）。
+
+結帳預鎖（fix round 4 加入、fix round 5 移位）：結帳 `controllers/checkout.js:50-53` 在 `cancelPendingOrders`（`:43`）之後、讀行程狀態（`:55`）與逐筆 INSERT `order_item`（`:83`）之前，先對購物車內所有不重複的 `tour_id` 一趟 `SELECT tour_id FROM tour WHERE tour_id = ANY($1) ORDER BY tour_id FOR KEY SHARE`，持有到 COMMIT（`:99`）。沒有這一步時，`order_item` 逐筆 INSERT 的 FK 檢查依 `cart_item_id` 順序（隨機 uuid，不是 `tour_id` 順序）各取一個 `tour` 的 KEY SHARE，與依 `tour_id` 取 `FOR UPDATE` 的多筆上下架順序相反，會成環（40P01，已重現）。現在兩邊都依 `tour_id` 遞增取 `tour` 鎖，`tour` 與 `tour` 之間不會反向；逐筆 INSERT 時 KEY SHARE 已持有（清單第 4 列）。Task 16 的多筆刪除（`ORDER BY tour_id FOR UPDATE`，`:1460`）也依 `tour_id` 遞增取 `tour` 鎖。
 
 **fix round 4 的放置曾引入四方環（fix round 5 已消除）**：預鎖放在 `cancelPendingOrders` 之前時，結帳變成「持有 `tour` 的 KEY SHARE，再在 `cancelPendingOrders`（`utils/trade.js:229`）等 `orders`」，多了 `tour → orders` 這條等待邊。它可以與下面三條路徑組成四方環（由讀碼推論，未重現；整個四方環沒有決定性測試，牽涉四方，但環上第 1 條邊「持有 `tour` 等 `orders`」已由 `tests/test_checkout_tour_lock.py::test_checkout_holds_no_tour_lock_while_waiting_for_orders` 守住）：
 
@@ -297,13 +310,13 @@ P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fi
 
 C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cancelPendingOrders` 之後（`controllers/checkout.js:43` → `:50-53`），結帳的取鎖順序變成 `user → orders → tour`，取得 `tour` 之後的等待見下方「`tour` 取鎖路徑清單」第 2 列。預鎖移位後，上面的環在第 1 條邊斷開；該邊的測試見清單第 2 列。
 
-無環的論證（針對 `tour`，建立在 grep 結果上）：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src`（HEAD `7706d9d`）共 27 個命中，其中 7 個是 `//` 行註解（`controllers/admin.js:293`、`controllers/checkout.js:40`、`controllers/product.js:1344`、`:1411`、`middlewares/product/index.js:328`、`utils/roles.js:4`、`utils/trade.js:20`），排除後是 20 處明確上鎖語句；`controllers/product.js:820-1046` 的區塊註解內沒有命中。鎖 `tour` 的有三處：`controllers/product.js:1254`（編輯，`FOR UPDATE`，單一列）、`:1414`（上下架，`FOR UPDATE`，依 `tour_id`）與 `controllers/checkout.js:51`（`FOR KEY SHARE`，依 `tour_id`）；其中編輯的 `:1254` 只鎖一列，是交易的第一個鎖。鎖 `hotel_room` 的只有 `controllers/product.js:1355`（編輯）。其餘 16 處鎖的是 `user_coupon`（`controllers/admin.js:304`）、`cart`／`cart_item`（`controllers/cart.js:31`、`:41`、`:97`、`:148`、`:153`；`utils/trade.js:384`）、`user`（`controllers/checkout.js:29`、`controllers/userinfo.js:159`、`utils/roles.js:16`）、`payment`（`controllers/newebpay.js:150`）、`orders`（`utils/trade.js:24`、`:26`、`:229`）、`user_coupon`（`utils/trade.js:303`）、`user_level`（`utils/trade.js:314`）。
+無環的論證（針對 `tour`，建立在 grep 結果上）：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" HEAD -- src`（HEAD `135fa75`）共 28 個命中，其中 7 個是 `//` 行註解（`controllers/admin.js:293`、`controllers/checkout.js:40`、`controllers/product.js:1344`、`:1411`、`middlewares/product/index.js:328`、`utils/roles.js:4`、`utils/trade.js:20`），排除後是 21 處明確上鎖語句；`controllers/product.js:820-1046` 的區塊註解內沒有命中。鎖 `tour` 的有四處：`controllers/product.js:1254`（編輯，`FOR UPDATE`，單一列）、`:1414`（上下架，`FOR UPDATE`，依 `tour_id`）、`:1460`（刪除，`FOR UPDATE`，依 `tour_id`）與 `controllers/checkout.js:51`（`FOR KEY SHARE`，依 `tour_id`）；其中編輯的 `:1254` 只鎖一列，編輯、上下架與刪除的 `tour` 鎖都是那條連線取得的第一個鎖。鎖 `hotel_room` 的只有 `controllers/product.js:1355`（編輯）。其餘 16 處鎖的是 `user_coupon`（`controllers/admin.js:304`）、`cart`／`cart_item`（`controllers/cart.js:31`、`:41`、`:101`、`:152`、`:157`；`utils/trade.js:384`）、`user`（`controllers/checkout.js:29`、`controllers/userinfo.js:159`、`utils/roles.js:16`）、`payment`（`controllers/newebpay.js:150`）、`orders`（`utils/trade.js:24`、`:26`、`:229`）、`user_coupon`（`utils/trade.js:303`）、`user_level`（`utils/trade.js:314`）。Task 16 重核：刪除路徑新增的明確鎖只有 `:1460` 一處；`cart.js` 與 `collection.js` 只多了 `catch` 內的 404 分支，沒有新增鎖語句（`cart.js` 的鎖行號因此在 `:97`、`:148`、`:153` 之後位移為 `:101`、`:152`、`:157`）。
 
 **`tour` 取鎖路徑清單**
 
-每一列是一條會對 `tour` 取鎖的路徑，明確上鎖與隱含 FK KEY SHARE 都算；行號為 `7706d9d`（`controllers/checkout.js`、`cart.js` 等非 Task 15 檔案與 `98d7d0c` 相同）。**取得 `tour` 之後還可能等什麼，只以本表最後一欄為準，全檔其他位置一律指向本表。** 最後一欄只能填「無」、「見例外 1」、「見例外 2」、「見例外 3」，後接理由。
+每一列是一條會對 `tour` 取鎖的路徑，明確上鎖與隱含 FK KEY SHARE 都算；行號為 `135fa75`（Task 16；`controllers/checkout.js` 與 `98d7d0c` 相同，`controllers/cart.js` 在 `catch` 之後比 `98d7d0c` +4，`controllers/product.js` 的編輯與上下架行號與 `7706d9d` 相同，刪除與刪除之後的行號是 `135fa75` 的值）。**取得 `tour` 之後還可能等什麼，只以本表最後一欄為準，全檔其他位置一律指向本表。** 最後一欄只能填「無」、「見例外 1」、「見例外 2」、「見例外 3」，後接理由。
 
-範圍：`git -C backend grep` 對 `tour` 本表的 INSERT／UPDATE／DELETE（`product.js:640`、`:1269`、`:1423`、`:1464`、`:1487`、`:1506`），加上上列三處明確鎖，以及 9 張子表的 INSERT。`controllers/product.js:820-1046` 是區塊註解（`post_Touradd` 未匯出，`:1614` 是 `// post_Touradd,`），其中的 `INSERT tour`（`:951`）與子表 INSERT（`:961`、`:977`、`:1010`）不是執行路徑，不列入。`:1423` 的 UPDATE 在第 1 列的同一交易內，`:1269` 的 UPDATE 在第 8 列的同一交易內。
+範圍：`git -C backend grep` 對 `tour` 本表的 INSERT／UPDATE／DELETE（`product.js:640`、`:1269`、`:1423`、`:1496`），加上上列四處明確鎖，以及 9 張子表的 INSERT。`controllers/product.js:820-1046` 是區塊註解（`post_Touradd` 未匯出，`:1612` 是 `// post_Touradd,`），其中的 `INSERT tour`（`:951`）與子表 INSERT（`:961`、`:977`、`:1010`）不是執行路徑，不列入。`:1423` 的 UPDATE 在第 1 列的同一交易內，`:1269` 的 UPDATE 在第 8 列的同一交易內，`:1496` 的 DELETE 在第 9 列的同一交易內。
 
 | # | 路徑 | 語句（`file:line`） | 鎖模式 | 在交易內？ | 取得 `tour` 之後還可能等什麼 |
 |---|---|---|---|---|---|
@@ -312,40 +325,42 @@ C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cance
 | 3 | 加入購物車的 `cart_item` INSERT | `controllers/cart.js:53` | 隱含 `FOR KEY SHARE`（FK 檢查） | 是（`BEGIN` `:23`、`COMMIT` `:60`） | 無。只有 `:41` 的 `FOR UPDATE` 鎖到零列才走 `:53`（有符合的既有列走 `:48` UPDATE，不取 `tour`），所以此時沒有持有任何 `cart_item` 列；INSERT 的另一個 FK（`cart`）指向 `:31` 本交易已 `FOR UPDATE` 的列；其後 `:58` `recalcCartTotal` 只 UPDATE 同一列 `cart`，接著 `COMMIT`。 |
 | 4 | 結帳的 `order_item` INSERT | `controllers/checkout.js:83` | 隱含 `FOR KEY SHARE`（FK 檢查） | 是（同第 2 列） | 無。每筆 `row.tour_id` 都在預鎖集合內（`lines` 限制在 `ci.tour_id = ANY($3)`，與預鎖同一個陣列，`:63`、`:65`），KEY SHARE 已在第 2 列持有；另一個 FK（`orders`）指向 `:75` 本交易剛建的列。結帳是唯一在同一交易內對多個 `tour` 取 KEY SHARE 的路徑，其餘子表 INSERT 各只引用一個 `tour`。 |
 | 5 | `notification` INSERT | `controllers/admin.js:140`、`controllers/promotion.js:107` | 隱含 `FOR KEY SHARE`（FK 檢查） | 否（`pool.query` 單句自動提交；`admin.js:139-144` 一次送出多句、各自獨立；`promotion.js:95-123` 迴圈逐句 `await`） | 無。單句，語句之外不持有任何鎖；`notification` 只有 `tour_id` 一個 FK（`migrations/V1__tripeasy_sql.sql:214`）。 |
-| 6 | `favorite`／`review`／`hidden_play` INSERT | `controllers/collection.js:76`、`controllers/product.js:1550`、`:1582` | 隱含 `FOR KEY SHARE`（FK 檢查；同一句另對 `user` 取 KEY SHARE） | 否（`pool.query` 單句自動提交） | 見例外 1。雙 FK，可能持有 `tour` 的 KEY SHARE 再等 `user`。 |
+| 6 | `favorite`／`review`／`hidden_play` INSERT | `controllers/collection.js:76`、`controllers/product.js:1548`、`:1580` | 隱含 `FOR KEY SHARE`（FK 檢查；同一句另對 `user` 取 KEY SHARE） | 否（`pool.query` 單句自動提交） | 見例外 1。雙 FK，可能持有 `tour` 的 KEY SHARE 再等 `user`。 |
 | 7 | `post_admin_product` 的子表 INSERT（`tour_detail`、`restaurant`、`hotel`） | `controllers/product.js:673`、`:700`、`:747`（同一交易 `:640` INSERT 新 `tour`） | 隱含 `FOR KEY SHARE`，引用同一交易 `:640` 新建的 `tour` | 是（`BEGIN` `:631`、`COMMIT` `:780`） | 無。`:640` 到 `COMMIT` 之間只有 INSERT（含 `restaurant_business`、`restaurant_menu`、`hotel_room`），引用的都是本交易新建的列（`tour`、`restaurant`、`hotel`），別的交易看不到這些列、不可能持有它們的鎖；沒有 SELECT、UPDATE 或明確鎖。 |
 | 8 | 編輯（`patch_tourInfo`） | `controllers/product.js:1254` | 明確 `FOR UPDATE`，單一 `tour` 列（`WHERE tour_id = $1`），交易的第一個鎖；其後 `UPDATE tour`（`:1269`）是同一列 | 是（`BEGIN` `:1250`、`COMMIT` `:1383`） | 見例外 3。取得 `tour` 之後只會為本 `tour` 自己的子表列（`tour_detail`；`restaurant` → `restaurant_business`、`restaurant_menu`；`hotel` → `hotel_room`）排隊，不取任何其他表的鎖，也不再請求任何 `tour`。 |
-| 9 | 現行 `DELETE tour`（`delete_tourProduct`） | `controllers/product.js:1464`、`:1487`、`:1506` | 刪除列鎖（與 `FOR UPDATE` 同級） | 否（`:1451` 只有 `pool.connect()`，沒有 `BEGIN`，每句自動提交；一次一個 `tour`） | 見例外 2。RI 檢查對子表列取 KEY SHARE，可能等持有子列鎖的交易。 |
+| 9 | 刪除（`delete_tourProduct`） | `controllers/product.js:1460` | 明確 `FOR UPDATE`，`ORDER BY tour_id`，一句鎖多列；其後 `DELETE FROM tour`（`:1496`）是同批已鎖的列 | 是（`BEGIN` `:1458`、`COMMIT` `:1501`） | 見例外 2。同一個交易內，取得 `tour` 之後依序：不加鎖地讀 `order_item`、`cart_item`、`review`、`hidden_play`（`:1472-1475`，不等鎖）；DELETE `favorite`（`:1488`）與 `notification`（`:1489`），可能等其他交易單句寫入的列鎖；DELETE 六張子表（`:1490-1495`），列鎖在 `tour` 之後才取、別的路徑被 `tour` 鎖擋在前面；最後 `DELETE FROM tour`（`:1496`）。 |
 
-**清單第 6、8、9 列的三類例外**
+**清單第 6、9、8 列的三類例外**（編號沿用：例外 1 對第 6 列，例外 2 對第 9 列，例外 3 對第 8 列）
 
 1. **雙 FK 的單句 INSERT**（清單第 6 列）。一個 INSERT 對 `user` 與 `tour` 各取 KEY SHARE，先後順序不論，都可能持有 `tour` 的 KEY SHARE 再等 `user`。為什麼不成環：
    - 前提：`user` 列的 KEY SHARE 除了與 `FOR UPDATE` 互斥，也與 DELETE、改 key 的 UPDATE 互斥。key 指任何非部分、非表達式唯一索引的欄位（含主鍵）；`user` 上就是 `user_id`。所以要確認這兩類語句不存在。以下以 `git -C backend grep`（HEAD `98d7d0c`）核對：(a) 程式沒有任何 `DELETE FROM "user"`（`git -C backend grep -nE 'DELETE\s+FROM\s+(public\.)?"user"' -- src migrations` 無命中；刪 `user` 列只可能是手動 SQL，不在應用程式路徑內；`migrations` 沒有任何 `ON DELETE` 子句（無級聯刪除））；(b) 沒有改 `user_id` 的 UPDATE（對 `"user"` 的 UPDATE 只有 `controllers/userinfo.js:95`、`:176`、`:190`、`controllers/userProfile.js:55`、`middlewares/userinfo/index.js:122`、`:316`、`:394` 與 `utils/roles.js` 的改角色，SET 的欄位是 `login_attempts`、`locked_datetime`、`login_method`、`password`、`avatar_url`、`updated_at`、`name`、`preference1~3`、`role`，沒有 `user_id`）；(c) `user_email_lower_key` 是 `lower(email)` 的表達式唯一索引（`migrations/V3__p2_user_auth.sql:3`），不符合 key 的定義，UPDATE `email` 不算改 key。
    - 所以 `user` 列上會擋 KEY SHARE 的只剩明確的 `FOR UPDATE`：`user` 的明確鎖只有 `controllers/checkout.js:29`、`utils/roles.js:16`（都是 `FOR NO KEY UPDATE`，不與 KEY SHARE 互斥）與 `controllers/userinfo.js:159`（Google 登入，`FOR UPDATE`）。這些 INSERT 因此只可能等 Google 登入的交易。
    - 那條 Google 登入交易（`:155` BEGIN 到 `:227` COMMIT）對交易表只 INSERT 新列（含 `point_record`，`:217`；新使用者的 `user_level`，`:213`），不等交易表既有列的鎖；其餘是自己已鎖的 `user` 列（`:176`、`:190` UPDATE）與 `socialLogin`（`:183`、`:197`、`:221`）、新使用者的 INSERT `user`（`:206`）。它不取任何 `tour` 鎖，也不等持有 `tour` 的交易，等待鏈在它結束。
-2. **現行 `DELETE tour`**（清單第 9 列）。刪父列時 FK 的 RI 檢查對 9 張子表中引用該 `tour` 的列取 KEY SHARE，所以它持有該 `tour` 列的同時，可能等持有子列鎖的交易。為什麼不成環，從以下前提推：
-   - 前提 a：子列的 KEY SHARE 只和 `FOR UPDATE`、DELETE、會改 key 的 UPDATE 互斥。key 指任何非部分、非表達式唯一索引的欄位（含主鍵）：`favorite` 的 `(user_id, tour_id)`（`favorite_user_tour_key`）算，`review_user_tour_key` 是部分索引（`WHERE tour_id IS NOT NULL`）不算。子表上沒有改 key 的 UPDATE：`controllers/product.js:1290`（`tour_detail`：`feature_img1~3`、`feature_desc1~3`、`itinerary`）、`:1302`（`restaurant`：`reservation_limit`、`website_info`、`website_url`）、`:1332`（`hotel`：`facility_desc` 等 6 個 `*_desc`）的 SET 欄位不含主鍵或唯一索引欄位，下方前提 c 列的其餘子表 UPDATE 同理（讀碼核對 SET 欄位）。
-   - 前提 b：`delete_tourProduct` 沒有 `BEGIN`（`controllers/product.js:1451` 只有 `pool.connect()`），每句自動提交。它先刪子表（`:1460`、`:1483`、`:1502`）再刪 `tour`；刪子表時不對父表做 FK 檢查，語句結束鎖就釋放，所以它刪 `tour` 時不持有任何子列鎖，也不持有別的 `tour` 列。
-   - 前提 c：子表上的非 key UPDATE（`utils/trade.js:132` `order_item`、`controllers/admin.js:223`／`controllers/promotion.js:113` `notification`、`controllers/cart.js:48`／`:157` `cart_item`、`controllers/product.js:1290`／`:1302`／`:1332` `tour_detail`／`restaurant`／`hotel`）取的是 `FOR NO KEY UPDATE`，不擋 KEY SHARE。`cart.js:48`／`:157` 與同交易 `:41`／`:153` 的 `FOR UPDATE` 作用在同一列，擋 KEY SHARE 的是那兩句 `FOR UPDATE`，不是這兩句 UPDATE。
-   - 所以會擋 `DELETE tour` 的只有子列上的 `FOR UPDATE` 與 DELETE（單句自動提交的 DELETE 語句結束即釋放，不跨語句持有）。對照清單：沒有任何一列會在持有子列的 `FOR UPDATE`／DELETE 鎖時請求 `tour`。第 1 列只持有 `tour` 列；第 2、4 列對 `cart_item` 只做不加鎖的讀取，對 `order_item` 只有前提 c 的 `NO KEY UPDATE`；第 3 列只有 `:41` 鎖到零列才請求 `tour`，沒有持有 `cart_item` 列；第 5、6 列是單句，語句之外不持有鎖；第 7 列只引用本交易新建的列；第 8 列（編輯）會持有 `restaurant_business`、`restaurant_menu` 的 DELETE 鎖與 `hotel_room` 的 `FOR UPDATE`，但這三張表不是 `tour` 的直接子表（FK 指向 `restaurant`、`hotel`），`DELETE tour` 的 RI 檢查不會碰它們；編輯對 `tour_detail`、`restaurant`、`hotel` 只做前提 c 的 `NO KEY UPDATE`，而且 `tour` 已在 `:1254` 先取得、之後不再請求任何 `tour`；第 9 列本身見前提 b。因此沒有從 `tour` 回到子列鎖持有者的等待邊，不成環。
-   - 子列鎖持有者取得鎖之後的等待（`cart_item` 的 `controllers/cart.js:41`、`:153`、`:102`，`utils/trade.js:386`）由規範順序與 §6（步驟 5 至 7）、§9 涵蓋，本段不重述。
+2. **刪除的子資料 DELETE**（清單第 9 列）。刪除持有該批 `tour` 的 `FOR UPDATE`（`controllers/product.js:1460`）之後，在同一個交易內執行四句不加鎖的引用查詢（`:1472-1475`）與九句 DELETE（`:1488-1496`）。核對結果（HEAD `135fa75`）：
+   - 前提 a（別的交易在本交易持有 `tour` 鎖時，不能對這批 `tour` 新增子列）：對 `tour` 取 KEY SHARE 的子表 INSERT（清單第 3、4、5、6 列；第 7 列只引用自己新建的 `tour`）在 `tour` 被 `FOR UPDATE` 期間只能排隊。它們若在本交易取得 `tour` 之前就已取得 KEY SHARE，則由 `:1460` 這一句等它們提交，之後的引用查詢以新的語句快照看得到它們的列（READ COMMITTED）；若在之後，則等到本交易提交，`tour` 已被刪除，FK 檢查丟 23503（加入購物車與收藏轉 404，見 §9、§11；`notification` INSERT 沒有轉換，回 500，見 Task 16 報告觀察項；`review`、`hidden_play` 要先買過才能寫，有 `order_item` 時刪除一定回 409，不會競爭，spec §13 第 5 點）。所以本交易看到的引用就是最終結果，檢查到刪除之間不會多出引用。
+   - 前提 b：引用查詢（`:1472-1475`）是不加鎖的 `SELECT`，不等列鎖。`cart_item`、`order_item` 只讀不鎖，所以刪除沒有「持有 `tour` 再等 `cart`／`cart_item`／`orders`」這種邊。
+   - 前提 c（`favorite`）：寫入語句只有 `controllers/collection.js:76`（INSERT，新列；`ON CONFLICT DO NOTHING`）與 `:120`（DELETE `WHERE favorite_id = $1 AND user_id = $2`），皆 `pool.query` 單句自動提交，沒有 UPDATE（`git -C backend grep -nEi '(INSERT INTO|UPDATE|DELETE FROM)\s+(public\.)?"?(favorite|notification)"?\b' HEAD -- src`）。本交易的 `DELETE FROM favorite`（`:1488`）只可能等 `:120` 那一句的列鎖，該句不再請求任何其他鎖；INSERT 的新列對本交易的快照不可見，不等。
+   - 前提 d（`notification`）：寫入語句只有 `controllers/admin.js:140`（INSERT）、`:223`（UPDATE `SET change_desc … WHERE tour_id = $2`）、`:247`（DELETE `WHERE tour_id = $1`）與 `controllers/promotion.js:107`（INSERT）、`:113`（UPDATE，不改 `tour_id`）、`:145`（DELETE `WHERE tour_id = ANY($1::uuid[])`），皆 `pool.query` 單句自動提交（`admin.js:139-144`、`:222-226`、`:246-249` 以 `Promise.all` 各自取得連線；`promotion.js:95-123` 迴圈逐句 `await`）。UPDATE 與 DELETE 只持有 `notification` 列鎖到語句結束，不請求 `tour` 或其他表的鎖（UPDATE 不改 `tour_id`，不做 FK 檢查）；INSERT 見前提 a。所以本交易的 `DELETE FROM notification`（`:1489`）只可能等這幾句的列鎖。
+   - 前提 e（`tour_detail`、`restaurant`、`restaurant_business`、`restaurant_menu`、`hotel`、`hotel_room`）：寫入者只有新增商品（INSERT 新列，清單第 7 列）、編輯（清單第 8 列，列鎖在 `:1254` 取得 `tour` 之後才取）與本刪除（本節「例外 3」的 grep，HEAD `135fa75`）。編輯與刪除對同一個 `tour` 都先取 `FOR UPDATE`（`:1254`、`:1460`），互斥，所以本交易 DELETE 這六張表（`:1490-1495`）時，不會有編輯持有它們的列鎖；這六張表被 FK 引用的只有三條（`restaurant_business`、`restaurant_menu` → `restaurant`，`hotel_room` → `hotel`，查 `pg_constraint` 的 `confrelid`；`tour_detail`、`restaurant_menu`、`restaurant_business`、`hotel_room` 不被任何 FK 引用，`favorite`、`notification` 也不被引用），沒有別的表的 FK 檢查會對它們取鎖。原「檢查結果」第 8 點的 `hotel_room` 已知缺口因此消除。
+   - 前提 f（`DELETE FROM tour` 的 RI 檢查，`:1496`）：9 條 FK（`tour_detail`、`restaurant`、`hotel`、`notification`、`cart_item`、`order_item`、`review`、`hidden_play`、`favorite` 的 `*_tour_id_fkey`，查 `pg_constraint` 的 `confrelid`，皆無 `ON DELETE`）的檢查對仍存在的子列取 `FOR KEY SHARE`。`tour_detail`、`restaurant`、`hotel`、`notification`、`favorite` 的列在本交易內已先刪（`:1488-1495`），查不到；`order_item`、`cart_item`、`review`、`hidden_play` 在 `:1472-1475` 已確認沒有列，且前提 a 保證之後不會出現。所以這一步沒有列可鎖，不等。
+   - 不成環：刪除取得 `tour` 之前，連線上沒有持有任何鎖（`:1458` `BEGIN` 之後第一句就是 `:1460`）；`tour` 與 `tour` 之間依 `tour_id` 遞增（與上下架 `:1414`、結帳預鎖 `controllers/checkout.js:51` 同序），等待 `tour` 的對象與其後的等待見清單第 1、2、3、5、6、8 列：第 5、6 列的單句 INSERT 也會持有 KEY SHARE，其中第 6 列另可能再等 `user`（例外 1，等待鏈在 Google 登入交易結束）；這些單句在 `tour` 上排隊時，不持有本交易會請求的任何列鎖（它們的新列對本交易不可見）。取得之後，唯一可能等的是前提 c、d 的單句語句（`favorite`、`notification` 的列鎖），那些語句在 `tour`、`cart`、`orders`、`user` 上不持有也不請求鎖，所以沒有從它們回到刪除或 `tour` 的邊。與加入購物車：購物車持有 `cart` 再請求 `tour`（清單第 3 列），刪除持有 `tour` 之後不請求 `cart`，所以兩者只會是「購物車等刪除」（購物車回 404）或「刪除等購物車」（刪除回 409），不會互等。測試：`tests/test_product_delete.py::test_cart_first_then_delete_is_409`、`::test_delete_first_then_cart_is_404`、`::test_delete_first_then_favorite_is_404`（決定性）。
+   - **已知缺口（推定，尚未重現，不寫測試，本 Task 不修）：`notification` 的多列單句互等。** 本交易的 `DELETE FROM notification WHERE tour_id = ANY($1)`（`:1489`）、`promotion.js:145`（多 tour 的 DELETE）與 `admin.js:223`（同一行程可能有多列 `notification`）都是多列單句，各自依掃描順序逐列取列鎖；後兩者不持有 `tour`，所以 `tour` 鎖擋不住它們。兩句若以相反順序鎖同一批 `notification` 列才會互等。三句都是以 `tour_id` 過濾同一張表，計畫通常相同，但沒有證明。`promotion.js:145` 與 `admin.js:223` 彼此原本就有同樣的可能，不是本 Task 新增的。
+   - 子列鎖持有者取得鎖之後的等待（`cart_item` 的 `controllers/cart.js:41`、`:157`、`:106`，`utils/trade.js:386`）由規範順序與 §6（步驟 5 至 7）、§9 涵蓋，本段不重述。
 
-3. **編輯的子表列鎖**（清單第 8 列）。編輯持有 `tour` 的 `FOR UPDATE`（`controllers/product.js:1254`）之後，會為本 `tour` 自己的子表列排隊：`tour_detail`、`restaurant`、`hotel` 的 UPDATE（`:1290`、`:1302`、`:1332`，`FOR NO KEY UPDATE` 等級），`restaurant_business`／`restaurant_menu` 的 DELETE 與 INSERT（`:1312`、`:1315`、`:1320`、`:1323`），`hotel_room` 的 `FOR UPDATE`、UPDATE、INSERT（`:1355`、`:1365`、`:1375`）。規範順序把這些子表排在 `tour` 之後；為什麼不成環，要確認「持有這些表列鎖的每一個路徑，事後都不會回頭等 `tour`」。**這個論證只就「回到 `tour` 的等待邊」而言**；`hotel_room` 多列之間的取鎖順序（編輯與現行刪除）不經過 `tour`，不在本論證範圍，見「檢查結果」第 8 點的已知缺口。核對方式與結果（HEAD `7706d9d`）：
+3. **編輯的子表列鎖**（清單第 8 列）。編輯持有 `tour` 的 `FOR UPDATE`（`controllers/product.js:1254`）之後，會為本 `tour` 自己的子表列排隊：`tour_detail`、`restaurant`、`hotel` 的 UPDATE（`:1290`、`:1302`、`:1332`，`FOR NO KEY UPDATE` 等級），`restaurant_business`／`restaurant_menu` 的 DELETE 與 INSERT（`:1312`、`:1315`、`:1320`、`:1323`），`hotel_room` 的 `FOR UPDATE`、UPDATE、INSERT（`:1355`、`:1365`、`:1375`）。規範順序把這些子表排在 `tour` 之後；為什麼不成環，要確認「持有這些表列鎖的每一個路徑，事後都不會回頭等 `tour`」。**這個論證只就「回到 `tour` 的等待邊」而言**；`hotel_room` 多列之間的取鎖順序：編輯（`:1254`）與刪除（`:1460`）對同一個 `tour` 都先取 `FOR UPDATE`，所以不會同時進入同一間飯店的 `hotel_room`（原「檢查結果」第 8 點的缺口，Task 16 已解決，見該點與例外 2 前提 e）。核對方式與結果（HEAD `135fa75`）：
    - 引用這六張表的 FK 只有三條，都是子表指向 `restaurant` 或 `hotel`（`restaurant_business_restaurant_id_fkey`、`restaurant_menu_restaurant_id_fkey`、`hotel_room_hotel_id_fkey`；查 `pg_constraint` 的 `confrelid`）：`hotel_room`、`restaurant_menu`、`restaurant_business`、`tour_detail` 沒有被任何 FK 引用，`restaurant`、`hotel` 只被上述子表引用。`cart_item`／`order_item` 以文字 `room_type` 對應 `hotel_room.title`，沒有 FK，不會因 FK 取得 `hotel_room` 的鎖。這六張表上的 trigger 都是 `set_updated_at`，只改本列。
-   - 對這六張表寫入或上鎖的語句，用兩個 grep 核對（HEAD `7706d9d`，排除 `controllers/product.js:820-1046` 的區塊註解，那裡的 `INSERT`（`:961`、`:977`、`:996`、`:1010`、`:1026`）不是執行路徑）：
-     - 寫入語句：`git -C backend grep -nEi '(INSERT INTO|UPDATE|DELETE FROM)\s+(public\.)?"?(tour_detail|restaurant|restaurant_business|restaurant_menu|hotel|hotel_room)"?\b' -- src`，區塊註解外的命中全部在 `controllers/product.js`，只有三類：（a）新增商品 `post_admin_product` 的 INSERT（`:673`、`:700`、`:715`、`:730`、`:747`、`:765`），列是同交易新建的，別的交易看不到，見清單第 7 列；（b）編輯（`:1290`、`:1302`、`:1312`、`:1315`、`:1320`、`:1323`、`:1332`、`:1365`、`:1375`，加上上鎖的 `:1355` 與不加鎖的同名檢查 `SELECT`（`:1349`）），本例外；（c）現行刪除 `delete_tourProduct` 的 DELETE（`:1460`、`:1475`、`:1479`、`:1483`、`:1498`、`:1502`），沒有 `BEGIN`，每句自動提交，語句結束鎖即釋放，之後才 `DELETE tour`（清單第 9 列前提 b），所以它在請求 `tour` 時不持有任何子表列鎖。
-     - 表名出現處：`git -C backend grep -nE 'tour_detail|hotel_room|hotel_booking|restaurant_|"hotel"|"restaurant"' -- src ':!src/controllers/product.js'` 的命中只有 `middlewares/cart/index.js:50`、`:70`、`:89`、`:103`、`:191`、`:211`、`:230`、`:244`（呼叫 `hotel_booking`、`restaurant_booking`、view `restaurant_business_parsed`、`restaurant_isClosed`，都是函式或 view 的讀取）與 `utils/Validator/product_Validator.js:181`、`:182`、`:183`、`:187`（皆為註解，說明欄位長度與上限對應的資料表）、`:641`（欄位名 `hotel_room_id`）；`controllers/checkout.js`、`controllers/cart.js`、`utils/trade.js`、`controllers/newebpay.js` 沒有任何命中。`controllers/product.js` 內其餘命中：`:201`、`:203`（函式名 `public.tour_tour_detail`，不是這張表）、`:1128`、`:1153`、`:1167`、`:1182`、`:1192`、`:1211`（`get_tourDetail` 的 SELECT，不加鎖）、`:1455`、`:1470`、`:1493`（`delete_tourProduct` 取子表 id 的 SELECT，不加鎖）。`migrations` 沒有任何 `FOR UPDATE`／`FOR SHARE`／`LOCK TABLE`，函式與 view 的讀取是 MVCC 快照讀，不取列鎖。
+   - 對這六張表寫入或上鎖的語句，用兩個 grep 核對（HEAD `135fa75`，排除 `controllers/product.js:820-1046` 的區塊註解，那裡的 `INSERT`（`:961`、`:977`、`:996`、`:1010`、`:1026`）不是執行路徑）：
+     - 寫入語句：`git -C backend grep -nEi '(INSERT INTO|UPDATE|DELETE FROM)\s+(public\.)?"?(tour_detail|restaurant|restaurant_business|restaurant_menu|hotel|hotel_room)"?\b' -- src`，區塊註解外的命中全部在 `controllers/product.js`，只有三類：（a）新增商品 `post_admin_product` 的 INSERT（`:673`、`:700`、`:715`、`:730`、`:747`、`:765`），列是同交易新建的，別的交易看不到，見清單第 7 列；（b）編輯（`:1290`、`:1302`、`:1312`、`:1315`、`:1320`、`:1323`、`:1332`、`:1365`、`:1375`，加上上鎖的 `:1355` 與不加鎖的同名檢查 `SELECT`（`:1349`）），本例外；（c）刪除 `delete_tourProduct` 的 DELETE（`:1490`、`:1491`、`:1492`、`:1493`、`:1494`、`:1495`，以字串陣列 `:1487-1497` 逐句執行），在 `BEGIN`（`:1458`）之後、`tour` 的 `FOR UPDATE`（`:1460`）之後才執行，最後 `DELETE tour`（`:1496`），所以它在請求 `tour` 時不持有任何子表列鎖，取得 `tour` 之後等這六張表也被編輯擋在 `tour` 前面（例外 2 前提 e）。
+     - 表名出現處：`git -C backend grep -nE 'tour_detail|hotel_room|hotel_booking|restaurant_|"hotel"|"restaurant"' -- src ':!src/controllers/product.js'` 的命中只有 `middlewares/cart/index.js:50`、`:70`、`:89`、`:103`、`:191`、`:211`、`:230`、`:244`（呼叫 `hotel_booking`、`restaurant_booking`、view `restaurant_business_parsed`、`restaurant_isClosed`，都是函式或 view 的讀取）與 `utils/Validator/product_Validator.js:181`、`:182`、`:183`、`:187`（皆為註解，說明欄位長度與上限對應的資料表）、`:641`（欄位名 `hotel_room_id`）；`controllers/checkout.js`、`controllers/cart.js`、`utils/trade.js`、`controllers/newebpay.js` 沒有任何命中。`controllers/product.js` 內其餘命中：`:201`、`:203`（函式名 `public.tour_tour_detail`，不是這張表）、`:1128`、`:1153`、`:1167`、`:1182`、`:1192`、`:1211`（`get_tourDetail` 的 SELECT，不加鎖）、`:1485`、`:1486`（`delete_tourProduct` 內嵌在 DELETE 裡取 `restaurant_id`、`hotel_id` 的子查詢，不加鎖）。`migrations` 沒有任何 `FOR UPDATE`／`FOR SHARE`／`LOCK TABLE`，函式與 view 的讀取是 MVCC 快照讀，不取列鎖。
    - 編輯本身：`tour` 是交易的第一個鎖，取得它時本交易沒有持有任何其他鎖，之後只取本 `tour` 的子表列鎖，不再請求 `tour`。兩個編輯同一個 `tour` 會在 `:1254` 排隊；編輯不同 `tour` 時，子表列屬於各自的 `tour`；`hotel_room` 的 `WHERE hotel_room_id = $1 AND hotel_id = $2` 讓別家飯店的房型不符條件，不會被鎖，也就不會等別的編輯。
    - 房型同名檢查（fix round 1，`:1347-1373`）：在已持有該 `tour` 的 `FOR UPDATE`（`:1254`）的交易內，用不加鎖的 `SELECT title`（`:1349`）讀本飯店既有房型名稱，與同一次請求內先前的新房型一起比對，同名就 `ROLLBACK` 回 400；通過才 INSERT（`:1375`）。為什麼不會與其他寫入競爭（檢查到 INSERT 之間不會有別人插入同名房型）：對**既有**飯店的 `hotel_room` 做 INSERT 的只有編輯這一條路徑（上面（a）新增商品建立的是新的 `hotel_id`，提交前別的交易看不到；（c）刪除只會減少房型），而編輯都先取同一個 `tour` 的 `FOR UPDATE`，所以同一間飯店的兩個編輯是串行的；READ COMMITTED 下，每一句查詢都看得到先前已提交的列，前一個編輯提交後，後一個編輯在取得鎖之後讀到的就是含它新增房型的結果。這個 `SELECT` 不加 `FOR UPDATE`，因為 `tour` 鎖已經提供互斥，再加鎖只會增加 `hotel_room` 的鎖範圍（`hotel_room` 的取鎖順序見「檢查結果」第 8 點的已知缺口）。
-   - 所以沒有從子表列鎖持有者回到 `tour` 的等待邊，不成環。Task 16 把刪除改成交易式時，這一點要連同例外 2 重核。
-
-**Task 16 改成交易式刪除（`ORDER BY tour_id FOR UPDATE`，一趟多筆）時，本段與清單第 9 列要整段重寫，不是補一句**：前提 b（沒有 `BEGIN`、不持有別的 `tour` 列）不再成立。
+   - 所以沒有從子表列鎖持有者回到 `tour` 的等待邊，不成環。Task 16 重核：刪除在 `:1460` 先取得 `tour` 才碰這六張表（例外 2），持有這六張表列鎖的路徑仍只有新增商品（新列）、編輯與刪除本身，結論不變。
 
 整個四方環本身沒有決定性測試；環上第 1 條邊的測試見清單第 2 列。
 
 與其他路徑的關係：
 
-- **刪除商品（`delete_tourProduct`，`controllers/product.js:1446` 起）**：現行取鎖見清單第 9 列。Task 16 會改成 `SELECT tour_id FROM tour WHERE tour_id = ANY($1) ORDER BY tour_id FOR UPDATE`。`FOR UPDATE` 與上下架的 `FOR UPDATE` 互斥，與結帳預鎖的 KEY SHARE 也互斥；三條路徑取 `tour` 鎖的順序都是 `tour_id` 遞增，`tour` 與 `tour` 之間不會反向。
+- **刪除商品（`delete_tourProduct`，`controllers/product.js:1445-1522` 起）**：取鎖與之後的等待見本節「刪除」與清單第 9 列、例外 2。`FOR UPDATE`（`:1460`）與上下架、編輯的 `FOR UPDATE` 互斥，與結帳預鎖的 KEY SHARE 也互斥；三條路徑取 `tour` 鎖的順序都是 `tour_id` 遞增，`tour` 與 `tour` 之間不會反向。刪除提交之後，才醒來的子表 INSERT 會丟 23503：加入購物車與收藏轉 404（§9、§11）；`notification` INSERT（`controllers/admin.js:140`、`controllers/promotion.js:107`）的 `catch` 沒有處理 23503，回 500（Task 16 報告觀察項，留給 Task 20）；`review`、`hidden_play` 不會競爭，見例外 2 前提 a。
 - **子表 FK 對 `tour` 隱含的 `FOR KEY SHARE`**：INSERT 下列 9 張子表時，FK 檢查會對被引用的 `tour` 列取 `FOR KEY SHARE`；各路徑的行號與取得之後的等待見清單第 3 至 7 列：`cart_item`、`order_item`、`favorite`、`review`、`hidden_play`、`notification`、`tour_detail`、`restaurant`、`hotel`。子表的 UPDATE 都不改 `tour_id`（`controllers/product.js:1290`、`:1302`、`:1332` 的 `WHERE tour_id = $1` 只在條件中），不會做 FK 檢查，也就不取 `FOR KEY SHARE`。migrations 的 trigger（`set_updated_at`，`migrations/V2__tripeasy_trigger.sql:3`）只改 `updated_at`，不改 key。`FOR KEY SHARE` 與 `FOR UPDATE` 互斥，見 spec §6.3。
 - **KEY SHARE 持有者取得之後的等待**：逐列見清單第 3、4、5、6、7 列的最後一欄，本節不重述。
 - **編輯商品（`patch_tourInfo`，`controllers/product.js:1238` 起）**：見本節「編輯」與清單第 8 列、例外 3。與上下架、結帳預鎖、刪除的 `tour` 鎖都互斥（編輯是 `FOR UPDATE`），只鎖單一 `tour`，沒有多個 `tour` 之間的順序問題。
@@ -361,6 +376,13 @@ C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cance
 - `::test_checkout_empty_cart_400_rolls_back_cancelled_pending_order`（fix round 6，回歸測試）：先結帳留下未付款單，清空購物車再結帳，回 400，舊單仍是 -1（取消舊單在 400 之前，ROLLBACK 一併回滾）。
 - `::test_checkout_and_multi_tour_status_toggle_concurrently_no_500`：Barrier 8 輪，結帳與 `[X, Y]` 下架同時送出，不得 500；結帳只能是 200 或 409，`order_item` 筆數與結果一致。回歸測試，紅燈階段未觀察到 40P01。
 
+刪除的測試（`tests/test_product_delete.py`，共 20 支）：
+- 引用與 409：`::test_delete_blocked_by`（`order_item`／`cart_item`／`review`／`hidden_play` 各一，`reasons` 只有該表，行程與 `tour_detail` 還在，錯誤路徑之後 `_assert_no_open_tx`：新連線對該 `tour` `FOR UPDATE NOWAIT` 成功且沒有 `idle in transaction`）、`::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour`。
+- 可刪：`::test_delete_removes_all_children`（travel、food、hotel 各帶 `favorite`、`notification`，九張相關表全部 0 列，另一個未列入的行程完全不動）、`::test_delete_tour_without_children_really_deletes`、`::test_delete_duplicate_ids_is_200`、`::test_delete_batch_all_or_nothing`（一個被購物車引用則兩個都在、可刪那個的子資料沒動）、`::test_delete_unknown_id_is_404_and_nothing_deleted`、`::test_delete_validation_messages`。
+- 鎖（決定性，holder 扮演競爭的一方、`wait_until_blocked_by`、以 `pg_stat_activity.query` 斷言卡在預期的語句）：`::test_delete_locks_tours_in_id_order`（較小 id 的 `tour` 已被鎖住；ctid 前提同 `test_status_locks_tours_in_id_order`）、`::test_delete_row_gone_while_waiting_is_404_and_nothing_changes`（卡在 `tour` 的 `FOR UPDATE`，holder 提交刪除後 404，另一行程不變，錯誤路徑已 ROLLBACK）、`::test_delete_holds_tour_lock_while_deleting_children`（holder 鎖住 `favorite` 列，刪除卡在 `DELETE FROM public."favorite"`，此時對 `tour` 的 `FOR KEY SHARE NOWAIT` 必須失敗，即引用檢查到刪除之間 `tour` 鎖還在；拿掉 `BEGIN`／`COMMIT` 必紅）。
+- 與購物車、收藏的兩種先後（決定性）：`::test_cart_first_then_delete_is_409`、`::test_delete_first_then_cart_is_404`、`::test_delete_first_then_favorite_is_404`。
+- 突變（`docs/reports/evidence/phase-6a/task-16-mutation.txt`）：四張引用表各拿掉一次、拿掉 `FOR UPDATE`、拿掉 `ORDER BY`、拿掉筆數檢查、九句 DELETE 中八句各少一次、cart／collection 的 23503 不轉 404、409 與 404 路徑不 ROLLBACK、拿掉 `BEGIN`／`COMMIT`，每一項都被至少一支測試殺掉。
+
 突變（`docs/reports/evidence/phase-6a/task-14-mutation.txt`「Fix round 5」）：拿掉預鎖的 `ORDER BY`（M22）10 次都紅（Seq Scan 依實體順序，ctid 前提成立時先鎖 X）；拿掉 `lines` 的 `ANY` 條件、把預鎖放到 `tour_base` 讀取之後，各自被上面的測試殺掉。預鎖移回 `cancelPendingOrders` 之前（M25）被 `::test_checkout_holds_no_tour_lock_while_waiting_for_orders` 殺掉（fix round 6：3 次皆紅，探針對購物車內的 tour 取 `FOR UPDATE NOWAIT` 失敗；fix round 5 時沒有測試能鑑別）。
 
 ## 已知問題（已解決）
@@ -375,12 +397,13 @@ C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cance
 3. point 路徑先鎖 `user_level` 再碰本訂單的 `point_record`／`user_coupon`。（例外 B）
 4. `expireIfOverdue`（`utils/trade.js:218` → `:219`）與 `cancelPendingOrders`（`:234` → `:235`）：先動 `point_record`／`user_coupon`（`releaseReservations`），再 UPDATE `orders`（`clearOrderDiscount`）。（例外 A：該 `orders` 列已被本交易 `FOR UPDATE`）
 
-另有三處字面上的反向（不是例外 A、B 的類型；取得 `tour` 之後的等待情形見 §15「`tour` 取鎖路徑清單」），第 7 點之後另記一項不屬於字面反向的已知缺口（第 8 點）：
+另有兩處字面上的反向（不是例外 A、B 的類型；取得 `tour` 之後的等待情形見 §15「`tour` 取鎖路徑清單」），第 7、8 點記錄 Task 16 已解決的兩項（原本是字面反向與已知缺口），第 9 點記錄 Task 16 新增的已知缺口：
 5. 結帳在取得 `tour` 的預鎖（`controllers/checkout.js:51`）之後 INSERT `orders`（`:75`）與 `order_item`（`:83`）：`orders` 的順位在 `tour` 之前，字面上是反向。逐句的等待情形見 §15 清單第 2、4 列。
 6. 加入購物車在 `cart_item` INSERT（`controllers/cart.js:53`，FK 檢查取 `tour` 的 KEY SHARE）之後 UPDATE `cart`（`recalcCartTotal`，`:58`）：`cart` 的順位在 `tour` 之前，字面上是反向。等待情形見 §15 清單第 3 列。
 
-7. 現行刪除商品（`controllers/product.js:1460-1502`）先刪 `tour_detail`、`restaurant_business`、`restaurant_menu`、`restaurant`、`hotel_room`、`hotel`，再 `DELETE tour`（`:1464`、`:1487`、`:1506`）：`tour` 的子表列鎖順位在 `tour` 之後，字面上是反向。沒有 `BEGIN`（`:1451` 只有 `pool.connect()`），每句自動提交，子表 DELETE 的鎖在語句結束就釋放，請求 `tour` 時不持有任何子表列鎖，見 §15 清單第 9 列與例外 2、3。Task 16 改成交易式刪除時要先鎖 `tour` 再碰子表，這一條隨之重核。
-8. **已知缺口（推定，尚未重現，不寫測試）：編輯與現行刪除對 `hotel_room` 的取鎖順序可能成環。** 編輯依請求送入的順序逐筆 `SELECT … FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $2 FOR UPDATE`（`:1355`），同一個請求鎖同一間飯店的多個房型；現行刪除對 `hotel_room` 是單句多列 `DELETE FROM public."hotel_room" WHERE hotel_id = $1`（`:1498`），多列依掃描順序逐列取鎖，而且沒有先鎖 `tour`，所以編輯持有的 `tour` 鎖擋不住它。兩邊鎖同一批房型但順序可能不同，理論上可以互等。依讀碼推定，沒有重現。Task 16 把刪除改成先 `SELECT … FROM tour … ORDER BY tour_id FOR UPDATE` 再碰子表之後，刪除會先在 `tour` 鎖上等編輯，這個環就會消除（Task 16 重核這一點）。
+7. （已解決，Task 16）刪除商品原本先刪 `tour_detail`、`restaurant_business`、`restaurant_menu`、`restaurant`、`hotel_room`、`hotel`，再 `DELETE tour`，沒有 `BEGIN`，字面上子表列鎖在 `tour` 之前。現在 `BEGIN`（`controllers/product.js:1458`）之後第一句就是 `tour` 的 `FOR UPDATE`（`:1460`），之後才 DELETE `favorite`、`notification`、六張子表與 `tour`（`:1488-1496`），順序與規範順序一致；取得 `tour` 之後的等待見 §15 清單第 9 列與例外 2。
+8. （已解決，Task 16；推定，沒有為此另寫測試）編輯與原刪除對 `hotel_room` 的取鎖順序缺口：原本編輯依請求順序逐筆 `FOR UPDATE`（`:1355`），原刪除對 `hotel_room` 是單句多列 DELETE 而且沒有先鎖 `tour`，兩邊順序可能不同。現在編輯在 `:1254` 取 `tour` 的 `FOR UPDATE`、刪除在 `:1460` 取同一個 `tour` 的 `FOR UPDATE`，兩者先在 `tour` 上互斥，不會同時進入同一間飯店的 `hotel_room`。編輯一側的排隊由 `tests/test_admin_products.py::test_patch_waits_on_tour_lock_then_succeeds` 涵蓋，刪除一側由 `tests/test_product_delete.py::test_cart_first_then_delete_is_409`（卡在 `tour` 的 `FOR UPDATE`）涵蓋；兩者互相的競爭沒有單獨的測試。
+9. **已知缺口（推定，尚未重現，不寫測試）：`notification` 的多列單句互等**（Task 16 新增記錄）。刪除與 `controllers/promotion.js:145`、`controllers/admin.js:223` 對同一批 `notification` 列可能以相反順序取列鎖；不經過 `tour`，不屬於 `tour` 的字面順序問題。論證與範圍見 §15 例外 2 最後一個缺口項，本處不重述。
 
 除上述之外沒有鎖順序反向。其他觀察：
 - checkout 建單（第 1 節步驟 6、8）以不加鎖讀取碰 `cart_item`，不持任何列鎖，不能構成死結。
@@ -417,6 +440,8 @@ C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cance
 - `tests/test_checkout_tour_lock.py::test_checkout_returns_409_when_toggle_off_wins_the_prelock`（fix round 5，決定性：下架先到，結帳等預鎖後回 409、無新訂單）
 - `tests/test_checkout_tour_lock.py::test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile`（fix round 5，決定性：結帳卡在預鎖時加入購物車的行程不進訂單、仍留在購物車）
 - `tests/test_checkout_tour_lock.py::test_checkout_and_multi_tour_status_toggle_concurrently_no_500`（fix round 4，Barrier 8 輪，不 500）
+- `tests/test_product_delete.py::test_cart_first_then_delete_is_409`、`::test_delete_first_then_cart_is_404`、`::test_delete_first_then_favorite_is_404`（P6a Task 16，決定性：購物車先寫入則刪除卡在 `tour` 的 `FOR UPDATE` 後回 409；刪除先鎖住 `tour` 則購物車、收藏卡在 FK 檢查後回 404；見 §9、§11、§15）
+- `tests/test_product_delete.py::test_delete_locks_tours_in_id_order`、`::test_delete_row_gone_while_waiting_is_404_and_nothing_changes`、`::test_delete_holds_tour_lock_while_deleting_children`（P6a Task 16，決定性，見 §15）
 
 已知缺口：`NOWAIT` 測試原本等待固定 1.5 秒，P5 Task 9 已改為輪詢 `pg_stat_activity` 確認請求正在等鎖（`_wait_until_blocked_by`）。`user_level` 路徑（point 例外）只有上面的 8 輪併發測試間接覆蓋，沒有決定性的鎖順序測試。
 

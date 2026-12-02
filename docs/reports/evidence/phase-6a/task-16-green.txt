@@ -1,0 +1,37 @@
+## 綠燈（backend 135fa75，docker compose up -d --build --wait backend 之後）
+uv run pytest tests -q：1375 passed in 73.95s（同一份 backend 另一次：1375 passed in 77.38s）
+uv run pytest e2e -q：181 passed in 198.53s
+tests/test_product_delete.py tests/test_product_routes.py tests/test_validator_sweep.py：59 passed
+/usr/backend/uploads/products：跑完 0 個檔案（p3_* 0 個）
+
+## 併發三支各 10 次
+test_cart_first_then_delete_is_409 run 1: 1 passed in 0.18s
+test_cart_first_then_delete_is_409 run 2: 1 passed in 0.19s
+test_cart_first_then_delete_is_409 run 3: 1 passed in 0.18s
+test_cart_first_then_delete_is_409 run 4: 1 passed in 0.18s
+test_cart_first_then_delete_is_409 run 5: 1 passed in 0.19s
+test_cart_first_then_delete_is_409 run 6: 1 passed in 0.18s
+test_cart_first_then_delete_is_409 run 7: 1 passed in 0.19s
+test_cart_first_then_delete_is_409 run 8: 1 passed in 0.19s
+test_cart_first_then_delete_is_409 run 9: 1 passed in 0.17s
+test_cart_first_then_delete_is_409 run 10: 1 passed in 0.19s
+test_delete_first_then_cart_is_404 run 1: 1 passed in 0.15s
+test_delete_first_then_cart_is_404 run 2: 1 passed in 0.14s
+test_delete_first_then_cart_is_404 run 3: 1 passed in 0.14s
+test_delete_first_then_cart_is_404 run 4: 1 passed in 0.13s
+test_delete_first_then_cart_is_404 run 5: 1 passed in 0.13s
+test_delete_first_then_cart_is_404 run 6: 1 passed in 0.13s
+test_delete_first_then_cart_is_404 run 7: 1 passed in 0.14s
+test_delete_first_then_cart_is_404 run 8: 1 passed in 0.13s
+test_delete_first_then_cart_is_404 run 9: 1 passed in 0.13s
+test_delete_first_then_cart_is_404 run 10: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 1: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 2: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 3: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 4: 1 passed in 0.14s
+test_delete_first_then_favorite_is_404 run 5: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 6: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 7: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 8: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 9: 1 passed in 0.13s
+test_delete_first_then_favorite_is_404 run 10: 1 passed in 0.13s

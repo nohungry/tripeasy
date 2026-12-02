@@ -1,0 +1,144 @@
+Task 16 突變驗證（backend 135fa75 為基準；每一項：改 backend 原始碼、docker compose up -d --build --wait backend、
+uv run pytest tests/test_product_delete.py -q --tb=short，記錄失敗的測試與第一條斷言行，還原後再重建）。
+基準（未突變）：20 passed。以下每一項都至少被一支測試殺掉。
+第一輪（M-block-*）與第二輪是同一支腳本分兩次跑（第一輪在 M-nolock 的樣板比對上中斷，修正樣板後從 M-nolock 起重跑）。
+
+=== M-block-order_item: 拿掉 order_item 的引用檢查
+結果：2 failed, 18 passed in 2.04s
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[order_item] - Key...
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  [test_delete_blocked_by[order_item]] E   KeyError: 'data'
+=== M-block-cart_item: 拿掉 cart_item 的引用檢查
+結果：4 failed, 16 passed in 2.01s
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[cart_item] - KeyE...
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  FAILED tests/test_product_delete.py::test_delete_batch_all_or_nothing - KeyEr...
+  FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - Key...
+  [test_delete_blocked_by[cart_item]] E   KeyError: 'data'
+  [test_delete_batch_all_or_nothing] E   KeyError: 'data'
+  [test_cart_first_then_delete_is_409] E   KeyError: 'data'
+=== M-block-review: 拿掉 review 的引用檢查
+結果：2 failed, 18 passed in 2.04s
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[review] - KeyErro...
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  [test_delete_blocked_by[review]] E   KeyError: 'data'
+=== M-block-hidden_play: 拿掉 hidden_play 的引用檢查
+結果：2 failed, 18 passed in 2.04s
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[hidden_play] - Ke...
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  [test_delete_blocked_by[hidden_play]] E   KeyError: 'data'
+=== M-nolock: 拿掉 tour 的 FOR UPDATE
+結果：4 failed, 16 passed in 2.08s
+  FAILED tests/test_product_delete.py::test_delete_locks_tours_in_id_order - As...
+  FAILED tests/test_product_delete.py::test_delete_row_gone_while_waiting_is_404_and_nothing_changes
+  FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+  FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - Ass...
+  [test_delete_locks_tours_in_id_order] E   AssertionError: 較小 id 的 tour 沒有先被鎖住
+  [test_delete_row_gone_while_waiting_is_404_and_nothing_changes] E   AssertionError: ['DELETE FROM public."tour" WHERE tour_id = ANY($1)']
+  [test_delete_holds_tour_lock_while_deleting_children] E   AssertionError: 刪除子表時 tour 的鎖已經放掉（沒有交易）：引用檢查之後仍可插入 cart_item
+  [test_cart_first_then_delete_is_409] E   AssertionError: ['DELETE FROM public."tour" WHERE tour_id = ANY($1)']
+=== M-noorder: 拿掉 ORDER BY tour_id
+結果：2 failed, 18 passed in 2.10s
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  FAILED tests/test_product_delete.py::test_delete_locks_tours_in_id_order - As...
+  [test_delete_locks_tours_in_id_order] E   AssertionError: 較小 id 的 tour 沒有先被鎖住
+=== M-nocount: 拿掉筆數不足回 404
+結果：1 failed, 19 passed in 2.02s
+  FAILED tests/test_product_delete.py::test_delete_row_gone_while_waiting_is_404_and_nothing_changes
+  [test_delete_row_gone_while_waiting_is_404_and_nothing_changes] E   AssertionError: {"status":"success","message":"刪除成功"}
+=== M-child-favorite: 子表刪除少 favorite
+結果：2 failed, 18 passed in 1.99s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+  [test_delete_holds_tour_lock_while_deleting_children] E   AssertionError: ['DELETE FROM public."tour" WHERE tour_id = ANY($1)']
+=== M-child-notification: 子表刪除少 notification
+結果：2 failed, 18 passed in 2.10s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+  [test_delete_holds_tour_lock_while_deleting_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-tour_detail: 子表刪除少 tour_detail
+結果：2 failed, 18 passed in 2.03s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+  [test_delete_holds_tour_lock_while_deleting_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-restaurant_business: 子表刪除少 restaurant_business
+結果：1 failed, 19 passed in 2.15s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-restaurant_menu: 子表刪除少 restaurant_menu
+結果：1 failed, 19 passed in 2.09s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-restaurant: 子表刪除少 restaurant
+結果：1 failed, 19 passed in 2.05s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-hotel_room: 子表刪除少 hotel_room
+結果：1 failed, 19 passed in 2.03s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-child-hotel: 子表刪除少 hotel
+結果：1 failed, 19 passed in 2.24s
+  FAILED tests/test_product_delete.py::test_delete_removes_all_children - Asser...
+  [test_delete_removes_all_children] E   AssertionError: {"status":"failed","message":"行程已被訂單、購物車、評論或秘境分享引用，請改用下架"}
+=== M-cart23503: cart.js 的 23503 不轉 404
+結果：1 failed, 19 passed in 2.01s
+  FAILED tests/test_product_delete.py::test_delete_first_then_cart_is_404 - Ass...
+  [test_delete_first_then_cart_is_404] E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+=== M-fav23503: collection.js 的 23503 不轉 404
+結果：1 failed, 19 passed in 2.02s
+  FAILED tests/test_product_delete.py::test_delete_first_then_favorite_is_404
+  [test_delete_first_then_favorite_is_404] E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+=== M-rollback409: 409 路徑不 ROLLBACK
+結果：6 failed, 14 passed in 71.84s (0:01:11)
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[order_item] - psy...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[cart_item] - psyc...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[review] - psycopg...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[hidden_play] - ps...
+  FAILED tests/test_product_delete.py::test_delete_batch_all_or_nothing - psyco...
+  FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - psy...
+  [test_delete_blocked_by[order_item]] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  [test_delete_blocked_by[cart_item]] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  [test_delete_blocked_by[review]] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  [test_delete_blocked_by[hidden_play]] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  [test_delete_batch_all_or_nothing] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  [test_cart_first_then_delete_is_409] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+=== M-rollback404: 404 路徑不 ROLLBACK
+結果：1 failed, 19 passed in 11.89s
+  FAILED tests/test_product_delete.py::test_delete_row_gone_while_waiting_is_404_and_nothing_changes
+  [test_delete_row_gone_while_waiting_is_404_and_nothing_changes] E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+=== M-notx: 拿掉 BEGIN／COMMIT（逐句自動提交）
+結果：1 failed, 19 passed in 1.94s
+  FAILED tests/test_product_delete.py::test_delete_holds_tour_lock_while_deleting_children
+  [test_delete_holds_tour_lock_while_deleting_children] E   AssertionError: 刪除子表時 tour 的鎖已經放掉（沒有交易）：引用檢查之後仍可插入 cart_item
+=== M-nodedupe: 不去重
+結果：1 failed, 19 passed in 1.97s
+  FAILED tests/test_product_delete.py::test_delete_duplicate_ids_is_200 - Asser...
+  [test_delete_duplicate_ids_is_200] E   AssertionError: {"status":"false","message":"查無此項目"}
+=== M-no409data: resStatus 的 409 不帶 data
+結果：7 failed, 13 passed in 1.91s
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[order_item] - Key...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[cart_item] - KeyE...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[review] - KeyErro...
+  FAILED tests/test_product_delete.py::test_delete_blocked_by[hidden_play] - Ke...
+  FAILED tests/test_product_delete.py::test_delete_blocked_reports_every_reason_in_fixed_order_and_sorted_by_tour
+  FAILED tests/test_product_delete.py::test_delete_batch_all_or_nothing - KeyEr...
+  FAILED tests/test_product_delete.py::test_cart_first_then_delete_is_409 - Key...
+  [test_delete_blocked_by[order_item]] E   KeyError: 'data'
+  [test_delete_blocked_by[cart_item]] E   KeyError: 'data'
+  [test_delete_blocked_by[review]] E   KeyError: 'data'
+  [test_delete_blocked_by[hidden_play]] E   KeyError: 'data'
+  [test_delete_batch_all_or_nothing] E   KeyError: 'data'
+  [test_cart_first_then_delete_is_409] E   KeyError: 'data'
+
+=== M-noorder 再跑 10 次（test_delete_locks_tours_in_id_order，每次都重新找 ctid 相反的組合）
+run 1..10: 1 failed（10 次全紅；每次斷言 AssertionError: 較小 id 的 tour 沒有先被鎖住）
+
+註：
+- M-block-* 與 M-child-* 被殺的第一條斷言多是 KeyError／409：拿掉檢查或少刪一張表之後，刪 tour 時撞外鍵 23503，
+  被防禦分支轉成 409（沒有 data），測試因此看到錯誤的回應。這條防禦分支本身沒有獨立測試（見報告觀察項）。
+- M-notx（拿掉 BEGIN／COMMIT）只被 test_delete_holds_tour_lock_while_deleting_children 殺掉；
+  test_delete_batch_all_or_nothing 殺不掉它（引用檢查在任何刪除之前就擋下，沒有「刪到一半」的狀態）。
