@@ -1,20 +1,41 @@
-"""P6a Task 14 fix round 4：結帳建單前依 tour_id 順序先鎖行程（KEY SHARE），不與上下架（FOR UPDATE）成環。"""
+"""P6a Task 14 fix round 4／5：結帳在取消舊單之後、依 tour_id 順序先鎖行程（KEY SHARE），不與上下架（FOR UPDATE）成環；只建預鎖過的行程。"""
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 
-from conftest import CHECKOUT_API, _db_params, add_to_cart, auth_header, wait_until_blocked_by
+from conftest import CHECKOUT_API, _db_params, add_to_cart, auth_header, blocked_queries, wait_until_blocked_by
+from test_admin_products import _physical_order_reversed, _reverse_physical_order
 
 STATUS = "/api/v1/admin/product/status"
 
 
-def _setup(api, db, make_user, make_tour):
-    """建 X、Y 兩個行程（Y 的 tour_id 較小），購物車兩筆的 cart_item_id 排序為 X 先、Y 後（與 tour_id 相反）。"""
+def _make_pair_with_x_before_y(db, make_tour, with_smaller):
+    """建 X、Y（Y 的 tour_id 較小），並滿足 ctid 前提：X（id 較大）的實體位置排在 Y 前面。
+
+    沒有 ORDER BY 時 Seq Scan 依實體順序，會先鎖 X，預鎖順序才會暴露。UPDATE 的新版本有時被頁面邊界卡成相反的位置
+    （各自留在原頁），同一對重做也出不來；所以整對重建，最多 10 對，達不到就失敗。
+    """
+    for _ in range(10):
+        made = sorted(
+            [make_tour() for _ in range(3 if with_smaller else 2)], key=lambda t: uuid.UUID(str(t["tour_id"]))
+        )
+        z = made.pop(0) if with_smaller else None  # 最小的只建不加入購物車，給「結帳期間才加入」的測試用
+        y, x = made
+        try:
+            _reverse_physical_order(db, "tour", "tour_id", [x["tour_id"], y["tour_id"]])
+        except AssertionError:
+            continue
+        assert _physical_order_reversed(db, "tour", "tour_id", [x["tour_id"], y["tour_id"]])
+        return x, y, z
+    raise AssertionError("建不出 X 的實體位置在 Y 之前的行程對")
+
+
+def _setup(api, db, make_user, make_tour, with_smaller=False):
+    """建 X、Y 兩個行程（Y 的 tour_id 較小，且 X 的實體位置在前），購物車兩筆的 cart_item_id 排序為 X 先、Y 後（與 tour_id 相反）。"""
     user = make_user()
-    a, b = make_tour(), make_tour()
-    y, x = sorted([a, b], key=lambda t: uuid.UUID(str(t["tour_id"])))
+    x, y, z = _make_pair_with_x_before_y(db, make_tour, with_smaller)
     for t in (x, y):
         assert add_to_cart(api, user, t).status_code == 201
     cart_id = db.execute("SELECT cart_id FROM cart WHERE user_id = %s", (user["user_id"],)).fetchone()[0]
@@ -24,7 +45,7 @@ def _setup(api, db, make_user, make_tour):
             "UPDATE cart_item SET cart_item_id = %s WHERE cart_id = %s AND tour_id = %s",
             (str(uuid.UUID(f"{base}0000000{n}")), cart_id, t["tour_id"]),
         )
-    return user, cart_id, x, y
+    return (user, cart_id, x, y, z) if with_smaller else (user, cart_id, x, y)
 
 
 def test_checkout_prelocks_tours_in_id_order_before_inserting_items(api, db, make_user, make_tour):
@@ -38,13 +59,7 @@ def test_checkout_prelocks_tours_in_id_order_before_inserting_items(api, db, mak
             api.post, f"{CHECKOUT_API}/order/{cart_id}", headers=auth_header(user), timeout=30
         )
         wait_until_blocked_by(db, holder.info.backend_pid)
-        queries = [
-            r[0]
-            for r in db.execute(
-                "SELECT query FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND %s = ANY(pg_blocking_pids(pid))",
-                (holder.info.backend_pid,),
-            )
-        ]
+        queries = blocked_queries(db, holder.info.backend_pid)
         assert any(
             'FROM public."tour"' in q and q.rstrip().endswith("FOR KEY SHARE") for q in queries
         ), queries
@@ -63,6 +78,69 @@ def test_checkout_prelocks_tours_in_id_order_before_inserting_items(api, db, mak
         pool.shutdown(wait=False)
     n = db.execute("SELECT count(*) FROM order_item WHERE order_id = %s", (r.json()["data"]["order_id"],)).fetchone()[0]
     assert n == 2
+
+
+def test_checkout_returns_409_when_toggle_off_wins_the_prelock(api, db, make_user, make_tour):
+    """下架先到（holder 已 FOR UPDATE 並把 Y 下架、未提交）：結帳卡在預鎖，提交後讀到新狀態回 409，沒有建單。"""
+    user, cart_id, x, y = _setup(api, db, make_user, make_tour)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE", (y["tour_id"],))
+        holder.execute("UPDATE tour SET status = 2 WHERE tour_id = %s", (y["tour_id"],))
+        fut = pool.submit(
+            api.post, f"{CHECKOUT_API}/order/{cart_id}", headers=auth_header(user), timeout=30
+        )
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        queries = blocked_queries(db, holder.info.backend_pid)
+        assert any(
+            'FROM public."tour"' in q and q.rstrip().endswith("FOR KEY SHARE") for q in queries
+        ), queries
+        assert not fut.done()
+        holder.commit()
+        r = fut.result(timeout=30)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 409, r.text
+    assert r.json()["message"] == "購物車中有已下架或已過出發日的項目，請移除後再結帳"
+    assert db.execute("SELECT count(*) FROM orders WHERE user_id = %s", (user["user_id"],)).fetchone()[0] == 0
+    assert (
+        db.execute(
+            "SELECT count(*) FROM order_item oi JOIN orders o USING (order_id) WHERE o.user_id = %s", (user["user_id"],)
+        ).fetchone()[0]
+        == 0
+    )
+
+
+def test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile(api, db, make_user, make_tour):
+    """結帳卡在預鎖時才加入購物車的行程 Z（id 比預鎖集合小）：加入不被擋，但不進這張訂單，仍留在購物車。"""
+    user, cart_id, x, y, z = _setup(api, db, make_user, make_tour, with_smaller=True)  # Z 的 id 比 X、Y 都小
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE", (y["tour_id"],))
+        fut = pool.submit(
+            api.post, f"{CHECKOUT_API}/order/{cart_id}", headers=auth_header(user), timeout=30
+        )
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        queries = blocked_queries(db, holder.info.backend_pid)
+        assert any(q.rstrip().endswith("FOR KEY SHARE") for q in queries), queries
+        assert add_to_cart(api, user, z).status_code == 201  # 結帳不持有 cart 列鎖，加入不會被擋
+        assert not fut.done()
+        holder.commit()
+        r = fut.result(timeout=30)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 200, r.text
+    order_id = r.json()["data"]["order_id"]
+    ordered = {str(row[0]) for row in db.execute("SELECT tour_id FROM order_item WHERE order_id = %s", (order_id,))}
+    assert ordered == {str(x["tour_id"]), str(y["tour_id"])}
+    in_cart = {str(row[0]) for row in db.execute("SELECT tour_id FROM cart_item WHERE cart_id = %s", (cart_id,))}
+    assert str(z["tour_id"]) in in_cart
 
 
 def test_checkout_and_multi_tour_status_toggle_concurrently_no_500(api, db, make_user, make_tour):

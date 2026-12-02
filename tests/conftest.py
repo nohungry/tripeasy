@@ -200,6 +200,17 @@ def wait_until_blocked_by(db, holder_pid: int, timeout: float = 10.0) -> None:
     pytest.fail("請求沒有在期限內被 holder 的鎖擋住")
 
 
+def blocked_queries(db, holder_pid: int) -> list[str]:
+    """目前正在等 holder_pid 持有的鎖的所有連線，回傳它們正在執行的 SQL（用來確認卡在哪一句）。"""
+    return [
+        r[0]
+        for r in db.execute(
+            "SELECT query FROM pg_stat_activity WHERE wait_event_type = 'Lock' AND %s = ANY(pg_blocking_pids(pid))",
+            (holder_pid,),
+        )
+    ]
+
+
 def auth_header(user: dict) -> dict:
     """跟 backend 登入時簽發的登入 token 一樣（帶 pwv）。"""
     return {"Authorization": f"Bearer {login_token(user)}"}

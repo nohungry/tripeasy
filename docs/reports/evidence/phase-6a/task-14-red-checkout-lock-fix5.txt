@@ -1,0 +1,13 @@
+..F.                                                                     [100%]
+=================================== FAILURES ===================================
+___ test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile ___
+tests/test_checkout_tour_lock.py:141: in test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile
+    assert ordered == {str(x["tour_id"]), str(y["tour_id"])}
+E   AssertionError: assert {'31016a2d-54...1d1b8ecb247a'} == {'b72b6d02-22...1d1b8ecb247a'}
+E     
+E     Extra items in the left set:
+E     '31016a2d-54f7-4dc8-8662-1dd3a0655b55'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/test_checkout_tour_lock.py::test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile
+1 failed, 3 passed in 1.88s

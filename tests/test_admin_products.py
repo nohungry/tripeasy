@@ -1,5 +1,4 @@
 """P6a Task 14：後台商品列表（總數、排序、日期、LIKE 跳脫）、上下架（訊息、交易、鎖）、詳情（菜單、房型編號）。"""
-import time
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -33,15 +32,6 @@ def _list(api, headers, **params):
 
 def _status_of(db, tour_id):
     return db.execute("SELECT status FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()[0]
-
-
-def _wait_done(future, timeout=10.0):
-    deadline = time.monotonic() + timeout
-    while time.monotonic() < deadline:
-        if future.done():
-            return True
-        time.sleep(0.05)
-    return False
 
 
 def _patch_status(api, headers, ids, status):
