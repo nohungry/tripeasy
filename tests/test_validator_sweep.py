@@ -59,6 +59,7 @@ const targets = [
  ['admin.userinfo', adm.userinfoSchema, { keyword: 'abc', role: 'admin' }, queryVals, ['keyword', 'role', 'page', 'limit', 'lang']],
  ['adminOrders.list', ao.adminOrderListSchema, { payment_status: '0,1', keyword: 'abc', date_from: '2026-01-01', date_to: '2026-01-31' }, queryVals, ['payment_status', 'keyword', 'date_from', 'date_to', 'page', 'limit', 'lang']],
  ['prod.getTourSearch', prod.getTourSearch, { status: '1', country: '日本', region: '東京', create_date: '2026-01-01', keyword: 'abc' }, queryVals, ['status', 'country', 'region', 'create_date', 'keyword', 'page', 'limit', 'lang']],
+ ['prod.updateProduct', prod.updateProductSchema, { product_type: 'tourgroup', product_item: 'food', product_name: '行程', product_slogan: '標語', product_description: '描述', product_notice: '注意', product_price: 100, product_days: 3, product_start_date: '2099-01-01', product_end_date: '2099-01-05', product_country: '日本', product_region: '東京', product_address: '地址', product_google_map_url: 'https://maps.example.com/x', product_calendar_url: 'https://cal.example.com/x', product_preference1: 1, product_preference2: 2, product_preference3: 3, product_cover_image: 'https://img.example.com/c.jpg', product_img1: 'https://img.example.com/1.jpg', product_img2: 'https://img.example.com/2.jpg', product_img3: 'https://img.example.com/3.jpg', product_img4: 'https://img.example.com/4.jpg', product_img5: 'https://img.example.com/5.jpg', product_img6: 'https://img.example.com/6.jpg', product_img1_desc: 'a', product_img2_desc: 'a', product_img3_desc: 'a', product_img4_desc: 'a', product_img5_desc: 'a', product_img6_desc: 'a', product_restaurant: { reservation_limit: 4, website_info: '介紹', website_url: 'https://r.example.com', business_hours_list: [{ week: 'Monday', business_hours: '11:00~14:00, 17:00~21:00' }], menu_items: [{ name: '菜', price: 10, description: '' }] }, product_hotel: { facility_desc: 'a', rooms: [] }, product_detail: { feature_img1: 'https://img.example.com/f1.jpg', feature_desc1: 'a', feature_img2: 'https://img.example.com/f2.jpg', feature_desc2: 'a', feature_img3: 'https://img.example.com/f3.jpg', feature_desc3: 'a', itinerary: 'x' } }, bodyVals, ['product_type', 'product_item', 'product_name', 'product_slogan', 'product_description', 'product_notice', 'product_price', 'product_days', 'product_start_date', 'product_end_date', 'product_country', 'product_region', 'product_address', 'product_google_map_url', 'product_calendar_url', 'product_preference1', 'product_cover_image', 'product_img1', 'product_img1_desc', 'product_restaurant', 'product_restaurant.reservation_limit', 'product_restaurant.website_info', 'product_restaurant.website_url', 'product_restaurant.business_hours_list', 'product_restaurant.menu_items', 'product_hotel', 'product_hotel.facility_desc', 'product_hotel.rooms', 'product_detail', 'product_detail.feature_img1', 'product_detail.feature_desc1', 'product_detail.itinerary', 'product_status']],
  ['admin.userPurview', adm.userPurviewSchema, { user_ids: [uuid], role: 'admin' }, bodyVals, ['user_ids', 'role']],
  ['prod.query(search)', prod.queryschema, { page: '1', limit: '10', sort_by: 'date', order: 'asc', lang: 'zh-TW' }, queryVals, ['type', 'item', 'tag', 'country', 'region', 'min_price', 'max_price', 'start_date', 'end_date', 'keyword', 'duration', 'page', 'limit', 'sort_by', 'order', 'lang']],
 ];
@@ -135,7 +136,7 @@ def _strip_comments(src: str) -> str:
     return re.sub(r"//[^\n]*", "", src)
 
 
-@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder", "product.get_tourSearch"])
+@pytest.mark.parametrize("name", ["cart", "discounts", "checkout", "newebpay", "product.get_tourData", "userinfo.postuserSignup", "userProfile.patchuserprofileData", "orders", "purchases", "points", "automation", "collection", "admin.patchUserPurview", "admin.getUserinfo", "admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder", "product.get_tourSearch", "product.patch_admin_tourDetail"])
 def test_middlewares_read_joi_errors_only_through_user_message(name):
     if name == "product.get_tourData":
         src = _search_handler_source()
@@ -149,6 +150,8 @@ def test_middlewares_read_joi_errors_only_through_user_message(name):
         src = _handler_source("admin", "getUserinfo")
     elif name == "product.get_tourSearch":
         src = _handler_source("product", "get_tourSearch")
+    elif name == "product.patch_admin_tourDetail":
+        src = _handler_source("product", "patch_admin_tourDetail")
     elif name in ("admin.getAdminOrders", "admin.getAdminOrder", "admin.postCancelOrder"):
         src = _handler_source("admin", name.split(".")[1])
     else:

@@ -1,4 +1,6 @@
 """P6a Task 14：後台商品列表（總數、排序、日期、LIKE 跳脫）、上下架（訊息、交易、鎖）、詳情（菜單、房型編號）。"""
+import datetime
+import json
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 
@@ -452,3 +454,576 @@ def test_detail_business_hours_ordered(api, db, make_user, make_tour):
     for hours in ("17:00~21:00", "11:00~14:00"):  # 先寫晚的，排序後早的在前
         insert(db, "restaurant_business", restaurant_id=rest["restaurant_id"], week="週一", business_hours=hours)
     assert _detail(api, h, t["tour_id"])["food"]["open_times"]["週一"] == ["11:00~14:00", "17:00~21:00"]
+
+
+# ------------------------------------------------------------------ 編輯（P6a Task 15）
+
+PATCHED = "更新成功"
+HOURS_MSG_WORDS = ("營業時間", "星期")
+
+
+def _patch(api, headers, tour_id, body):
+    return api.patch(f"{ADMIN}/{tour_id}", headers=headers, json=body, timeout=20)
+
+
+def _to_body(d):
+    """詳情 GET 的 dbdata → PATCH／POST 欄位（task-15-brief 的對照表；status 不送）。"""
+    tp = d["tour_product"]
+    body = {
+        "product_type": tp["type"], "product_item": tp["item"],
+        "product_name": tp["title"], "product_slogan": tp["slogan"],
+        "product_description": tp["description"], "product_notice": tp["notice"],
+        "product_price": tp["price"], "product_days": tp["days"],
+        "product_start_date": tp["tour_start_date"], "product_end_date": tp["tour_end_date"],
+        "product_country": tp["country"], "product_region": tp["region"], "product_address": tp["address"],
+        "product_google_map_url": tp["google_map_url"], "product_calendar_url": tp["calendar_url"],
+        "product_preference1": tp["preference1"], "product_preference2": tp["preference2"],
+        "product_preference3": tp["preference3"], "product_cover_image": tp["cover_image"],
+    }
+    for i in range(1, 7):
+        body[f"product_img{i}"] = tp[f"img{i}"]
+        body[f"product_img{i}_desc"] = tp[f"img{i}_desc"]
+    if d.get("travel"):
+        f = d["travel"]["features"]
+        body["product_detail"] = {"itinerary": d["travel"]["itinerary"]}
+        for i in range(3):
+            body["product_detail"][f"feature_img{i + 1}"] = f[i]["img_url"]
+            body["product_detail"][f"feature_desc{i + 1}"] = f[i]["description"]
+    if d.get("food"):
+        fd = d["food"]
+        body["product_restaurant"] = {
+            "reservation_limit": fd["max_people_per_day"], "website_info": fd["description"],
+            "website_url": fd["link_url"],
+            "business_hours_list": [
+                {"week": w, "business_hours": h} for w, hs in fd["open_times"].items() for h in hs
+            ],
+            "menu_items": [{"name": m["name"], "price": m["price"], "description": m["description"]} for m in fd["menu"]],
+        }
+    if d.get("hotel"):
+        body["product_hotel"] = {**d["hotel"]["services"], "rooms": [dict(r) for r in d["hotel"]["rooms"]]}
+    return body
+
+
+def _body_of(api, headers, tour_id):
+    return _to_body(_detail(api, headers, tour_id))
+
+
+def _food_tour(db, make_tour, hours=(("Monday", "11:00~14:00"), ("Monday", "17:00~21:00")), menus=3):
+    t = make_tour(item="food", with_detail=False)
+    rest = insert(db, "restaurant", tour_id=t["tour_id"])
+    for w, hrs in hours:
+        insert(db, "restaurant_business", restaurant_id=rest["restaurant_id"], week=w, business_hours=hrs)
+    for i in range(menus):
+        insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"舊菜{i}", price=50 + i, description=f"說明{i}")
+    return t, rest
+
+
+def _hotel_tour(db, make_tour, n=2):
+    t = make_tour(item="hotel", with_detail=False)
+    hotel = insert(db, "hotel", tour_id=t["tour_id"], facility_desc="設施", food_desc="餐飲", room_desc="客房",
+                   leisure_desc="休閒", traffic_desc="交通", other_desc="其他")
+    tag = _tag()
+    rooms = [insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"房{i}-{tag}", capacity=2 + i, room_count=5 + i)
+             for i in range(n)]
+    return t, hotel, rooms
+
+
+def _tour_row(db, tour_id):
+    return db.execute("SELECT title, status, price, updated_at FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()
+
+
+def _room_rows(db, hotel_id):
+    return db.execute(
+        "SELECT hotel_room_id::text, title, capacity, room_count, image, image_desc FROM hotel_room "
+        "WHERE hotel_id = %s ORDER BY hotel_room_id", (hotel_id,)
+    ).fetchall()
+
+
+def _hours_rows(db, restaurant_id):
+    return sorted(db.execute(
+        "SELECT week, business_hours FROM restaurant_business WHERE restaurant_id = %s", (restaurant_id,)
+    ).fetchall())
+
+
+@pytest.mark.parametrize("status", [1, 2])
+def test_patch_keeps_status(api, db, make_user, make_tour, status):
+    h = _admin(make_user)
+    t = make_tour(status=status)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert r.json()["message"] == PATCHED
+    assert _status_of(db, t["tour_id"]) == status
+    assert _tour_row(db, t["tour_id"])[0] == body["product_name"]
+
+
+def test_patch_rejects_status_field(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_status"] = 2
+    before = _tour_row(db, t["tour_id"])
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert '"' not in r.json()["message"] and "product_status" not in r.json()["message"]
+    assert _tour_row(db, t["tour_id"]) == before
+
+
+def test_patch_replaces_business_hours(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["business_hours_list"] = [
+        {"week": "Monday", "business_hours": "10:00~12:00"},
+        {"week": "Tuesday", "business_hours": "17:00~21:00"},
+    ]
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert _hours_rows(db, rest["restaurant_id"]) == [("Monday", "10:00~12:00"), ("Tuesday", "17:00~21:00")]
+
+
+def test_patch_hours_accept_multi_slot_and_midnight(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["business_hours_list"] = [
+        {"week": "Friday", "business_hours": "11:00~14:00, 17:00~21:00"},
+        {"week": "Saturday", "business_hours": "17:00~00:00"},
+    ]
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    assert _hours_rows(db, rest["restaurant_id"]) == [("Friday", "11:00~14:00, 17:00~21:00"), ("Saturday", "17:00~00:00")]
+
+
+@pytest.mark.parametrize("hours", [
+    "9:00~12:00", "09:00-12:00", "09:00~12:00,17:00~21:00", "09:00~12:00; 17:00~21:00", "09:00~24:00",
+    "09:00~12:60", "09:00~12:00, ", "", "公休", "09:00~12:00 ",
+])
+def test_patch_rejects_bad_business_hours(api, db, make_user, make_tour, hours):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    before = (_tour_row(db, t["tour_id"]), _hours_rows(db, rest["restaurant_id"]))
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_restaurant"]["business_hours_list"] = [{"week": "Monday", "business_hours": hours}]
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "營業時間" in msg and '"' not in msg and "business_hours" not in msg, msg
+    assert (_tour_row(db, t["tour_id"]), _hours_rows(db, rest["restaurant_id"])) == before
+
+
+@pytest.mark.parametrize("week", ["Mon", "monday", "週一", "", "Sun"])
+def test_patch_rejects_bad_week(api, db, make_user, make_tour, week):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["business_hours_list"] = [{"week": week, "business_hours": "09:00~12:00"}]
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    msg = r.json()["message"]
+    assert "星期" in msg and '"' not in msg and "week" not in msg, msg
+
+
+def test_patch_hours_order_in_get_follows_time_not_request(api, db, make_user, make_tour):
+    """同一天兩列、送入順序與時間順序相反：GET 依 week, business_hours 排序，結果是時間順序。"""
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["business_hours_list"] = [
+        {"week": "Monday", "business_hours": "17:00~21:00"},
+        {"week": "Monday", "business_hours": "09:00~12:00"},
+    ]
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    assert _detail(api, h, t["tour_id"])["food"]["open_times"]["Monday"] == ["09:00~12:00", "17:00~21:00"]
+
+
+def test_patch_replaces_menu(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour, menus=3)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["menu_items"] = [
+        {"name": "新菜甲", "price": 120, "description": "甲"},
+        {"name": "新菜乙", "price": 80, "description": None},
+    ]
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    rows = db.execute(
+        "SELECT name, price, description FROM restaurant_menu WHERE restaurant_id = %s ORDER BY created_at, restaurant_menu_id",
+        (rest["restaurant_id"],),
+    ).fetchall()
+    assert rows == [("新菜甲", 120.0, "甲"), ("新菜乙", 80.0, None)]
+
+
+def test_patch_menu_order_follows_request(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour, menus=1)
+    names = ["丙", "乙", "甲"]
+    for _ in range(5):
+        body = _body_of(api, h, t["tour_id"])
+        body["product_restaurant"]["menu_items"] = [{"name": n, "price": 10, "description": ""} for n in names]
+        assert _patch(api, h, t["tour_id"], body).status_code == 200
+        assert [m["name"] for m in _detail(api, h, t["tour_id"])["food"]["menu"]] == names
+
+
+def test_patch_inserted_rows_have_strictly_increasing_created_at(api, db, make_user, make_tour):
+    """新插入的菜單、營業時間、房型各自在同一交易內，created_at 必須依送入順序嚴格遞增（clock_timestamp，不是 now()）。"""
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    names = ["菜丙", "菜乙", "菜甲", "菜丁"]
+    slots = [("Monday", "17:00~21:00"), ("Monday", "09:00~12:00"), ("Tuesday", "10:00~11:00"), ("Sunday", "10:00~11:00")]
+    body = _body_of(api, h, t["tour_id"])
+    body["product_restaurant"]["menu_items"] = [{"name": n, "price": 1, "description": ""} for n in names]
+    body["product_restaurant"]["business_hours_list"] = [{"week": w, "business_hours": x} for w, x in slots]
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    created = dict(db.execute("SELECT name, created_at FROM restaurant_menu WHERE restaurant_id = %s", (rest["restaurant_id"],)).fetchall())
+    seq = [created[n] for n in names]
+    assert all(a < b for a, b in zip(seq, seq[1:])), seq
+    created = {(w, x): c for w, x, c in db.execute(
+        "SELECT week, business_hours, created_at FROM restaurant_business WHERE restaurant_id = %s", (rest["restaurant_id"],))}
+    seq = [created[s] for s in slots]
+    assert all(a < b for a, b in zip(seq, seq[1:])), seq
+
+    t2, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t2["tour_id"])
+    titles = [f"新房丙-{_tag()}", f"新房乙-{_tag()}", f"新房甲-{_tag()}"]
+    for ti in titles:
+        body["product_hotel"]["rooms"].append({"title": ti, "capacity": 2, "room_count": 1, "image": "https://img.example.com/n.jpg", "image_desc": "新"})
+    assert _patch(api, h, t2["tour_id"], body).status_code == 200
+    created = dict(db.execute("SELECT title, created_at FROM hotel_room WHERE hotel_id = %s", (hotel["hotel_id"],)).fetchall())
+    seq = [created[ti] for ti in titles]
+    assert all(a < b for a, b in zip(seq, seq[1:])), seq
+
+
+def test_patch_updates_only_target_room(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=2)
+    other_before = [r for r in _room_rows(db, hotel["hotel_id"]) if r[0] == str(rooms[1]["hotel_room_id"])]
+    body = _body_of(api, h, t["tour_id"])
+    target = next(r for r in body["product_hotel"]["rooms"] if r["hotel_room_id"] == str(rooms[0]["hotel_room_id"]))
+    target.update(capacity=4, room_count=9, image="https://img.example.com/changed.jpg", image_desc="改過")
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 200, r.text
+    after = {x[0]: x for x in _room_rows(db, hotel["hotel_id"])}
+    assert after[str(rooms[0]["hotel_room_id"])][2:] == (4, 9, "https://img.example.com/changed.jpg", "改過")
+    assert [after[str(rooms[1]["hotel_room_id"])]] == other_before
+    assert len(after) == 2
+
+
+def test_patch_room_capacity_and_count_not_swapped(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"][0].update(capacity=2, room_count=5)
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    row = db.execute("SELECT capacity, room_count FROM hotel_room WHERE hotel_room_id = %s", (rooms[0]["hotel_room_id"],)).fetchone()
+    assert row == (2, 5)
+    body["product_hotel"]["rooms"][0].update(capacity=3, room_count=7)
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    row = db.execute("SELECT capacity, room_count FROM hotel_room WHERE hotel_room_id = %s", (rooms[0]["hotel_room_id"],)).fetchone()
+    assert row == (3, 7)
+
+
+def test_patch_adds_room_without_id(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"].append(
+        {"title": "新房型", "capacity": 3, "room_count": 2, "image": "https://img.example.com/n.jpg", "image_desc": "新"})
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    got = _detail(api, h, t["tour_id"])["hotel"]["rooms"]
+    assert [r["title"] for r in got][0] == rooms[0]["title"] and got[1]["title"] == "新房型"
+    assert (got[1]["capacity"], got[1]["room_count"]) == (3, 2) and got[1]["hotel_room_id"]
+
+
+def test_patch_new_room_any_title_ok(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    title = f"任意名稱-{_tag()}"
+    body["product_hotel"]["rooms"].append(
+        {"title": title, "capacity": 1, "room_count": 1, "image": "https://img.example.com/n.jpg", "image_desc": "新"})
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    assert db.execute("SELECT count(*) FROM hotel_room WHERE hotel_id = %s AND title = %s", (hotel["hotel_id"], title)).fetchone()[0] == 1
+
+
+def test_patch_room_of_other_hotel_is_404_and_rolls_back(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=2)
+    t2, hotel2, rooms2 = _hotel_tour(db, make_tour, n=1)
+    before = (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"]), _room_rows(db, hotel2["hotel_id"]))
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_hotel"]["facility_desc"] = "被改過的設施"
+    body["product_hotel"]["rooms"][0].update(capacity=9, room_count=9)  # 第一筆是自己的，之後的才會失敗
+    body["product_hotel"]["rooms"].append({
+        "hotel_room_id": str(rooms2[0]["hotel_room_id"]), "title": rooms2[0]["title"], "capacity": 7, "room_count": 7,
+        "image": "https://img.example.com/x.jpg", "image_desc": "x"})
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此房型"
+    after = (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"]), _room_rows(db, hotel2["hotel_id"]))
+    assert after == before
+    assert db.execute("SELECT facility_desc FROM hotel WHERE hotel_id = %s", (hotel["hotel_id"],)).fetchone()[0] == "設施"
+
+
+def test_patch_room_count_zero_allowed(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"][0]["room_count"] = 0
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    assert db.execute("SELECT room_count FROM hotel_room WHERE hotel_room_id = %s", (rooms[0]["hotel_room_id"],)).fetchone()[0] == 0
+
+
+def test_patch_existing_room_title_change_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=2)
+    before = (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"]))
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_hotel"]["rooms"][0].update(capacity=9)
+    body["product_hotel"]["rooms"][1]["title"] = "改名了"
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "既有房型的名稱不可修改"
+    assert (_tour_row(db, t["tour_id"]), _room_rows(db, hotel["hotel_id"])) == before
+
+
+def test_room_count_zero_means_no_vacancy(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    guest = make_user()
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    title = rooms[0]["title"]
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"][0]["room_count"] = 0
+    assert _patch(api, h, t["tour_id"], body).status_code == 200
+    row = db.execute(
+        "SELECT booking_count, room_count FROM hotel_booking(%s, now()::timestamp + interval '1 day', now()::timestamp + interval '2 days', %s)",
+        (title, t["tour_id"]),
+    ).fetchone()
+    assert row == (0, 0)
+    start = (datetime.date.today() + datetime.timedelta(days=1)).isoformat()
+    end = (datetime.date.today() + datetime.timedelta(days=2)).isoformat()
+    r = api.post(
+        f"/api/v1/user/trade/cart/{t['tour_id']}", headers=auth_header(guest), timeout=10,
+        json={"type": "backpacker", "item": "hotel", "people": 1, "options": {"start_date": start, "end_date": end, "room_type": title}},
+    )
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "選擇的房間已無空房"
+
+
+@pytest.mark.parametrize("make_body", ["none", "empty", "array"])
+def test_patch_missing_body_is_400(api, db, make_user, make_tour, make_body):
+    h = _admin(make_user)
+    t = make_tour()
+    before = _tour_row(db, t["tour_id"])
+    url = f"{ADMIN}/{t['tour_id']}"
+    if make_body == "none":
+        r = api.patch(url, headers=h, timeout=20)
+    elif make_body == "empty":
+        r = api.patch(url, headers=h, json={}, timeout=20)
+    else:
+        r = api.patch(url, headers=h, json=[], timeout=20)
+    assert r.status_code == 400, r.text
+    assert _tour_row(db, t["tour_id"]) == before
+
+
+def test_patch_unknown_tour_is_404(api, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour()
+    body = _body_of(api, h, t["tour_id"])
+    r = _patch(api, h, str(uuid.uuid4()), body)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此項目"
+
+
+def test_patch_change_item_or_type_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="travel")
+    before = _tour_row(db, t["tour_id"])
+    for field, value in (("product_item", "spot"), ("product_type", "backpacker")):
+        body = _body_of(api, h, t["tour_id"])
+        body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+        body[field] = value
+        r = _patch(api, h, t["tour_id"], body)
+        assert r.status_code == 400, (field, r.text)
+        assert r.json()["message"] == "「大分類」與「小分類」不可修改"
+        assert _tour_row(db, t["tour_id"]) == before
+
+
+def test_patch_wrong_sub_object_is_400(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t, rest = _food_tour(db, make_tour)
+    before = _tour_row(db, t["tour_id"])
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_hotel"] = {"facility_desc": "x", "rooms": []}
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「小分類」與填寫的內容不符"
+    assert _tour_row(db, t["tour_id"]) == before
+
+    t2 = make_tour(item="travel")
+    body = _body_of(api, h, t2["tour_id"])
+    body["product_restaurant"] = _body_of(api, h, t["tour_id"])["product_restaurant"]
+    r = _patch(api, h, t2["tour_id"], body)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「小分類」與填寫的內容不符"
+
+
+def test_patch_missing_sub_row_is_404_and_rolls_back(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)  # 沒有 restaurant 列
+    before = _tour_row(db, t["tour_id"])
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    body["product_restaurant"] = {
+        "reservation_limit": 1, "website_info": "x", "website_url": "https://r.example.com",
+        "business_hours_list": [], "menu_items": []}
+    r = _patch(api, h, t["tour_id"], body)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此項目"
+    assert _tour_row(db, t["tour_id"]) == before
+
+
+def _strip_volatile(d):
+    d = json.loads(json.dumps(d))
+    d["tour_product"].pop("updated_at", None)
+    if d.get("food"):
+        d["food"]["menu"] = [{k: m[k] for k in ("name", "price", "description")} for m in d["food"]["menu"]]
+    return d
+
+
+@pytest.mark.parametrize("item", ["travel", "spot", "food", "hotel"])
+def test_patch_round_trip_from_detail(api, db, make_user, make_tour, item):
+    h = _admin(make_user)
+    if item == "food":
+        t, _ = _food_tour(db, make_tour, hours=(("Monday", "11:00~14:00"), ("Monday", "17:00~21:00"), ("Friday", "17:00~00:00")))
+    elif item == "hotel":
+        t, _, _ = _hotel_tour(db, make_tour)
+    else:
+        t = make_tour(item=item)
+    first = _detail(api, h, t["tour_id"])
+    r = _patch(api, h, t["tour_id"], _to_body(first))
+    assert r.status_code == 200, r.text
+    assert _strip_volatile(_detail(api, h, t["tour_id"])) == _strip_volatile(first)
+
+
+def test_patch_round_trip_from_seed_food_tour_copy(api, db, make_user):
+    """seed 的 food 行程（完整英文 week、逗號多段、跨午夜）GET 後原封不動 PATCH 要成功。
+    GC9：不寫 seed，把一個 seed food 行程的 tour／restaurant／營業時間／菜單複製成測試行程再編輯。"""
+    h = _admin(make_user)
+    src = db.execute(
+        "SELECT t.tour_id FROM tour t JOIN restaurant r ON r.tour_id = t.tour_id "
+        "WHERE t.item = 'food' AND NOT starts_with(t.title, %s) "
+        "AND EXISTS (SELECT 1 FROM restaurant_business b WHERE b.restaurant_id = r.restaurant_id AND b.business_hours LIKE '%%, %%') "
+        "ORDER BY t.tour_id LIMIT 1", (TEST_TOUR_PREFIX,),
+    ).fetchone()
+    assert src, "seed 沒有逗號多段營業時間的 food 行程"
+    new_id = None
+    try:
+        cols = [c for (c,) in db.execute(
+            "SELECT column_name FROM information_schema.columns WHERE table_name = 'tour' AND column_name <> 'tour_id' ORDER BY ordinal_position")]
+        title = f"{TEST_TOUR_PREFIX}{_tag()}-seed-copy"
+        select_cols = ", ".join("%s" if c == "title" else c for c in cols)
+        new_id = str(db.execute(
+            f"INSERT INTO tour ({', '.join(cols)}) SELECT {select_cols} FROM tour WHERE tour_id = %s RETURNING tour_id",
+            (title, src[0])).fetchone()[0])
+        new_rest = db.execute(
+            "INSERT INTO restaurant (tour_id, reservation_limit, website_info, website_url) "
+            "SELECT %s, reservation_limit, website_info, website_url FROM restaurant WHERE tour_id = %s RETURNING restaurant_id",
+            (new_id, src[0])).fetchone()[0]
+        old_rest = db.execute("SELECT restaurant_id FROM restaurant WHERE tour_id = %s", (src[0],)).fetchone()[0]
+        db.execute(
+            "INSERT INTO restaurant_business (restaurant_id, week, business_hours) "
+            "SELECT %s, week, business_hours FROM restaurant_business WHERE restaurant_id = %s", (new_rest, old_rest))
+        db.execute(
+            "INSERT INTO restaurant_menu (restaurant_id, name, price, description) "
+            "SELECT %s, name, price, description FROM restaurant_menu WHERE restaurant_id = %s", (new_rest, old_rest))
+        first = _detail(api, h, new_id)
+        assert any(", " in v for vs in first["food"]["open_times"].values() for v in vs)
+        r = _patch(api, h, new_id, _to_body(first))
+        assert r.status_code == 200, r.text
+        assert _hours_rows(db, new_rest) == sorted(
+            (w, v) for w, vs in first["food"]["open_times"].items() for v in vs)
+        assert _strip_volatile(_detail(api, h, new_id)) == _strip_volatile(first)
+    finally:
+        if new_id:
+            delete_tour(db, new_id)
+
+
+# ---- 上下架：空字串
+
+def test_status_empty_string_is_400_not_500(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    r = _patch_status(api, h, [t["tour_id"]], "")
+    assert r.status_code == 400, r.text
+    assert '"' not in r.json()["message"] and "tour_status" not in r.json()["message"]
+    assert _status_of(db, t["tour_id"]) == 1
+
+
+def test_list_status_empty_string_still_means_no_filter(api, make_user):
+    h = _admin(make_user)
+    r = api.get(ADMIN, headers=h, params={"status": "", "page": 1, "limit": 1})
+    assert r.status_code == 200, r.text
+
+
+# ---- 併發：鎖
+
+def _blocked(db, pid):
+    return [q for (q,) in db.execute("SELECT query FROM pg_stat_activity WHERE %s = ANY(pg_blocking_pids(pid))", (pid,))]
+
+
+def test_patch_waits_on_tour_lock_then_succeeds(api, db, make_user, make_tour):
+    """holder 持有該 tour 的 FOR UPDATE 不提交：編輯卡在 tour 的 FOR UPDATE 語句，且還沒寫入任何東西；提交後 200。"""
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_name"] = f"{TEST_TOUR_PREFIX}{_tag()}-edited"
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE", (t["tour_id"],))
+        future = pool.submit(_patch, api, h, t["tour_id"], body)
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        blocked = _blocked(db, holder.info.backend_pid)
+        assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
+        assert _tour_row(db, t["tour_id"])[0] != body["product_name"]
+        holder.commit()
+        r = future.result(timeout=20)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 200, r.text
+    assert _tour_row(db, t["tour_id"])[0] == body["product_name"]
+
+
+def test_patch_waits_on_hotel_room_lock_then_succeeds(api, db, make_user, make_tour):
+    """holder 持有某房型列的 FOR UPDATE：編輯在 tour 之後卡在 hotel_room 的 FOR UPDATE 語句；提交後 200。"""
+    h = _admin(make_user)
+    t, hotel, rooms = _hotel_tour(db, make_tour, n=1)
+    body = _body_of(api, h, t["tour_id"])
+    body["product_hotel"]["rooms"][0]["room_count"] = 11
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM hotel_room WHERE hotel_room_id = %s FOR UPDATE", (rooms[0]["hotel_room_id"],))
+        future = pool.submit(_patch, api, h, t["tour_id"], body)
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        blocked = _blocked(db, holder.info.backend_pid)
+        assert any('FROM public."hotel_room"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
+        holder.commit()
+        r = future.result(timeout=20)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 200, r.text
+    assert db.execute("SELECT room_count FROM hotel_room WHERE hotel_room_id = %s", (rooms[0]["hotel_room_id"],)).fetchone()[0] == 11
