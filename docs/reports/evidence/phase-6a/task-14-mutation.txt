@@ -186,3 +186,17 @@ E   assert 2 == 1
 突變「只拿掉 BEGIN／COMMIT、保留單句 UPDATE ... ANY($1)」會存活：單句 UPDATE 本身仍然原子，
 test_status_updates_all_rows_in_one_transaction 的 xmin 同一筆交易斷言照樣成立。
 「鎖住 -> 比對列數 -> UPDATE」之間的 TOCTOU 沒有決定性測試能鎖住，留給 Task 16 的刪除併發測試處理。
+
+
+=== Fix round 3：M21 上下架鎖改回 FOR NO KEY UPDATE（backend 6b17530 為 FOR UPDATE；突變只改 product.js:1377；重建 backend、--wait healthy 後跑 tests/test_admin_products.py）===
+4 failed, 25 passed
+FAILED test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE] / [FOR UPDATE]、test_status_waits_for_key_share_holder、test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+-- 失敗的斷言行 --
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR NO KEY UPDATE']
+E   assert False
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR NO KEY UPDATE']
+E   assert False
+E   Failed: 請求沒有在期限內被 holder 的鎖擋住
+E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR NO KEY UPDATE']
+E   assert False
+還原：git -C backend checkout src，重建後 HEAD 6b17530、status 乾淨
