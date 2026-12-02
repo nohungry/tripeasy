@@ -1,0 +1,185 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 58 items
+
+tests/test_admin_products.py::test_list_has_total_and_stable_order FAILED [  1%]
+tests/test_admin_products.py::test_list_keyword_percent_is_literal FAILED [  3%]
+tests/test_admin_products.py::test_list_keyword_underscore_is_literal FAILED [  5%]
+tests/test_admin_products.py::test_admin_products_page_past_end_keeps_total FAILED [  6%]
+tests/test_admin_products.py::test_list_create_date_matches_day FAILED   [  8%]
+tests/test_admin_products.py::test_admin_products_create_date_uses_taipei_day FAILED [ 10%]
+tests/test_admin_products.py::test_list_params_validation_messages FAILED [ 12%]
+tests/test_admin_products.py::test_list_accepts_current_params_and_default_limit FAILED [ 13%]
+tests/test_admin_products.py::test_status_unpublish_message FAILED       [ 15%]
+tests/test_admin_products.py::test_status_publish_message PASSED         [ 17%]
+tests/test_admin_products.py::test_status_is_atomic PASSED               [ 18%]
+tests/test_admin_products.py::test_status_updates_updated_at PASSED      [ 20%]
+tests/test_admin_products.py::test_status_duplicate_ids_ok PASSED        [ 22%]
+tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE] FAILED [ 24%]
+tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE] FAILED [ 25%]
+tests/test_admin_products.py::test_status_not_blocked_by_key_share PASSED [ 27%]
+tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes FAILED [ 29%]
+tests/test_admin_products.py::test_detail_food_link_url FAILED           [ 31%]
+tests/test_admin_products.py::test_detail_has_menu_and_room_ids FAILED   [ 32%]
+tests/test_admin_products.py::test_detail_without_menu_has_empty_menu FAILED [ 34%]
+tests/test_admin_products.py::test_detail_business_hours_ordered FAILED  [ 36%]
+tests/test_api_smoke.py::test_home_products_guest[tourgroup-popular-tour_travel_popular] PASSED [ 37%]
+tests/test_api_smoke.py::test_home_products_guest[tourgroup-promotion-None] PASSED [ 39%]
+tests/test_api_smoke.py::test_home_products_guest[tourgroup-most_favorited-tour_travel_most_favorited] PASSED [ 41%]
+tests/test_api_smoke.py::test_home_products_guest[backpacker-hotel-tour_travel_popular] PASSED [ 43%]
+tests/test_api_smoke.py::test_home_products_guest[backpacker-food-tour_travel_popular] PASSED [ 44%]
+tests/test_api_smoke.py::test_home_products_guest[backpacker-spot-tour_travel_popular] PASSED [ 46%]
+tests/test_api_smoke.py::test_home_products_logged_in[tourgroup-popular-tour_travel_popular] PASSED [ 48%]
+tests/test_api_smoke.py::test_home_products_logged_in[tourgroup-promotion-None] PASSED [ 50%]
+tests/test_api_smoke.py::test_home_products_logged_in[tourgroup-most_favorited-tour_travel_most_favorited] PASSED [ 51%]
+tests/test_api_smoke.py::test_home_products_logged_in[backpacker-hotel-tour_travel_popular] PASSED [ 53%]
+tests/test_api_smoke.py::test_home_products_logged_in[backpacker-food-tour_travel_popular] PASSED [ 55%]
+tests/test_api_smoke.py::test_home_products_logged_in[backpacker-spot-tour_travel_popular] PASSED [ 56%]
+tests/test_api_smoke.py::test_home_promotion_rows_are_promotions PASSED  [ 58%]
+tests/test_api_smoke.py::test_home_reviews PASSED                        [ 60%]
+tests/test_api_smoke.py::test_public_product_list_guest PASSED           [ 62%]
+tests/test_api_smoke.py::test_detail_travel_tour_tour_detail PASSED      [ 63%]
+tests/test_api_smoke.py::test_detail_spot_tour_tour_detail PASSED        [ 65%]
+tests/test_api_smoke.py::test_detail_hotel_tour_hotel PASSED             [ 67%]
+tests/test_api_smoke.py::test_detail_food_tour_restaurant PASSED         [ 68%]
+tests/test_api_smoke.py::test_detail_logged_in_has_favorite_flag PASSED  [ 70%]
+tests/test_api_smoke.py::test_tour_reviews_use_user_level PASSED         [ 72%]
+tests/test_api_smoke.py::test_tour_hidden_shares_use_user_level PASSED   [ 74%]
+tests/test_api_smoke.py::test_points_level_alice_has_empty_coupon_list PASSED [ 75%]
+tests/test_api_smoke.py::test_points_level_carol_has_usable_coupon PASSED [ 77%]
+tests/test_api_smoke.py::test_cart_list PASSED                           [ 79%]
+tests/test_api_smoke.py::test_admin_user_coupon_list PASSED              [ 81%]
+tests/test_api_smoke.py::test_checkout_summary_unpaid_order PASSED       [ 82%]
+tests/test_api_smoke.py::test_favorite_list PASSED                       [ 84%]
+tests/test_api_smoke.py::test_purchases_list PASSED                      [ 86%]
+tests/test_api_smoke.py::test_purchases_item_detail PASSED               [ 87%]
+tests/test_api_smoke.py::test_admin_member_detail PASSED                 [ 89%]
+tests/test_api_smoke.py::test_admin_promotions PASSED                    [ 91%]
+tests/test_api_smoke.py::test_admin_change_info PASSED                   [ 93%]
+tests/test_api_smoke.py::test_admin_product_list PASSED                  [ 94%]
+tests/test_api_smoke.py::test_admin_product_empty_result FAILED          [ 96%]
+tests/test_api_smoke.py::test_filter_region_for_seed_country PASSED      [ 98%]
+tests/test_api_smoke.py::test_seed_member_can_list_orders_readonly PASSED [100%]
+
+=================================== FAILURES ===================================
+_____________________ test_list_has_total_and_stable_order _____________________
+tests/test_admin_products.py:65: in test_list_has_total_and_stable_order
+    assert p1["total"] == 3
+E   TypeError: list indices must be integers or slices, not str
+_____________________ test_list_keyword_percent_is_literal _____________________
+tests/test_admin_products.py:77: in test_list_keyword_percent_is_literal
+    assert d["total"] == 1
+E   TypeError: list indices must be integers or slices, not str
+___________________ test_list_keyword_underscore_is_literal ____________________
+tests/test_admin_products.py:87: in test_list_keyword_underscore_is_literal
+    assert [r["旅遊編號"] for r in d["data"]] == [literal["tour_id"]]
+E   TypeError: list indices must be integers or slices, not str
+________________ test_admin_products_page_past_end_keeps_total _________________
+tests/test_admin_products.py:94: in test_admin_products_page_past_end_keeps_total
+    d = _list(api, h, keyword=tag, page=5, limit=2)
+tests/test_admin_products.py:31: in _list
+    return r.json()["data"]
+E   KeyError: 'data'
+______________________ test_list_create_date_matches_day _______________________
+tests/test_admin_products.py:108: in test_list_create_date_matches_day
+    d = _list(api, h, keyword=tag, create_date=day)
+tests/test_admin_products.py:31: in _list
+    return r.json()["data"]
+E   KeyError: 'data'
+_______________ test_admin_products_create_date_uses_taipei_day ________________
+tests/test_admin_products.py:119: in test_admin_products_create_date_uses_taipei_day
+    assert _list(api, h, keyword=tag, create_date="2026-03-11")["total"] == 1
+tests/test_admin_products.py:31: in _list
+    return r.json()["data"]
+E   KeyError: 'data'
+_____________________ test_list_params_validation_messages _____________________
+tests/test_admin_products.py:126: in test_list_params_validation_messages
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______________ test_list_accepts_current_params_and_default_limit ______________
+tests/test_admin_products.py:135: in test_list_accepts_current_params_and_default_limit
+    d = _list(api, h, status="1", country="不存在的國家", region="不存在的地區", lang="zh-TW", foo="bar")
+tests/test_admin_products.py:31: in _list
+    return r.json()["data"]
+E   KeyError: 'data'
+________________________ test_status_unpublish_message _________________________
+tests/test_admin_products.py:150: in test_status_unpublish_message
+    assert r.json()["message"] == "下架成功"
+E   AssertionError: assert '上架成功' == '下架成功'
+E     
+E     - 下架成功
+E     ? ^
+E     + 上架成功
+E     ? ^
+_______ test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE] ________
+tests/test_admin_products.py:211: in test_status_waits_on_tour_lock_then_succeeds
+    assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+E   AssertionError: ['UPDATE public."tour" SET status = $1 WHERE tour_id = $2']
+E   assert False
+E    +  where False = any(<generator object test_status_waits_on_tour_lock_then_succeeds.<locals>.<genexpr> at 0x72204ed1ee90>)
+___________ test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE] ___________
+tests/test_admin_products.py:211: in test_status_waits_on_tour_lock_then_succeeds
+    assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+E   AssertionError: ['UPDATE public."tour" SET status = $1 WHERE tour_id = $2']
+E   assert False
+E    +  where False = any(<generator object test_status_waits_on_tour_lock_then_succeeds.<locals>.<genexpr> at 0x72204ed97b90>)
+_______ test_status_row_deleted_while_waiting_is_404_and_nothing_changes _______
+tests/test_admin_products.py:255: in test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+    assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+E   AssertionError: ['UPDATE public."tour" SET status = $1 WHERE tour_id = $2']
+E   assert False
+E    +  where False = any(<generator object test_status_row_deleted_while_waiting_is_404_and_nothing_changes.<locals>.<genexpr> at 0x72204f9928e0>)
+__________________________ test_detail_food_link_url ___________________________
+tests/test_admin_products.py:281: in test_detail_food_link_url
+    assert _detail(api, h, t["tour_id"])["food"]["link_url"] == url
+E   KeyError: 'link_url'
+______________________ test_detail_has_menu_and_room_ids _______________________
+tests/test_admin_products.py:301: in test_detail_has_menu_and_room_ids
+    assert [m["restaurant_menu_id"] for m in food["menu"]] == sorted(mids)
+E   KeyError: 'menu'
+___________________ test_detail_without_menu_has_empty_menu ____________________
+tests/test_admin_products.py:326: in test_detail_without_menu_has_empty_menu
+    assert _detail(api, h, t["tour_id"])["food"]["menu"] == []
+E   KeyError: 'menu'
+______________________ test_detail_business_hours_ordered ______________________
+tests/test_admin_products.py:335: in test_detail_business_hours_ordered
+    assert _detail(api, h, t["tour_id"])["food"]["open_times"]["週一"] == ["11:00~14:00", "17:00~21:00"]
+E   AssertionError: assert ['17:00~21:00', '11:00~14:00'] == ['11:00~14:00', '17:00~21:00']
+E     
+E     At index 0 diff: '17:00~21:00' != '11:00~14:00'
+E     
+E     Full diff:
+E       [
+E     +     '17:00~21:00',
+E           '11:00~14:00',
+E     -     '17:00~21:00',
+E       ]
+_______________________ test_admin_product_empty_result ________________________
+tests/test_api_smoke.py:437: in test_admin_product_empty_result
+    assert r.json()["data"] == {"data": [], "total": 0}, r.text
+E   KeyError: 'data'
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_list_has_total_and_stable_order - T...
+FAILED tests/test_admin_products.py::test_list_keyword_percent_is_literal - T...
+FAILED tests/test_admin_products.py::test_list_keyword_underscore_is_literal
+FAILED tests/test_admin_products.py::test_admin_products_page_past_end_keeps_total
+FAILED tests/test_admin_products.py::test_list_create_date_matches_day - KeyE...
+FAILED tests/test_admin_products.py::test_admin_products_create_date_uses_taipei_day
+FAILED tests/test_admin_products.py::test_list_params_validation_messages - A...
+FAILED tests/test_admin_products.py::test_list_accepts_current_params_and_default_limit
+FAILED tests/test_admin_products.py::test_status_unpublish_message - Assertio...
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR NO KEY UPDATE]
+FAILED tests/test_admin_products.py::test_status_waits_on_tour_lock_then_succeeds[FOR UPDATE]
+FAILED tests/test_admin_products.py::test_status_row_deleted_while_waiting_is_404_and_nothing_changes
+FAILED tests/test_admin_products.py::test_detail_food_link_url - KeyError: 'l...
+FAILED tests/test_admin_products.py::test_detail_has_menu_and_room_ids - KeyE...
+FAILED tests/test_admin_products.py::test_detail_without_menu_has_empty_menu
+FAILED tests/test_admin_products.py::test_detail_business_hours_ordered - Ass...
+FAILED tests/test_api_smoke.py::test_admin_product_empty_result - KeyError: '...
+======================== 17 failed, 41 passed in 1.73s =========================

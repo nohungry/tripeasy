@@ -1,0 +1,335 @@
+"""P6a Task 14：後台商品列表（總數、排序、日期、LIKE 跳脫）、上下架（訊息、交易、鎖）、詳情（菜單、房型編號）。"""
+import time
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+
+import psycopg
+import pytest
+
+from conftest import _db_params, auth_header, wait_until_blocked_by, TEST_TOUR_PREFIX
+from dbfactory import insert
+
+ADMIN = "/api/v1/admin/product"
+STATUS = f"{ADMIN}/status"
+
+
+def _admin(make_user):
+    return auth_header(make_user(role="admin"))
+
+
+def _tag() -> str:
+    return uuid.uuid4().hex[:8]
+
+
+def _tours(make_tour, tag, n, suffix=""):
+    return [make_tour(title=f"{TEST_TOUR_PREFIX}{tag}-{i}{suffix}") for i in range(n)]
+
+
+def _list(api, headers, **params):
+    r = api.get(ADMIN, headers=headers, params=params)
+    assert r.status_code == 200, r.text
+    return r.json()["data"]
+
+
+def _status_of(db, tour_id):
+    return db.execute("SELECT status FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()[0]
+
+
+def _wait_done(future, timeout=10.0):
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if future.done():
+            return True
+        time.sleep(0.05)
+    return False
+
+
+def _patch_status(api, headers, ids, status):
+    return api.patch(STATUS, headers=headers, json={"tour_ids": ids, "tour_status": status}, timeout=20)
+
+
+# ------------------------------------------------------------------ 列表
+
+
+def test_list_has_total_and_stable_order(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    tours = _tours(make_tour, tag, 3)
+    # 讓實體順序與 tour_id 遞減一致：依 id 由大到小逐筆 UPDATE（新版本依序寫到尾端），
+    # 且 created_at 全部相同；沒有主鍵 tie-break 時，同值列會依實體順序輸出而與 id 排序相反
+    for t in sorted(tours, key=lambda x: x["tour_id"], reverse=True):
+        db.execute("UPDATE tour SET created_at = '2026-01-01 00:00:00+00' WHERE tour_id = %s", (t["tour_id"],))
+    expected = sorted(t["tour_id"] for t in tours)
+    p1 = _list(api, h, keyword=tag, page=1, limit=2)
+    p2 = _list(api, h, keyword=tag, page=2, limit=2)
+    assert p1["total"] == 3
+    assert p2["total"] == 3
+    got = [r["旅遊編號"] for r in p1["data"]] + [r["旅遊編號"] for r in p2["data"]]
+    assert got == expected
+
+
+def test_list_keyword_percent_is_literal(api, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    literal = make_tour(title=f"{TEST_TOUR_PREFIX}{tag}-50%off")
+    make_tour(title=f"{TEST_TOUR_PREFIX}{tag}-50xxoff")
+    d = _list(api, h, keyword=f"{tag}-50%off")
+    assert d["total"] == 1
+    assert [r["旅遊編號"] for r in d["data"]] == [literal["tour_id"]]
+
+
+def test_list_keyword_underscore_is_literal(api, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    literal = make_tour(title=f"{TEST_TOUR_PREFIX}{tag}-a_b")
+    make_tour(title=f"{TEST_TOUR_PREFIX}{tag}-axb")
+    d = _list(api, h, keyword=f"{tag}-a_b")
+    assert [r["旅遊編號"] for r in d["data"]] == [literal["tour_id"]]
+
+
+def test_admin_products_page_past_end_keeps_total(api, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    _tours(make_tour, tag, 3)
+    d = _list(api, h, keyword=tag, page=5, limit=2)
+    assert d["data"] == []
+    assert d["total"] == 3
+
+
+def test_list_create_date_matches_day(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    (t,) = _tours(make_tour, tag, 1)
+    db.execute(
+        "UPDATE tour SET created_at = (current_date + time '10:00') AT TIME ZONE 'Asia/Taipei' WHERE tour_id = %s",
+        (t["tour_id"],),
+    )
+    day = db.execute("SELECT current_date").fetchone()[0].isoformat()
+    d = _list(api, h, keyword=tag, create_date=day)
+    assert d["total"] == 1
+    assert d["data"][0]["旅遊編號"] == t["tour_id"]
+
+
+def test_admin_products_create_date_uses_taipei_day(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    tag = _tag()
+    (t,) = _tours(make_tour, tag, 1)
+    # UTC 3/10 20:00 = 台北 3/11 04:00
+    db.execute("UPDATE tour SET created_at = '2026-03-10 20:00:00+00' WHERE tour_id = %s", (t["tour_id"],))
+    assert _list(api, h, keyword=tag, create_date="2026-03-11")["total"] == 1
+    assert _list(api, h, keyword=tag, create_date="2026-03-10")["total"] == 0
+
+
+def test_list_params_validation_messages(api, make_user):
+    h = _admin(make_user)
+    r = api.get(ADMIN, headers=h, params={"create_date": "2026-13-01"})
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「建立日期」必須是 YYYY-MM-DD 的合法日期"
+    r = api.get(ADMIN, headers=h, params={"status": "9"})
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "「上下架狀態」不是系統提供的選項"
+
+
+def test_list_accepts_current_params_and_default_limit(api, make_user):
+    h = _admin(make_user)
+    d = _list(api, h, status="1", country="不存在的國家", region="不存在的地區", lang="zh-TW", foo="bar")
+    assert d["data"] == [] and d["total"] == 0  # country、region 是現行參數，不被拒也不被丟掉
+    d = _list(api, h)
+    assert len(d["data"]) <= 10
+    assert d["total"] >= len(d["data"])
+
+
+# ------------------------------------------------------------------ 上下架
+
+
+def test_status_unpublish_message(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    r = _patch_status(api, h, [t["tour_id"]], "2")
+    assert r.status_code == 200, r.text
+    assert r.json()["message"] == "下架成功"
+    assert _status_of(db, t["tour_id"]) == 2
+
+
+def test_status_publish_message(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=2)
+    r = _patch_status(api, h, [t["tour_id"]], "1")
+    assert r.status_code == 200, r.text
+    assert r.json()["message"] == "上架成功"
+    assert _status_of(db, t["tour_id"]) == 1
+
+
+def test_status_is_atomic(api, db, make_user, make_tour):
+    """回歸測試（一開始就綠：middleware 先擋下不存在的 id）；真正的原子性由下面的 holder 測試鑑別。"""
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    r = _patch_status(api, h, [t["tour_id"], str(uuid.uuid4())], "2")
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此項目"
+    assert _status_of(db, t["tour_id"]) == 1
+
+
+def test_status_updates_updated_at(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    db.execute("UPDATE tour SET updated_at = '2020-01-01+00' WHERE tour_id = %s", (t["tour_id"],))
+    assert _patch_status(api, h, [t["tour_id"]], "2").status_code == 200
+    (fresh,) = db.execute(
+        "SELECT updated_at > now() - interval '1 minute' FROM tour WHERE tour_id = %s", (t["tour_id"],)
+    ).fetchone()
+    assert fresh
+
+
+def test_status_duplicate_ids_ok(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    r = _patch_status(api, h, [t["tour_id"], t["tour_id"]], "2")
+    assert r.status_code == 200, r.text
+    assert _status_of(db, t["tour_id"]) == 2
+
+
+def _blocked_queries(db, pid):
+    return [
+        q for (q,) in db.execute("SELECT query FROM pg_stat_activity WHERE %s = ANY(pg_blocking_pids(pid))", (pid,))
+    ]
+
+
+@pytest.mark.parametrize("holder_lock", ["FOR NO KEY UPDATE", "FOR UPDATE"])
+def test_status_waits_on_tour_lock_then_succeeds(api, db, make_user, make_tour, holder_lock):
+    """holder 持有該 tour 的鎖（FOR UPDATE 模擬 Task 16 之後的刪除）不提交：請求卡在本 Task 的鎖語句，提交後成功。"""
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute(f"SELECT 1 FROM tour WHERE tour_id = %s {holder_lock}", (t["tour_id"],))
+        future = pool.submit(_patch_status, api, h, [t["tour_id"]], "2")
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        blocked = _blocked_queries(db, holder.info.backend_pid)
+        assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+        assert _status_of(db, t["tour_id"]) == 1
+        holder.commit()
+        r = future.result(timeout=20)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 200, r.text
+    assert _status_of(db, t["tour_id"]) == 2
+
+
+def test_status_not_blocked_by_key_share(api, db, make_user, make_tour):
+    """相容性：子表 FK 檢查取的 FOR KEY SHARE 不會擋住上下架（鎖模式不是 FOR UPDATE）。"""
+    h = _admin(make_user)
+    t = make_tour(status=1)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR KEY SHARE", (t["tour_id"],))
+        future = pool.submit(_patch_status, api, h, [t["tour_id"]], "2")
+        finished = _wait_done(future)
+        holder.rollback()
+        assert finished, "上下架被 KEY SHARE 擋住（鎖太強）"
+        assert future.result(timeout=20).status_code == 200
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert _status_of(db, t["tour_id"]) == 2
+
+
+def test_status_row_deleted_while_waiting_is_404_and_nothing_changes(api, db, make_user, make_tour):
+    """鎖後列數檢查：holder 未提交地刪掉其中一個 tour，請求卡在鎖上；提交後回 404，另一個 tour 不變。"""
+    h = _admin(make_user)
+    a = make_tour(status=1, with_detail=False)
+    b = make_tour(status=1, with_detail=False)
+    holder = psycopg.connect(**_db_params())
+    pool = ThreadPoolExecutor(max_workers=1)
+    try:
+        holder.execute("DELETE FROM tour WHERE tour_id = %s", (b["tour_id"],))
+        future = pool.submit(_patch_status, api, h, [a["tour_id"], b["tour_id"]], "2")
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        blocked = _blocked_queries(db, holder.info.backend_pid)
+        assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+        holder.commit()
+        r = future.result(timeout=20)
+    finally:
+        holder.rollback()
+        holder.close()
+        pool.shutdown(wait=False)
+    assert r.status_code == 404, r.text
+    assert r.json()["message"] == "查無此項目"
+    assert _status_of(db, a["tour_id"]) == 1
+
+
+# ------------------------------------------------------------------ 詳情
+
+
+def _detail(api, headers, tour_id):
+    r = api.get(f"{ADMIN}/{tour_id}", headers=headers)
+    assert r.status_code == 200, r.text
+    return r.json()["data"]
+
+
+def test_detail_food_link_url(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)
+    url = f"https://restaurant.example.com/{_tag()}"
+    insert(db, "restaurant", tour_id=t["tour_id"], website_url=url)
+    assert _detail(api, h, t["tour_id"])["food"]["link_url"] == url
+
+
+def _reverse_physical_order(db, table, pk, ids, created="'2026-01-01 00:00:00+00'"):
+    """created_at 全部相同，並依 id 由大到小 UPDATE，讓實體順序與 id 排序相反。"""
+    for i in sorted(ids, reverse=True):
+        db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
+
+
+def test_detail_has_menu_and_room_ids(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)
+    rest = insert(db, "restaurant", tour_id=t["tour_id"])
+    menus = [
+        insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"菜{i}", price=50 + i, description=f"說明{i}")
+        for i in range(3)
+    ]
+    mids = [str(m["restaurant_menu_id"]) for m in menus]
+    _reverse_physical_order(db, "restaurant_menu", "restaurant_menu_id", mids)
+    food = _detail(api, h, t["tour_id"])["food"]
+    assert [m["restaurant_menu_id"] for m in food["menu"]] == sorted(mids)
+    by_id = {str(m["restaurant_menu_id"]): m for m in menus}
+    for m in food["menu"]:
+        src = by_id[m["restaurant_menu_id"]]
+        assert m == {
+            "restaurant_menu_id": m["restaurant_menu_id"],
+            "name": src["name"],
+            "price": src["price"],
+            "description": src["description"],
+        }
+
+    t2 = make_tour(item="hotel", with_detail=False)
+    hotel = insert(db, "hotel", tour_id=t2["tour_id"])
+    rooms = [insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"房{i}") for i in range(3)]
+    rids = [str(r["hotel_room_id"]) for r in rooms]
+    _reverse_physical_order(db, "hotel_room", "hotel_room_id", rids)
+    got = _detail(api, h, t2["tour_id"])["hotel"]["rooms"]
+    assert [r["hotel_room_id"] for r in got] == sorted(rids)
+    assert set(got[0]) == {"hotel_room_id", "title", "capacity", "room_count", "image", "image_desc"}
+
+
+def test_detail_without_menu_has_empty_menu(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)
+    insert(db, "restaurant", tour_id=t["tour_id"])
+    assert _detail(api, h, t["tour_id"])["food"]["menu"] == []
+
+
+def test_detail_business_hours_ordered(api, db, make_user, make_tour):
+    h = _admin(make_user)
+    t = make_tour(item="food", with_detail=False)
+    rest = insert(db, "restaurant", tour_id=t["tour_id"])
+    for hours in ("17:00~21:00", "11:00~14:00"):  # 先寫晚的，排序後早的在前
+        insert(db, "restaurant_business", restaurant_id=rest["restaurant_id"], week="週一", business_hours=hours)
+    assert _detail(api, h, t["tour_id"])["food"]["open_times"]["週一"] == ["11:00~14:00", "17:00~21:00"]
