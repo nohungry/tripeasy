@@ -231,6 +231,7 @@ def reversed_physical_order(db, table, pk, build, *, ids_of=lambda rows: rows, d
     for _ in range(rebuilds):
         rows = build()
         ids = ids_of(rows)
+        assert len(ids) >= 2, f"至少要 2 筆才談得上實體順序相反（ids={ids}）"
         for _ in range(redo):
             for i in sorted(ids, reverse=True):
                 db.execute(f"UPDATE {table} SET created_at = {created} WHERE {pk} = %s", (i,))
