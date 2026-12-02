@@ -64,7 +64,7 @@ Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compos
 檔案：backend/src/controllers/product.js；突變：'SELECT type, item FROM public."tour" WHERE tour_id = $1 FOR UPDATE\'' -> 'SELECT type, item FROM public."tour" WHERE tour_id = $1\''
 測試選取：-k 'test_patch_waits_on_tour_lock'
   紅 test_patch_waits_on_tour_lock_then_succeeds
-     tests/test_admin_products.py:995: in test_patch_waits_on_tour_lock_then_succeeds
+     tests/test_admin_products.py:1332: in test_patch_waits_on_tour_lock_then_succeeds
      E   AssertionError: ['UPDATE public."tour" SET
   結果：1 failed, 76 deselected in 0.19s
   判定：殺掉（紅）
@@ -73,7 +73,7 @@ Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compos
 檔案：backend/src/controllers/product.js；突變："WHERE hotel_room_id = $1 AND hotel_id = $2 FOR UPDATE'" -> "WHERE hotel_room_id = $1 AND hotel_id = $2'"
 測試選取：-k 'test_patch_waits_on_hotel_room_lock'
   紅 test_patch_waits_on_hotel_room_lock_then_succeeds
-     tests/test_admin_products.py:1021: in test_patch_waits_on_hotel_room_lock_then_succeeds
+     tests/test_admin_products.py:1358: in test_patch_waits_on_hotel_room_lock_then_succeeds
      E   AssertionError: ['UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, image_desc = $6
   結果：1 failed, 76 deselected in 0.20s
   判定：殺掉（紅）
@@ -175,7 +175,7 @@ Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compos
 檔案：backend/src/utils/Validator/product_Validator.js；突變："tour_status: Joi.string().valid('1', '2')" -> 'tour_status: Joi.string().valid(...supportedStatuses)'
 測試選取：-k 'test_status_empty_string'
   紅 test_status_empty_string_is_400_not_500
-     tests/test_admin_products.py:964: in test_status_empty_string_is_400_not_500
+     tests/test_admin_products.py:1301: in test_status_empty_string_is_400_not_500
      E   AssertionError: {"status":"error","message":"伺服器錯誤"}
   結果：1 failed, 76 deselected in 0.15s
   判定：殺掉（紅）
@@ -220,3 +220,391 @@ Task 15 突變驗證（backend 基準 c5caa06；每次突變都以 docker compos
 
 
 全部 19 項：M1–M15 與 M9a、M9b、M9c 殺掉；M16 為等價突變（見上）。每項結束後 backend 工作樹以 git checkout 還原，最後再以 docker compose up -d --build --wait backend 重建回 c5caa06。
+
+
+==================== Fix round 1（backend 基準 af18c24；每次突變都以 docker compose up -d --build --wait backend 重建，跑完 git checkout 還原，最後重建回 af18c24）====================
+上方 M7、M8、M15 的測試檔行號已更新為 fix round 1 之後的現行行號（M7 :995 -> :1332、M8 :1021 -> :1358、M15 :964 -> :1301）；M1–M6、M9–M14 的行號仍是紅燈 commit 09a331a 當時的版本。
+F1 的 watcher：突變讓連線帶著未結束的交易回到 pool，測試 teardown 的 delete_tour 會卡在洩漏的鎖上，所以突變腳本在背景每 4 秒（8 秒後開始）終止 idle in transaction 的連線；失敗的斷言在回應之後立刻執行，早於終止。
+F2a 的 test_patch_new_room_same_title_as_existing_is_400 與 F2b 的 test_patch_two_new_rooms_same_title_is_400 在該突變下仍綠，是預期的：各自只守護一半（與既有房型比對、同一次請求內比對），整段拿掉（F2）兩支都紅。
+F3 的 test_patch_non_travel_days_zero_is_200 在「travel 條件失效」下仍綠，是預期的：該測試守的是非 travel 可為 0，F3a 把非 travel 改成至少 1 後轉紅。
+F5 的 6 個綠：編輯與新增的 price_decimal（不受長度常數影響）、編輯的 name、slogan、img1_desc 三項（長度本來就用字面值 255，不經常數），以及 POST 的 business_hours_unpadded；其餘 18 項（編輯 9、新增 9）全紅。
+
+=== F1 錯誤路徑 finish 不 ROLLBACK（連線帶著未結束的交易回到 pool）
+檔案：backend/src/controllers/product.js；突變："    await client.query('ROLLBACK');\n    began = false;\n    resStatus({" -> '    began = false;\n    resStatus({ res, status, message });'
+每個測試各自重啟 backend 再跑；洩漏的交易會讓測試 teardown 的 DELETE 卡住，所以另有 watcher 在 8 秒後終止 idle in transaction 的連線（斷言在回應後立刻執行，早於終止，所以 10 秒的耗時是 teardown 等 watcher）
+測試選取：tests/test_admin_products.py::test_patch_room_of_other_hotel_is_404_and_rolls_back
+  紅 test_patch_room_of_other_hotel_is_404_and_rolls_back
+     tests/test_admin_products.py:791: in test_patch_room_of_other_hotel_is_404_and_rolls_back
+       _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.17s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_existing_room_title_change_is_400
+  紅 test_patch_existing_room_title_change_is_400
+     tests/test_admin_products.py:817: in test_patch_existing_room_title_change_is_400
+       _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.13s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_unknown_tour_is_404
+  紅 test_patch_unknown_tour_is_404
+     tests/test_admin_products.py:877: in test_patch_unknown_tour_is_404
+       _assert_no_open_tx()
+     tests/test_admin_products.py:563: in _assert_no_open_tx
+       assert idle == 0, f"有 {idle} 條連線停在 idle in transaction（錯誤路徑沒有 ROLLBACK）"
+     E   AssertionError: 有 1 條連線停在 idle in transaction（錯誤路徑沒有 ROLLBACK）
+     E   assert 1 == 0
+  結果：1 failed in 0.49s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_change_item_or_type_is_400
+  紅 test_patch_change_item_or_type_is_400
+     tests/test_admin_products.py:891: in test_patch_change_item_or_type_is_400
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.17s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_wrong_sub_object_is_400
+  紅 test_patch_wrong_sub_object_is_400
+     tests/test_admin_products.py:905: in test_patch_wrong_sub_object_is_400
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.17s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back
+  紅 test_patch_missing_sub_row_is_404_and_rolls_back
+     tests/test_admin_products.py:932: in test_patch_missing_sub_row_is_404_and_rolls_back
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.13s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[travel]
+  紅 test_patch_missing_sub_row_is_404_and_rolls_back_other_items[travel]
+     tests/test_admin_products.py:953: in test_patch_missing_sub_row_is_404_and_rolls_back_other_items
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.15s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[spot]
+  紅 test_patch_missing_sub_row_is_404_and_rolls_back_other_items[spot]
+     tests/test_admin_products.py:953: in test_patch_missing_sub_row_is_404_and_rolls_back_other_items
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.13s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_missing_sub_row_is_404_and_rolls_back_other_items[hotel]
+  紅 test_patch_missing_sub_row_is_404_and_rolls_back_other_items[hotel]
+     tests/test_admin_products.py:953: in test_patch_missing_sub_row_is_404_and_rolls_back_other_items
+       _assert_no_open_tx(t["tour_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.13s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400
+  紅 test_patch_new_room_same_title_as_existing_is_400
+     tests/test_admin_products.py:1154: in test_patch_new_room_same_title_as_existing_is_400
+       _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.20s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400
+  紅 test_patch_two_new_rooms_same_title_is_400
+     tests/test_admin_products.py:1169: in test_patch_two_new_rooms_same_title_is_400
+       _assert_no_open_tx(t["tour_id"], hotel["hotel_id"])
+     tests/test_admin_products.py:556: in _assert_no_open_tx
+       probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", (tour_id,))
+     E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  結果：1 failed in 10.14s
+  判定：殺掉（紅）
+
+=== F2 房型同名檢查整段拿掉
+檔案：backend/src/controllers/product.js；突變：'          if (takenTitles.has(room.title)) {\n            return await ' -> ''
+測試選取：tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400
+  紅 test_patch_new_room_same_title_as_existing_is_400
+     tests/test_admin_products.py:1152: in test_patch_new_room_same_title_as_existing_is_400
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+  結果：1 failed in 0.21s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400
+  紅 test_patch_two_new_rooms_same_title_is_400
+     tests/test_admin_products.py:1167: in test_patch_two_new_rooms_same_title_is_400
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+  結果：1 failed in 0.18s
+  判定：殺掉（紅）
+
+=== F2a 只拿掉同一次請求內的比對（新增的房型不加入 takenTitles）
+檔案：backend/src/controllers/product.js；突變：'          takenTitles.add(room.title);\n' -> ''
+測試選取：tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400
+  結果：1 passed in 0.18s
+  判定：存活（全綠）
+測試選取：tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400
+  紅 test_patch_two_new_rooms_same_title_is_400
+     tests/test_admin_products.py:1167: in test_patch_two_new_rooms_same_title_is_400
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+  結果：1 failed in 0.18s
+  判定：殺掉（紅）
+
+=== F2b 只拿掉與既有房型的比對（不讀既有房型名稱）
+檔案：backend/src/controllers/product.js；突變：'        existingTitles.rows.forEach((row) => takenTitles.add(row.title' -> ''
+測試選取：tests/test_admin_products.py::test_patch_new_room_same_title_as_existing_is_400
+  紅 test_patch_new_room_same_title_as_existing_is_400
+     tests/test_admin_products.py:1152: in test_patch_new_room_same_title_as_existing_is_400
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+  結果：1 failed in 0.22s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_two_new_rooms_same_title_is_400
+  結果：1 passed in 0.14s
+  判定：存活（全綠）
+
+=== F3 travel 天數不限至少 1（when 條件永不成立）
+檔案：backend/src/utils/Validator/product_Validator.js；突變："    is: 'travel'," -> "    is: 'travel-x',"
+測試選取：tests/test_admin_products.py::test_patch_travel_days_zero_is_400
+  紅 test_patch_travel_days_zero_is_400
+     tests/test_admin_products.py:1118: in test_patch_travel_days_zero_is_400
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"success","message":"更新成功"}
+     E   assert 200 == 400
+     E    +  where 200 = <Response [200]>.status_code
+  結果：1 failed in 0.20s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_non_travel_days_zero_is_200
+  結果：3 passed in 0.27s
+  判定：存活（全綠）
+
+=== F3a 非 travel 也要至少 1（編輯與 POST 同規則）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'    otherwise: Joi.number().min(0),' -> '    otherwise: Joi.number().min(1),'
+測試選取：tests/test_admin_products.py::test_patch_non_travel_days_zero_is_200
+  紅 test_patch_non_travel_days_zero_is_200[hotel]
+     tests/test_admin_products.py:1131: in test_patch_non_travel_days_zero_is_200
+       assert r.status_code == 200, r.text
+     E   AssertionError: {"status":"failed","message":"「天數」不可小於允許的最小值"}
+     E   assert 400 == 200
+     E    +  where 400 = <Response [400]>.status_code
+  紅 test_patch_non_travel_days_zero_is_200[food]
+     tests/test_admin_products.py:1131: in test_patch_non_travel_days_zero_is_200
+       assert r.status_code == 200, r.text
+     E   AssertionError: {"status":"failed","message":"「天數」不可小於允許的最小值"}
+     E   assert 400 == 200
+     E    +  where 400 = <Response [400]>.status_code
+  紅 test_patch_non_travel_days_zero_is_200[spot]
+     tests/test_admin_products.py:1131: in test_patch_non_travel_days_zero_is_200
+       assert r.status_code == 200, r.text
+     E   AssertionError: {"status":"failed","message":"「天數」不可小於允許的最小值"}
+     E   assert 400 == 200
+     E    +  where 400 = <Response [400]>.status_code
+  結果：3 failed in 0.40s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_patch_round_trip_from_seed_food_tour_copy
+  紅 test_patch_round_trip_from_seed_food_tour_copy
+     tests/test_admin_products.py:1025: in test_patch_round_trip_from_seed_food_tour_copy
+       assert r.status_code == 200, r.text
+     E   AssertionError: {"status":"failed","message":"「天數」不可小於允許的最小值"}
+     E   assert 400 == 200
+     E    +  where 400 = <Response [400]>.status_code
+  結果：1 failed in 0.18s
+  判定：殺掉（紅）
+
+=== F4 價格不限整數（新增與編輯共用的 product_price）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'  product_price: Joi.number().integer().required().min(0)' -> '  product_price: Joi.number().required().min(0)'
+測試選取：tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[price_decimal]
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[price_decimal]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.20s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_post_add_rejects_with_same_rules[price_decimal]
+  紅 test_post_add_rejects_with_same_rules[price_decimal]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.16s
+  判定：殺掉（紅）
+
+=== F5 長度上限常數全部放寬（MAX_LEN_100／MAX_LEN_255 → 100000）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'const MAX_LEN_100 = 100;\nconst MAX_LEN_255 = 255;' -> 'const MAX_LEN_100 = 100000;\nconst MAX_LEN_255 = 100000;'
+測試選取：tests/test_admin_products.py -k "test_patch_rejects_non_integer_price_and_overlong_strings or test_post_add_rejects_with_same_rules"
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[country]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[region]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[google_map_url]  （原輸出標題被截掉，依參數順序補上）
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[calendar_url]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[feature_desc1]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[website_url]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[menu_name]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_image_desc]  （原輸出標題被截掉，依參數順序補上）
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+  紅 test_post_add_rejects_with_same_rules[country]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[region]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[google_map_url]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[calendar_url]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[feature_desc1]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[website_url]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[menu_name]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[room_title]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  紅 test_post_add_rejects_with_same_rules[room_image_desc]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：18 failed, 6 passed, 95 deselected in 2.23s
+  判定：殺掉（紅）
+
+=== F5a 國家長度上限拿掉（新增與編輯共用）
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'  product_country: Joi.string().required().max(MAX_LEN_100)' -> '  product_country: Joi.string().required()'
+測試選取：tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[country]
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[country]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.20s
+  判定：殺掉（紅）
+測試選取：tests/test_admin_products.py::test_post_add_rejects_with_same_rules[country]
+  紅 test_post_add_rejects_with_same_rules[country]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.15s
+  判定：殺掉（紅）
+
+=== F5b 編輯的房型名稱長度上限拿掉
+檔案：backend/src/utils/Validator/product_Validator.js；突變："  title: labelled(Joi.string().required().max(MAX_LEN_255), '房型名稱')," -> "  title: labelled(Joi.string().required(), '房型名稱'),"
+測試選取：tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+  紅 test_patch_rejects_non_integer_price_and_overlong_strings[room_title]
+     tests/test_admin_products.py:1218: in test_patch_rejects_non_integer_price_and_overlong_strings
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.21s
+  判定：殺掉（紅）
+
+=== F5c 新增的房型名稱長度上限拿掉
+檔案：backend/src/utils/Validator/product_Validator.js；突變：'  title: Joi.string().required().max(MAX_LEN_255).messages({' -> '  title: Joi.string().required().messages({'
+測試選取：tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_title]
+  紅 test_post_add_rejects_with_same_rules[room_title]
+     tests/test_admin_products.py:1290: in test_post_add_rejects_with_same_rules
+       assert r.status_code == 400, r.text
+     E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+     E   assert 500 == 400
+     E    +  where 500 = <Response [500]>.status_code
+  結果：1 failed in 0.17s
+  判定：殺掉（紅）
+
