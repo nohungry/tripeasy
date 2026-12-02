@@ -235,8 +235,11 @@ EXPLAIN（tour 表目前計畫，psycopg 直連，兩個 tour_id）：
 M22 拿掉 ORDER BY（只刪 "ORDER BY tour_id"）重跑 10 次：10 次皆 1 failed, 3 passed，全是 test_checkout_prelocks_tours_in_id_order_before_inserting_items 紅
   E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
   （結帳先鎖了實體位置在前的 X，探針對 X 取 FOR UPDATE NOWAIT 失敗）
-M25 預鎖移回 cancelPendingOrders 之前（取消舊單改放在預鎖之後）：3 次皆 4 passed（存活）
-  沒有任何測試能鑑別：要鑑別需要讓結帳卡在 cancelPendingOrders 的 orders 鎖時同時持有 tour 鎖，再組出第三、第四方成環，成本高。依論證、無測試（docs/lock-order.md §15 四方環）。
+M25 預鎖移回 cancelPendingOrders 之前（取消舊單改放在預鎖之後）：fix round 5 時 3 次皆 4 passed（存活；當時沒有測試能鑑別）。
+  fix round 6 補 test_checkout_holds_no_tour_lock_while_waiting_for_orders（結帳卡在舊單的 orders 鎖時，對購物車內 tour 的 FOR UPDATE NOWAIT 探針必須成功）後重跑：3 次皆 1 failed, 5 passed，紅的是該測試。
+  E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  （tests/test_checkout_tour_lock.py:178，probe.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR UPDATE NOWAIT", ...)；結帳已持有 tour 的 KEY SHARE 才等 orders）
+  還原後 6 passed。四方環本身仍沒有決定性測試，但環上「持有 tour 等 orders」這條邊已被守住。
 M26 拿掉 lines 的 AND ci.tour_id = ANY($3)（同時拿掉第三個參數）：1 failed, 3 passed
   FAILED test_checkout_only_orders_prelocked_tours_when_cart_gains_item_meanwhile
   E   AssertionError: assert {'05086f9b-97...52ba8e512dbe'} == {'b857f5b6-d7...52ba8e512dbe'}
