@@ -1,6 +1,6 @@
 # TripEasy 交易上鎖順序
 
-核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14、§15）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`（§14 內的 grep 清單與行號是該 commit 當時的快照，保留原值），§15 為 `135fa75`（Task 16；Task 15 當時是 `7706d9d`：`dd47a38` 與 `7706d9d` 只動 `utils/Validator/product_Validator.js`，`controllers/product.js` 與 `middlewares/product/index.js` 的行號與 `af18c24` 相同）；§1 與全檔其他節的 `controllers/checkout.js` 行號都以 `98d7d0c` 為準，`c5caa06`、`af18c24`、`dd47a38`、`7706d9d`（Task 15 與 fix round 1、2）只動 `controllers/product.js`、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`，其餘檔案的行號與 `98d7d0c` 相同；`135fa75`（Task 16）動了 `controllers/product.js`（刪除）、`controllers/cart.js`、`controllers/collection.js`、`controllers/checkout.js`（只改一段註解，行數不變）、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`、`utils/resStatus.js`：`cart.js` 與 `collection.js` 的 `catch` 各加 4 行，所以 §9、§11 與 §15 引用的兩檔行號，在 `catch` 之後的都是 `135fa75` 的值（比前一版 +4）；`product.js` 在刪除函式之後的行號比 `7706d9d` −2；`middlewares/product/index.js` 在 `:395` 之後 −1（刪 `console.log`），本檔沒有引用那一段的行號）。
+核對基準：行號以 backend `d3280ce` 為準（`git -C backend rev-parse --short HEAD`；P5 Task 10 重核時 backend HEAD 仍是 `d3280ce`，P5 Task 9 是最後一次動 backend，`utils/trade.js` 與其他引用的檔案行號都已對照該 commit 逐一核對）。下列 `file:line` 皆為該 commit 的行號，路徑相對於 `backend/src/`；標註 P6a 的條目（§8 退款入口、§10 與「共同前提」第 2 條的 `controllers/admin.js`、§12、§13、§14、§15）以其標註的 backend commit 為準（§13 為 `7fdb116`，§12 為 `a00f1cc`，§14 為 `d52ace0`（§14 內的 grep 清單與行號是該 commit 當時的快照，保留原值），§15 為 `135fa75`（Task 16；Task 15 當時是 `7706d9d`：`dd47a38` 與 `7706d9d` 只動 `utils/Validator/product_Validator.js`，`controllers/product.js` 與 `middlewares/product/index.js` 的行號與 `af18c24` 相同）；§1 與全檔其他節的 `controllers/checkout.js` 行號都以 `98d7d0c` 為準，`c5caa06`、`af18c24`、`dd47a38`、`7706d9d`（Task 15 與 fix round 1、2）只動 `controllers/product.js`、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`，其餘檔案的行號與 `98d7d0c` 相同；`135fa75`（Task 16）動了 `controllers/product.js`（刪除）、`controllers/cart.js`、`controllers/collection.js`、`controllers/checkout.js`（只改一段註解，行數不變）、`middlewares/product/index.js`、`utils/Validator/product_Validator.js`、`utils/resStatus.js`：`cart.js` 與 `collection.js` 的 `catch` 各加 4 行，所以 §9、§11 與 §15 引用的兩檔行號，在 `catch` 之後的都是 `135fa75` 的值（比前一版 +4）；`product.js` 在刪除函式之後的行號比 `7706d9d` −2（`135fa75`）；fix round 1 的 `991d10b` 在 `product.js:1514` 多一行，`:1514` 之後以 `991d10b` 為準（相對 `7706d9d` 為 −1，相對 `135fa75` 為 +1）；`middlewares/product/index.js` 在 `:395` 之後 −1（刪 `console.log`），本檔沒有引用那一段的行號）。
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
@@ -270,7 +270,7 @@ P6a Task 12；backend `d52ace0`。兩支路由共用 `cancelOrder`（`utils/trad
 
 ### 15. `tour` 與子表：`PATCH /admin/product/status`、`PATCH /admin/product/:tour_id`、`DELETE /admin/product`、結帳預鎖
 
-P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fix round 5 把預鎖移到取消舊單之後）；backend `7706d9d`（Task 15 編輯與 fix round 1）；Task 16（刪除）為 backend `135fa75`，本節與清單的行號以 `135fa75` 為準（上下架、編輯一段的行號與 `7706d9d` 相同，`controllers/product.js` 在刪除函式之後的行號 −2）。本節寫上下架、編輯與刪除。
+P6a Task 14（fix round 3 改回 `FOR UPDATE`、fix round 4 加結帳預鎖、fix round 5 把預鎖移到取消舊單之後）；backend `7706d9d`（Task 15 編輯與 fix round 1）；Task 16（刪除）為 backend `135fa75`，本節與清單的行號以 `135fa75` 為準（上下架、編輯一段的行號與 `7706d9d` 相同，`controllers/product.js` 在刪除函式之後的行號相對 `7706d9d` 為 −1：`135fa75` 時 −2，fix round 1 的 `991d10b` 在 `:1514` 多一行，`:1514` 之後以 `991d10b` 為準（+1））。本節寫上下架、編輯與刪除。
 
 上下架（`controllers/product.js:1403-1443`，`patch_tourStatus`）：
 
@@ -314,7 +314,7 @@ C → N → A → T → C。fix round 5 的消除方式：把預鎖移到 `cance
 
 **`tour` 取鎖路徑清單**
 
-每一列是一條會對 `tour` 取鎖的路徑，明確上鎖與隱含 FK KEY SHARE 都算；行號為 `135fa75`（Task 16；`controllers/checkout.js` 與 `98d7d0c` 相同，`controllers/cart.js` 在 `catch` 之後比 `98d7d0c` +4，`controllers/product.js` 的編輯與上下架行號與 `7706d9d` 相同，刪除與刪除之後的行號是 `135fa75` 的值）。**取得 `tour` 之後還可能等什麼，只以本表最後一欄為準，全檔其他位置一律指向本表。** 最後一欄只能填「無」、「見例外 1」、「見例外 2」、「見例外 3」，後接理由。
+每一列是一條會對 `tour` 取鎖的路徑，明確上鎖與隱含 FK KEY SHARE 都算；行號為 `135fa75`（Task 16；`controllers/checkout.js` 與 `98d7d0c` 相同，`controllers/cart.js` 在 `catch` 之後比 `98d7d0c` +4，`controllers/product.js` 的編輯與上下架行號與 `7706d9d` 相同，刪除的行號是 `135fa75` 的值，`product.js:1514` 之後以 `991d10b` 為準（+1））。**取得 `tour` 之後還可能等什麼，只以本表最後一欄為準，全檔其他位置一律指向本表。** 最後一欄只能填「無」、「見例外 1」、「見例外 2」、「見例外 3」，後接理由。
 
 範圍：`git -C backend grep` 對 `tour` 本表的 INSERT／UPDATE／DELETE（`product.js:640`、`:1269`、`:1423`、`:1496`），加上上列四處明確鎖，以及 9 張子表的 INSERT。`controllers/product.js:820-1046` 是區塊註解（`post_Touradd` 未匯出，`:1613` 是 `// post_Touradd,`），其中的 `INSERT tour`（`:951`）與子表 INSERT（`:961`、`:977`、`:1010`）不是執行路徑，不列入。`:1423` 的 UPDATE 在第 1 列的同一交易內，`:1269` 的 UPDATE 在第 8 列的同一交易內，`:1496` 的 DELETE 在第 9 列的同一交易內。
 

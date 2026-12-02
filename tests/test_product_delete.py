@@ -337,7 +337,8 @@ def test_delete_deadlock_victim_rolls_back_connection(api, db, make_user, make_t
     holder 再對該 tour 取 FOR KEY SHARE，形成死結（40P01）。holder 的 deadlock_timeout 設得比 API 長，
     API 那一側先到期、先偵測到環，所以被挑中的是 API。回應 500（40P01 不是 23503，走 next(error)）；
     交易已中止、鎖已放掉，但沒有 ROLLBACK 的連線會停在 idle in transaction (aborted) 回到 pool。
-    決定性依賴 API 連線的預設 deadlock_timeout（1s）遠小於 holder 的 15s，holder 在 API 卡住後馬上取 KEY SHARE。"""
+    決定性依賴 API 連線的預設 deadlock_timeout（1s）遠小於 holder 的 15s，holder 在 API 卡住後馬上取 KEY SHARE。
+    `SET deadlock_timeout` 需要 DB 角色是 superuser；權限不足時會直接報錯，不會假綠。"""
     h = _admin(make_user)
     t = _tour_with_children(db, make_tour, make_user, "travel")
     holder = psycopg.connect(**_db_params())
