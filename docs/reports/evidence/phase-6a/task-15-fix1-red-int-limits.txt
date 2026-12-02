@@ -1,0 +1,107 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+rootdir: /home/nohungry/project/tripeasy
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 131 items / 119 deselected / 12 selected
+
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[price_over_int] FAILED [  8%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[days_over_int] FAILED [ 16%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[preference_over_smallint] FAILED [ 25%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[reservation_limit_over_int] FAILED [ 33%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_capacity_over_int] FAILED [ 41%]
+tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_count_over_int] FAILED [ 50%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[price_over_int] FAILED [ 58%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[days_over_int] FAILED [ 66%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[preference_over_smallint] FAILED [ 75%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[reservation_limit_over_int] FAILED [ 83%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_capacity_over_int] FAILED [ 91%]
+tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_count_over_int] FAILED [100%]
+
+=================================== FAILURES ===================================
+__ test_patch_rejects_non_integer_price_and_overlong_strings[price_over_int] ___
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_patch_rejects_non_integer_price_and_overlong_strings[days_over_int] ___
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[preference_over_smallint] _
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[reservation_limit_over_int] _
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[room_capacity_over_int] _
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_patch_rejects_non_integer_price_and_overlong_strings[room_count_over_int] _
+tests/test_admin_products.py:1224: in test_patch_rejects_non_integer_price_and_overlong_strings
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____________ test_post_add_rejects_with_same_rules[price_over_int] _____________
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____________ test_post_add_rejects_with_same_rules[days_over_int] _____________
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_______ test_post_add_rejects_with_same_rules[preference_over_smallint] ________
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______ test_post_add_rejects_with_same_rules[reservation_limit_over_int] _______
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+________ test_post_add_rejects_with_same_rules[room_capacity_over_int] _________
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+__________ test_post_add_rejects_with_same_rules[room_count_over_int] __________
+tests/test_admin_products.py:1308: in test_post_add_rejects_with_same_rules
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[price_over_int]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[days_over_int]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[preference_over_smallint]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[reservation_limit_over_int]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_capacity_over_int]
+FAILED tests/test_admin_products.py::test_patch_rejects_non_integer_price_and_overlong_strings[room_count_over_int]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[price_over_int]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[days_over_int]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[preference_over_smallint]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[reservation_limit_over_int]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_capacity_over_int]
+FAILED tests/test_admin_products.py::test_post_add_rejects_with_same_rules[room_count_over_int]
+====================== 12 failed, 119 deselected in 1.11s ======================

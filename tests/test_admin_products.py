@@ -1203,6 +1203,12 @@ VALIDATION_CASES = {
     "menu_name": ("food", lambda b: b["product_restaurant"]["menu_items"][0].update(name=LONG255), "超過長度上限"),
     "room_title": ("hotel", _set_new_room_title, "超過長度上限"),
     "room_image_desc": ("hotel", _set_new_room("image_desc", LONG255), "超過長度上限"),
+    "price_over_int": ("travel", lambda b: b.update(product_price=2147483648), "超過上限"),
+    "days_over_int": ("travel", lambda b: b.update(product_days=2147483648), "超過上限"),
+    "preference_over_smallint": ("travel", lambda b: b.update(product_preference2=32768), "超過上限"),
+    "reservation_limit_over_int": ("food", lambda b: b["product_restaurant"].update(reservation_limit=2147483648), "超過上限"),
+    "room_capacity_over_int": ("hotel", lambda b: b["product_hotel"]["rooms"][0].update(capacity=2147483648), "超過上限"),
+    "room_count_over_int": ("hotel", lambda b: b["product_hotel"]["rooms"][0].update(room_count=2147483648), "超過上限"),
 }
 
 
@@ -1273,6 +1279,18 @@ POST_CASES = {
     "room_image_desc": ("hotel", {"product_hotel": json.dumps({"rooms": [
         {"title": "房", "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": LONG255}]})},
         "「房型圖片說明」超過長度上限"),
+    "price_over_int": ("travel", {"product_price": "2147483648"}, "「價格」超過上限"),
+    "days_over_int": ("travel", {"product_days": "2147483648"}, "「天數」超過上限"),
+    "preference_over_smallint": ("travel", {"product_preference3": "32768"}, "「偏好三」超過上限"),
+    "reservation_limit_over_int": ("food", {"product_restaurant": json.dumps({
+        "reservation_limit": 2147483648, "website_info": "介紹", "website_url": "https://r.example.com",
+        "business_hours_list": [], "menu_items": []})}, "「每日預約上限」超過上限"),
+    "room_capacity_over_int": ("hotel", {"product_hotel": json.dumps({"rooms": [
+        {"title": "房", "capacity": 2147483648, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})},
+        "「可住人數」超過上限"),
+    "room_count_over_int": ("hotel", {"product_hotel": json.dumps({"rooms": [
+        {"title": "房", "capacity": 2, "room_count": 2147483648, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}]})},
+        "「房間數」超過上限"),
     "business_hours_unpadded": ("food", {"product_restaurant": json.dumps({
         "reservation_limit": 4, "website_info": "介紹", "website_url": "https://r.example.com",
         "business_hours_list": [{"week": "Monday", "business_hours": "9:00~12:00"}], "menu_items": []})},
