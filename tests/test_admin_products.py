@@ -287,7 +287,7 @@ def test_status_waits_on_tour_lock_then_succeeds(api, db, make_user, make_tour, 
         wait_until_blocked_by(db, holder.info.backend_pid)
         assert not future.done()
         blocked = _blocked_queries(db, holder.info.backend_pid)
-        assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+        assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
         assert _status_of(db, t["tour_id"]) == 1
         holder.commit()
         r = future.result(timeout=20)
@@ -299,8 +299,8 @@ def test_status_waits_on_tour_lock_then_succeeds(api, db, make_user, make_tour, 
     assert _status_of(db, t["tour_id"]) == 2
 
 
-def test_status_not_blocked_by_key_share(api, db, make_user, make_tour):
-    """相容性：子表 FK 檢查取的 FOR KEY SHARE 不會擋住上下架（鎖模式不是 FOR UPDATE）。"""
+def test_status_waits_for_key_share_holder(api, db, make_user, make_tour):
+    """互斥：子表 FK 檢查取的 FOR KEY SHARE（holder 模擬）與上下架的 FOR UPDATE 互斥，只會排隊；holder 提交後成功。"""
     h = _admin(make_user)
     t = make_tour(status=1)
     holder = psycopg.connect(**_db_params())
@@ -308,14 +308,18 @@ def test_status_not_blocked_by_key_share(api, db, make_user, make_tour):
     try:
         holder.execute("SELECT 1 FROM tour WHERE tour_id = %s FOR KEY SHARE", (t["tour_id"],))
         future = pool.submit(_patch_status, api, h, [t["tour_id"]], "2")
-        finished = _wait_done(future)
-        holder.rollback()
-        assert finished, "上下架被 KEY SHARE 擋住（鎖太強）"
-        assert future.result(timeout=20).status_code == 200
+        wait_until_blocked_by(db, holder.info.backend_pid)
+        assert not future.done()
+        blocked = _blocked_queries(db, holder.info.backend_pid)
+        assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
+        assert _status_of(db, t["tour_id"]) == 1
+        holder.commit()
+        r = future.result(timeout=20)
     finally:
         holder.rollback()
         holder.close()
         pool.shutdown(wait=False)
+    assert r.status_code == 200, r.text
     assert _status_of(db, t["tour_id"]) == 2
 
 
@@ -371,7 +375,7 @@ def test_status_row_deleted_while_waiting_is_404_and_nothing_changes(api, db, ma
         future = pool.submit(_patch_status, api, h, [a["tour_id"], b["tour_id"]], "2")
         wait_until_blocked_by(db, holder.info.backend_pid)
         blocked = _blocked_queries(db, holder.info.backend_pid)
-        assert any('FROM public."tour"' in q and "FOR NO KEY UPDATE" in q for q in blocked), blocked
+        assert any('FROM public."tour"' in q and q.rstrip().endswith("FOR UPDATE") for q in blocked), blocked
         holder.commit()
         r = future.result(timeout=20)
     finally:
