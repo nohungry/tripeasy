@@ -200,3 +200,20 @@ E   Failed: 請求沒有在期限內被 holder 的鎖擋住
 E   AssertionError: ['SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR NO KEY UPDATE']
 E   assert False
 還原：git -C backend checkout src，重建後 HEAD 6b17530、status 乾淨
+
+
+=== Fix round 4：結帳預鎖（backend a7477bf；每次突變後 --build --wait healthy，跑 tests/test_checkout_tour_lock.py，結束後 git -C backend checkout src 並重建）===
+M22 拿掉 ORDER BY（只刪 "ORDER BY tour_id"）：2 passed（突變存活）
+  原因：WHERE tour_id = ANY($1) 走 tour 主鍵索引，結果本來就依 tour_id 遞增，ORDER BY 在這個查詢計畫下是冗餘的；
+  規劃器改走別的計畫時 ORDER BY 才有作用，本測試無法決定性地逼出那種計畫，列為已知盲點。
+M23 整句預鎖拿掉：1 failed, 1 passed
+  E   AssertionError: ['INSERT INTO public."order_item"
+  E                (order_id, tour_id, payment_status, total_price, discount_price, quantity, start_date, end_date, room_type)
+  E              VALUES ($1, $2, -1, $3, $4, $5, $6, $7, $8)']
+  E   assert False
+  E    +  where False = any(<generator object ...>)
+  （紅的是 test_checkout_prelocks_tours_in_id_order_before_inserting_items；Barrier 併發測試仍綠）
+M24 ORDER BY tour_id DESC：1 failed, 1 passed
+  E   psycopg.errors.LockNotAvailable: could not obtain lock on row in relation "tour"
+  （紅的是同一支決定性測試：結帳先鎖了 X，探針對 X 取 FOR UPDATE NOWAIT 失敗，證明鎖的順序有被斷言）
+Barrier 併發測試在紅燈階段（無預鎖）連跑 10 次皆 pass，沒有觀察到 40P01；視窗太窄，它是回歸測試（GC3），不是突變殺手。

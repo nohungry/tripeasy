@@ -4,7 +4,7 @@
 
 ## 規範順序（P4 計畫 GC14，具約束力）
 
-`user (FOR NO KEY UPDATE, checkout only)` → `orders (FOR UPDATE)` → `payment (FOR UPDATE)` → `orders/order_item` → `user_coupon` / `point_record` → `user_level` → `cart (FOR UPDATE)` → `cart_item`
+`user (FOR NO KEY UPDATE, checkout only)` → `tour (FOR KEY SHARE，依 tour_id，checkout 預鎖；上下架／刪除為 FOR UPDATE，同樣依 tour_id)` → `orders (FOR UPDATE)` → `payment (FOR UPDATE)` → `orders/order_item` → `user_coupon` / `point_record` → `user_level` → `cart (FOR UPDATE)` → `cart_item`
 
 任何碰 `cart_item` 的交易必須先 `FOR UPDATE` 鎖其所屬 `cart`。
 
@@ -31,17 +31,20 @@
 
 ### 1. checkout 建單：`POST /checkout/order/:cart_id`
 
-`controllers/checkout.js:19-106`
+`controllers/checkout.js:19-119`（P6a Task 14 fix round 4 在步驟 2 與 3 之間加了 13 行，本節的 `file:line` 以 backend `a7477bf` 為準；本檔其他節對 `controllers/checkout.js:36` 之後的行號仍是加入前的行號，尚未重核）
 
 | 順序 | 表 | 鎖 | 位置 |
 |---|---|---|---|
 | 1 | `user` | `FOR NO KEY UPDATE` | `controllers/checkout.js:29` |
-| 2 | `cart`、`cart_item` | 無（一般讀取，不加鎖；見下方註） | `controllers/checkout.js:31`、`:37-48` |
-| 3 | `orders`（該會員所有 -1／0 訂單，`ORDER BY created_at`） | `FOR UPDATE` | `utils/trade.js:229`（`cancelPendingOrders`，呼叫處 `controllers/checkout.js:55`） |
+| 2 | `cart`、`cart_item` | 無（一般讀取，不加鎖；見下方註） | `controllers/checkout.js:31`（`cart`）、`:41-44`（`cart_item` 取不重複的 `tour_id`）、`:50-61`（讀行程狀態與價格） |
+| 2a | `tour`（購物車內所有不重複的 `tour_id`，`ORDER BY tour_id`，一趟） | `FOR KEY SHARE`，持有到 COMMIT | `controllers/checkout.js:45-48`（在 `:50` 讀 `tour_base` 之前、`:80` 逐筆 INSERT `order_item` 之前） |
+| 3 | `orders`（該會員所有 -1／0 訂單，`ORDER BY created_at`） | `FOR UPDATE` | `utils/trade.js:229`（`cancelPendingOrders`，呼叫處 `controllers/checkout.js:68`） |
 | 4 | `orders`／`order_item` | UPDATE（取消） | `utils/trade.js:233` → `setOrderStatus` `:126-135` |
 | 5 | `point_record`、`user_coupon` | DELETE／UPDATE（釋放保留） | `utils/trade.js:234` → `releaseReservations` `:106-116` |
 | 5a | `orders` | UPDATE（清空 `discount_type`／`discount_price`；例外 A，該列已在步驟 3 鎖住） | `utils/trade.js:235` → `clearOrderDiscount` `:119-124` |
-| 6 | `orders`、`order_item` | INSERT（新單） | `controllers/checkout.js:58`、`:66` |
+| 6 | `orders`、`order_item` | INSERT（新單；`order_item` 的 FK 檢查對 `tour` 取 KEY SHARE，已在 2a 取得，不再等） | `controllers/checkout.js:71`、`:79` |
+
+步驟 2a 的原因與放置位置：`order_item` 逐筆 INSERT 的 FK 檢查會對每個 `tour` 取 KEY SHARE 並持有到 COMMIT，而逐筆順序是 `cart_item_id`（隨機 uuid，不是 `tour_id` 順序）；多筆上下架（`controllers/product.js:1377`）依 `tour_id` 取 `FOR UPDATE`，兩邊順序相反會成環（40P01，已重現）。所以結帳在建單前依 `tour_id` 遞增一次取完 KEY SHARE，與上下架（以及 Task 16 的多筆刪除）同序，只會排隊、不成環。放在 `tour_base` 讀取之前，是讓「下架或過期」的判斷（`stale`）在鎖之後讀，等到上下架提交後看到的是新狀態。取鎖順序：`user` → `tour`（KEY SHARE，依 id）→ `orders` → …。鎖到的列數少於 id 數（行程被刪）：不檢查列數、不改行為。`cart_item.tour_id` 有外鍵指向 `tour`，購物車仍引用時行程刪不掉；只有同一會員在 `:41` 之後自己移除該項目、且行程隨即被刪時才會少鎖一列，那一筆也已不在後面的 `lines` 內（讀碼推定，未另寫測試）。已知限制：同一會員在 `:41` 讀 `tour_id` 之後、`:50` 之前併發把另一個行程加入購物車，該行程不在預鎖內，仍依 `cart_item_id` 順序取 KEY SHARE；這只影響該會員自己的併發操作，不是一般使用情境。
 
 註：步驟 2 對 `cart_item` 只做不加鎖的讀取（MVCC），不持有任何列鎖，所以不會參與死結；它不遵守「碰 `cart_item` 先鎖 `cart`」的字面規則，但也不會造成順序反向。建單快照可能與併發的購物車編輯有落差，已列為已知限制。
 
