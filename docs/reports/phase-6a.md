@@ -1,5 +1,5 @@
 # Phase 6a：後台核心（權限矩陣、會員與角色、訂單管理與取消、商品管理、後台前端）
-> 2026-12-03（**初稿，待使用者審閱**；Task 20 Step 5 的整條分支最終雙審尚未進行） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試與程式相關的最後 commit `59f18ad`，之後只有證據與文件 commit） · tag：待主對話合併後補 · GitHub Actions：待主對話合併後補（`phase-6a` 分支 run 與測試數，推送後補）
+> 2026-12-03（**Step 5 已完成**：整條分支雙審的結論與 final fix round 見 §0「審查」列） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `29f1794`；P6a 功能與 Task 19 的測試基準為 `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `250b65e`；Task 19 的測試基準為 `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試與程式相關的最後 commit `59f18ad`，之後只有證據與文件 commit） · tag：待主對話合併後補 · GitHub Actions：待主對話合併後補（`phase-6a` 分支 run 與測試數，推送後補）
 >
 > 本報告依 `docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（以下稱「spec」）與 `docs/reports/phase-5.md` 的格式撰寫，計畫見 `docs/superpowers/plans/2026-11-27-p6a-admin-core.md`（以下稱「計畫」）。引用一律以 commit hash、`檔案:行號`、evidence 檔名為出處；查不到的寫「未查證」。
 >
@@ -22,7 +22,7 @@ P6a 的目標：讓後台可以由「不同職務的工作人員」從前端實�
 | 新增 migration | `V7__p6a_roles.sql`：`user.role` 的 `user_role_check` 約束（五個角色值，加約束前預檢）；`V8__p6a_no_discount_null.sql`：`orders.discount_type` 的 `'none'` 轉 NULL（§1.1、§1.4） |
 | 後端 | 單一權限來源 `utils/permissions.js`、`middlewares/requirePermission.js`，27 條既有後台路由由 `authRole('admin')` 改為權限守衛；新增 `GET /admin/orders`、`GET /admin/orders/:order_id`、`POST /admin/orders/:order_id/cancel`、`POST /user/orders/:order_id/cancel`、`POST /admin/product/images` 五支；換角色、解除綁定、取消訂單、商品上下架／編輯／刪除、結帳預鎖都改為有鎖順序的交易（`docs/lock-order.md` §12–§15）；商品後台 API 修掉 spec §6.1 的十二個錯誤 |
 | 前端 | 後台獨立版面（`AdminLayout.vue`）、依權限的選單與路由守衛、Header 的工作人員入口；後台商品（列表、新增、編輯、批次上下架、刪除、圖片上傳）、訂單（列表、詳情、退款、取消）、會員（列表、詳情、換角色）三塊都是可操作的畫面；會員在「我的訂單」取消待付款訂單；會員中心側欄改 `router.push` |
-| 審查 | Task 0–18 依計畫標記雙審（reviewer-opus＋reviewer-fable 平行、互不看對方結果），Task 3、19 單審；幾乎每個 Task 都有至少一輪修正（Task 14 共 8 輪，是鎖模式與結帳預鎖的取捨，見 §1.8、§1.14），逐 Task 的輪數見 §1.14。**整條分支的最終雙審（Task 20 Step 5）尚未進行，完成後補在此列** |
+| 審查 | Task 0–18 依計畫標記雙審（reviewer-opus＋reviewer-fable 平行、互不看對方結果），Task 3、19 單審；幾乎每個 Task 都有至少一輪修正（Task 14 共 8 輪，是鎖模式與結帳預鎖的取捨，見 §1.8、§1.14），逐 Task 的輪數見 §1.14。**整條分支雙審（Task 20 Step 5，reviewer-opus 與 reviewer-fable 平行、互不看對方結果）**：opus 為 Changes requested，唯一 Important 是 `keyword=%00` 在三支後台列表（members、orders 為 P6a 新增，product 為既有）實測皆回 500（PG 22021）；fable 為 Approved（0 Critical、0 Important），Minor 為 lock-order 行號與措辭、`middlewares/admin` 既有訊息含參數名、新增表單訊息、ROLLBACK 寫法、編輯不檢查標題重複、403 不重取 permissions、`Joi.uri` 不限 scheme、刪除行程不回收圖片；兩者無衝突。使用者裁決：keyword 現在修，其餘 Minor 同輪處理或列後續（B.2）。**final fix round**（總覽 `1c527e7` 紅、backend `29f1794`、frontend `250b65e`、總覽 docs commit）：後台三支列表的 `keyword` 拒絕控制字元（回 400）、刪除未使用的 `AdminPlaceholderPage.vue`、lock-order 與契約行號更新；修後的 `tests` 1445 passed（`1c527e7` 新增 18 筆）；Task 19 的乾淨環境兩次連跑**將於 final fix round 之後重跑並更新**（本報告 §0、§3.3 的 1631 為 Task 19 當時的值） |
 | 已知限制 | P6b 範圍與 `p6b=True` 的矩陣格（現為 0 格）、P6a 後續事項（後端／前端的既有行為問題）、契約其餘段落的行號為 P1 當時的值，見附錄 B |
 
 **修了幾個 bug**：§1.8 的 spec §6.1 十二個商品後台錯誤（含 PATCH 每次編輯都下架）、§1.2 換角色的 admin 歸零與併發、§1.3 解除綁定會刪掉保留中的券、§1.4 無折扣兩種寫法、§1.5 會員訂單列表總數與資料分屬兩個查詢、§1.9 刪除商品沒有交易且與購物車、收藏的競爭回 500。審查另外抓到由 P6a 自己新寫的程式或文件引入的缺陷（換角色的死鎖、結帳預鎖造成的四方環、編輯商品的錯誤路徑連線洩漏、圖片檔名截斷的 O(n²)、後台編輯 seed 的 food／hotel 行程回 400 等，見 §1.14）。
@@ -324,6 +324,8 @@ PY
 
 「耗時」的量法：第 1 次的 362s 與 pytest 摘要的 362.07s 是同一個數字；第 2 次的 365s 是外層腳本量到的牆鐘時間，pytest 自己報的是 357.74s，兩者不同（`task-19-clean-ci.txt` 的 Task 20 補註）。Task 19 的乾淨環境 flyway 啟動紀錄（`Empty Schema` → V1…V8 → `Successfully applied 10 migrations … now at version v8`）也在該補註內。`matrix.xml` 的 `hostname` 是產生這份 junit 的主機名稱，照實保留。
 
+**Task 19 的數字以上為 `1dfe631`／`93fe693` 當時的值；final fix round（backend `29f1794`、frontend `250b65e`）之後將重跑乾淨環境兩次並更新此表。** final fix round 的本機執行：`tests` 1445 passed（`1c527e7` 前 1427，新增 `tests/test_admin_keyword_control_chars.py` 18 筆）。
+
 測試數量變化：**959 → 1631**，淨增 672（`tests/` 844 → 1427 ＝ 新檔 557＋既有檔新增 26；`e2e/` 115 → 204 ＝ 新檔 83＋既有檔新增 6）。各 Task 結束時 ledger 記錄的 passed 數（僅供參考）：Task 2 fix round 1：1053、fix round 2：1055、Task 8：1103、Task 11：1153、Task 14：1231、Task 15：1354、Task 17：1427（`tests/`）、Task 18：e2e 204。
 
 ## 4. 操作指南
@@ -364,11 +366,11 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 
 ### A. 變更檔案清單（`git diff --name-status`；證據檔另見 `docs/reports/evidence/phase-6a/`）
 
-**總覽 repo**（起點 `473cfbe`；共 109 個檔案，其中 evidence 70 個〔含 Task 20 新增的 `task-20-lock-order-line-check.txt`〕，其餘為下列檔案）：`refs.env`、`.env.example`；`db/seed-build/build_seed.py`、`db/seed-build/extra_seed.sql`、`db/seed/R__seed.sql`（seed：三個工作人員帳號、無折扣 NULL）；文件 `docs/lock-order.md`（§12–§15 與全檔行號核對）、`docs/db-contract.md`（V7、V8、`user_adminList` 與 seed 目標值）、`docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（§13）、`docs/superpowers/plans/2026-11-27-p6a-admin-core.md`、`docs/reports/phase-6a.md`、`README.md`；測試新增 `tests/permission_table.py`、`tests/test_permissions.py`、`tests/test_permission_matrix.py`、`tests/test_admin_members.py`、`tests/test_admin_orders.py`、`tests/test_admin_products.py`、`tests/test_product_delete.py`、`tests/test_checkout_tour_lock.py`、`tests/test_order_cancel.py`、`e2e/test_admin_access.py`、`e2e/test_admin_members.py`、`e2e/test_admin_orders.py`、`e2e/test_admin_products.py`、`e2e/fixtures/tour.png`；測試修改 `tests/conftest.py`、`tests/test_api_smoke.py`、`tests/test_build_seed.py`、`tests/test_google_login.py`、`tests/test_member_orders.py`、`tests/test_migrations.py`、`tests/test_product_routes.py`、`tests/test_seed.py`、`tests/test_trade_checkout.py`、`tests/test_trade_payment.py`、`tests/test_validator_sweep.py`、`e2e/conftest.py`、`e2e/test_member_center.py`、`e2e/test_member_flow.py`（逐條修改見 §1.13）。
+**總覽 repo**（起點 `473cfbe`；共 112 個檔案，其中 evidence 72 個〔含 Task 20 新增的 `task-20-lock-order-line-check.txt`、final fix round 的 `task-20-red-keyword-control-chars.txt`、`task-20-keyword-mutation.txt`〕，其餘為下列檔案）：`refs.env`、`.env.example`；`db/seed-build/build_seed.py`、`db/seed-build/extra_seed.sql`、`db/seed/R__seed.sql`（seed：三個工作人員帳號、無折扣 NULL）；文件 `docs/lock-order.md`（§12–§15 與全檔行號核對）、`docs/db-contract.md`（V7、V8、`user_adminList` 與 seed 目標值）、`docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（§13）、`docs/superpowers/plans/2026-11-27-p6a-admin-core.md`、`docs/reports/phase-6a.md`、`README.md`；測試新增 `tests/permission_table.py`、`tests/test_permissions.py`、`tests/test_permission_matrix.py`、`tests/test_admin_members.py`、`tests/test_admin_orders.py`、`tests/test_admin_products.py`、`tests/test_product_delete.py`、`tests/test_checkout_tour_lock.py`、`tests/test_order_cancel.py`、`tests/test_admin_keyword_control_chars.py`、`e2e/test_admin_access.py`、`e2e/test_admin_members.py`、`e2e/test_admin_orders.py`、`e2e/test_admin_products.py`、`e2e/fixtures/tour.png`；測試修改 `tests/conftest.py`、`tests/test_api_smoke.py`、`tests/test_build_seed.py`、`tests/test_google_login.py`、`tests/test_member_orders.py`、`tests/test_migrations.py`、`tests/test_product_routes.py`、`tests/test_seed.py`、`tests/test_trade_checkout.py`、`tests/test_trade_payment.py`、`tests/test_validator_sweep.py`、`e2e/conftest.py`、`e2e/test_member_center.py`、`e2e/test_member_flow.py`（逐條修改見 §1.13）。
 
-**backend**（`2271138..1dfe631`，28 個檔案，+1390／−689）：新增 `migrations/V7__p6a_roles.sql`、`migrations/V8__p6a_no_discount_null.sql`、`src/middlewares/requirePermission.js`、`src/utils/permissions.js`、`src/utils/roles.js`、`src/utils/orderRead.js`、`src/utils/sqlText.js`、`src/utils/Validator/adminOrders_Validator.js`；修改 `src/controllers/{admin,cart,checkout,collection,discounts,orders,product,userinfo}.js`、`src/middlewares/{admin,orders,product}/index.js`、`src/routes/{admin,coupons,orders,product_admin,promotions}.js`、`src/utils/{resStatus,trade}.js`、`src/utils/Validator/{admin_Validator,product_Validator}.js`。
+**backend**（`2271138..29f1794`，29 個檔案，+1397／−690）：新增 `migrations/V7__p6a_roles.sql`、`migrations/V8__p6a_no_discount_null.sql`、`src/middlewares/requirePermission.js`、`src/utils/permissions.js`、`src/utils/roles.js`、`src/utils/orderRead.js`、`src/utils/sqlText.js`、`src/utils/Validator/adminOrders_Validator.js`；修改 `src/controllers/{admin,cart,checkout,collection,discounts,orders,product,userinfo}.js`、`src/middlewares/{admin,orders,product}/index.js`、`src/routes/{admin,coupons,orders,product_admin,promotions}.js`、`src/utils/{resStatus,trade}.js`、`src/utils/Validator/{admin_Validator,paging_Validator,product_Validator}.js`。
 
-**frontend**（`56c3a54..93fe693`，18 個檔案，+2177／−69）：新增 `src/layouts/AdminLayout.vue`、`src/utils/{adminMenu,adminOrder,adminProduct}.js`、`src/views/admin/manage/{AdminPlaceholderPage,memberDetailPage,membersPage,orderDetailPage,ordersPage,productFormPage,productsPage}.vue`；修改 `src/components/{FooterComponent,HeaderComponent}.vue`、`src/router/index.js`、`src/stores/userStore.js`、`src/utils/api.js`、`src/views/admin/manage/dashboardPage.vue`、`src/views/admin/userprofilePage.vue`。
+**frontend**（`56c3a54..250b65e`，17 個檔案，+2164／−69）：新增 `src/layouts/AdminLayout.vue`、`src/utils/{adminMenu,adminOrder,adminProduct}.js`、`src/views/admin/manage/{memberDetailPage,membersPage,orderDetailPage,ordersPage,productFormPage,productsPage}.vue`；修改 `src/components/{FooterComponent,HeaderComponent}.vue`、`src/router/index.js`、`src/stores/userStore.js`、`src/utils/api.js`、`src/views/admin/manage/dashboardPage.vue`、`src/views/admin/userprofilePage.vue`。`AdminPlaceholderPage.vue`（建置中佔位元件）於 Task 3 新增，沒有任何引用，已在 final fix round 刪除（`250b65e`），不在最終清單內。
 
 ### B. 已知限制與待辦
 
@@ -381,7 +383,7 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 
 #### B.2 P6a 後續事項（後端／前端的既有或新發現的行為問題；不在 Task 20 修，現象、位置與建議方向）
 
-位置為 backend `1dfe631`（除另註）。
+位置為 backend `1dfe631`（除另註）；`29f1794` 之後 `admin_Validator.js` 第 56 行起、`product_Validator.js` 第 685 行起各 +1（本表的 `product_Validator.js:696` 等仍是 `1dfe631` 的行號）。
 
 | # | 現象 | 位置 | 建議方向 |
 |---|---|---|---|
@@ -391,17 +393,25 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 | 4 | `post_Product` 的驗證訊息含參數名與 ASCII 引號（例如 `「feature_img1」不可為空`、`「image」不可為空`），違反 GC11；編輯（PATCH）已改為中文不帶參數名，新增與編輯規則不對稱 | `utils/Validator/product_Validator.js:197`、`:366-370` 等逐項串接的訊息（`middlewares/product/index.js:254` 的 `post_Product`）；另上下架的 `patchTourProduct`（`:693` 起）的 `tour_ids` 訊息（`:695-697`，例如 `:696` 的 `tour_ids 至少需包含一個 UUID`）也含參數名（刪除的 schema `:712` 已是中文） | 比照編輯，改經 `userMessage()` |
 | 5 | 大分類與小分類沒有交叉檢查（例如 `tourgroup` 配 `hotel` 可以建立），編輯時才以現值比對 | 新增：`controllers/product.js:614`（`post_admin_product`）；編輯比對：`controllers/product.js:1255-1266` | 新增時加 `type`／`item` 組合白名單 |
 | 6 | 新增商品（POST）一次送兩筆同名房型不檢查；POST 失敗（例如 400 之後）已上傳的圖片不回收，PATCH 失敗同（沒有刪除圖片的 API） | `controllers/product.js:614` 起的 `post_admin_product`；`utils/firebaseUpload.js:36`（POST 的儲存目錄以商品名清理後命名） | 加同名檢查；補刪除 API 或失敗時回收 |
-| 7 | 頭像上傳與 `uploadImageToFirebase` 仍直接用 `file.originalname` 組檔名：中文檔名亂碼、未清理 | `controllers/userProfile.js:98`、`utils/firebaseUpload.js:14` | 沿用 `controllers/product.js:1606-1620` 的 `cleanUploadName`／`fitUploadName` |
+| 7 | 頭像上傳與 `uploadImageToFirebase` 仍直接用 `file.originalname` 組檔名：中文檔名亂碼、未清理 | `controllers/userProfile.js:98`、`utils/firebaseUpload.js:14` | 沿用 `controllers/product.js:1611-1644` 的 `cleanUploadName`／`fitUploadName` |
 | 8 | 圖片儲存 key 的序號只限同一請求；跨請求同一毫秒的同名檔仍覆蓋；`safeKey` 只保留 `一-龥`（假名、韓文、重音字母變 `_`）；非白名單錯誤記兩次 log；`mimetype` 由 client 宣告；`next(err)` 分支沒有決定性測試 | `controllers/product.js:1647-1653`、`utils/storage/local.js:11`、`middlewares/product/index.js:52-69` | 視需求加隨機後綴、放寬字元集、驗檔頭（magic bytes） |
 | 9 | 選單價格（`restaurant_menu.price`，double precision）不限整數，POST／PATCH 共用 | `utils/Validator/product_Validator.js:280` | 記錄即可（資料庫型別如此），若要限制整數需先確認業務 |
 | 10 | 既有房型名稱超過 100 字的資料，編輯會被擋（400，僅開發資料可能出現）；`cart_item`／`order_item.room_type` 是 `VARCHAR(100)` | `utils/Validator/product_Validator.js:183` 註解、編輯 schema 的房型名稱上限 | 若有舊資料需先清理 |
 | 11 | 刪除商品的 23503 防禦分支（鎖住 `tour` 之後不該再撞 FK）沒有測試（不可觸發）；`notification` 多列單句互等的死鎖為推定、未重現 | `controllers/product.js:1514-1517`；`docs/lock-order.md`「檢查結果」第 9 點 | 若 P6b 重寫 notification 路徑，改為同序鎖定 |
 | 12 | `requirePermission([])` 傳入空陣列時 `perms` 為 `[[]]`（長度 1），不會在啟動時 throw，執行時必 403 | `middlewares/requirePermission.js:6-8` | 展平後再檢查長度 |
-| 13 | `keyword=%00`（NUL 字元）在後台會員與訂單列表可能回 500（PG 的 text 不收 NUL）：**未驗證**（reviewer-fable 的推測，沒有實測） | `controllers/admin.js:22`（`escapeLike` 後直接綁參數） | 先以 API 實測，再決定在 validator 拒絕控制字元 |
+| 13 | **已實測並修正**：`keyword=%00`、`a%00b` 在 `GET /admin/members`、`/admin/orders`、`/admin/product` 三支列表皆回 500（PG 22021）；P6a final fix round 已修：三支的 `keyword` 以 `NO_CONTROL_CHARS`（`utils/Validator/paging_Validator.js`，`\u0000-\u001f`、`\u007f`）拒絕，回 400「關鍵字」含有不允許的字元（backend `29f1794`；紅燈總覽 `1c527e7`，`tests/test_admin_keyword_control_chars.py`；突變證據 `docs/reports/evidence/phase-6a/task-20-keyword-mutation.txt`）。前台 `/user/home/search`、`/user/product/search` 已確認不會回 500，未動 | `utils/Validator/admin_Validator.js:53`（`userinfoSchema`）、`adminOrders_Validator.js:26`、`product_Validator.js:681`（`getTourSearch`） | 無（已修） |
 | 14 | `V7` 預檢的 `role IS NULL` 條件多餘（ledger 的 Task 1 觀察）；`permissionsOf`／`hasAnyPermission`／`STAFF_ROLES`／`Object.freeze` 沒有直接測試（由矩陣間接涵蓋） | `migrations/V7__p6a_roles.sql:9`；`utils/permissions.js` | 低優先，記錄 |
 | 15 | `GET /admin/orders` 對含空字串的篩選參數（`payment_status`、`date_from`、`date_to`）回 400（`keyword` 允許空字串）；前端已一律省略空參數 | `utils/Validator/adminOrders_Validator.js`（`adminOrderListSchema`） | 後端也接受空字串，或維持現狀並在 API 文件註明 |
 | 16 | 測試產生的會員中心頭像檔累積：每跑一次完整測試 `/usr/backend/uploads/userProfile` 約多 5 個檔（既有頭像測試不清理，Task 19 觀察，5 → 10） | `tests/`（既有頭像上傳測試）、`controllers/userProfile.js:98` | 測試結束清理；或頭像改用清理過的檔名後以前綴清除 |
 | 17 | 後台頁面「頁尾常見問題」被隱藏、`serviceSetting.vue` 雙層 Header | frontend `src/components/FooterComponent.vue`、`serviceSetting.vue` | P6b 做公開 FAQ 時一併處理 |
+| 18 | `middlewares/admin/index.js` 的 `:36`、`:120`、`:316`、`:349`、`:407` 仍直接回傳 Joi 原訊息（`postRefundOrder`、解除綁定的 `coupon_id` 等含參數名與 ASCII 引號），違反 GC11 | `middlewares/admin/index.js:36`、`:120`、`:316`、`:349`、`:407` | 改經 `userMessage()`，並加入 sweep（P6b 動到這些 middleware 時處理） |
+| 19 | 新增商品表單在新後台 UI 會直接顯示 #3、#4 的含參數名訊息（例如 `「feature_img1」不可為空`）；#3 補充 | `middlewares/product/index.js:108-118`、`utils/Validator/product_Validator.js:197` 一帶 | 與 #3、#4 一併處理 |
+| 20 | `ROLLBACK` 有三種寫法：直接 `await client.query('ROLLBACK')`（沒有保護，連線已斷時 `ROLLBACK` 自己拋出會蓋掉原錯誤）、`try/catch` 包起來、`finally` 內處理；既有的 `controllers/product.js:798`（`post_admin_product`，交易自 `:628` 起）與 `controllers/cart.js:76` 為沒有保護的寫法，P6a 新增的刪除路徑（`product.js:1436`）有保護 | `controllers/product.js:628`／`:798`、`controllers/cart.js:76` | 統一成有保護的寫法（抽成 helper） |
+| 21 | 編輯商品時不檢查標題重複（新增也沒有，規則缺口）；使用者裁決列為後續 | `controllers/product.js:1239` 起的 `patch_tourInfo` | 先決定規則（同大分類內？含已下架？），再補驗證與測試 |
+| 22 | 前端收到 403 時不重新取得 `permissions`：後台權限在別處被改變後需重新整理頁面才生效（符合 spec §9.5 的設計，記錄即可） | frontend `src/utils/api.js:55` 起的 response interceptor、`src/stores/userStore.js` | 記錄即可；若要即時，可在 403 時重呼叫 `login/status` |
+| 23 | `Joi.string().uri()` 沒有限制 scheme（接受 `javascript:`、`data:` 等），後台填入的連結與圖片網址若日後被前端以 `href` 或 `v-html` 呈現，有 stored XSS 風險（推定，未驗證前端是否有這類呈現） | `utils/Validator/product_Validator.js:609`、`:616-620`、`:635`、`:645`（編輯），`:194` 起（新增） | `.uri({ scheme: ['http', 'https'] })` |
+| 24 | 刪除行程時不回收已上傳的圖片（資料列刪除、儲存的檔案留在 `uploads/products/`） | `controllers/product.js`（`delete_tourProduct`）、`utils/storage/local.js` | 補刪除 API 或刪除時依圖片網址回收 |
+| 25 | 後台訂單列表的應付金額與列表不是同一個快照（推定，只影響顯示） | `controllers/admin.js:437`（後台列表逐筆 `computePayable(pool, …)`，與列表查詢不在同一個快照） | 同一查詢內計算，或記錄即可 |
 
 #### B.3 Task 20 延後事項的處理對照（ledger 的「deferred → Task 20」「Task 20 觀察」等）
 
@@ -414,7 +424,7 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 #### B.4 契約（`docs/db-contract.md`）的行號：已核對與未核對的範圍
 
 **Task 20 已逐條對 backend `1dfe631` 的內容核對並更新**：
-- §3 C 組共通觀察的 admin 路由與 `user.role` 相關條目：路徑前綴（`server.js:97`、`:100`、`:123`）、「`role` 的值與大小寫」整段與其角色表（`controllers/userinfo.js:107,236`、`:27`、`:206`；`utils/roles.js:26`；`admin_Validator.js:6–9`、`:89–91`）、「安全問題」條（P1 當時的漏洞，已標註 P2 已修與 P6a 的 `requirePermission`，行號換算成 `1dfe631`）、「UUID 版本檢查補充」條（`admin_Validator.js:12–19`、`:65–68`、`:83–97`、`:100–102`，`middlewares/admin/index.js:35`、`:71`、`:119`）、「各表寫入／讀取來源索引」的 `controllers/collection.js:75-79`、`:119-122`。
+- §3 C 組共通觀察的 admin 路由與 `user.role` 相關條目：路徑前綴（`server.js:97`、`:100`、`:123`）、「`role` 的值與大小寫」整段與其角色表（`controllers/userinfo.js:107,236`、`:27`、`:206`；`utils/roles.js:26`；`admin_Validator.js:6–9`、`:90–92`）、「安全問題」條（P1 當時的漏洞，已標註 P2 已修與 P6a 的 `requirePermission`，行號換算成 `1dfe631`）、「UUID 版本檢查補充」條（`admin_Validator.js:12–19`、`:66–69`、`:84–98`、`:101–103`，`middlewares/admin/index.js:35`、`:71`、`:119`）、「各表寫入／讀取來源索引」的 `controllers/collection.js:75-79`、`:119-122`。
 - §3 `user_adminList` 一節（`controllers/admin.js`、`middlewares/admin/index.js`、`routes/admin.js`、`controllers/userinfo.js`、`controllers/userProfile.js` 的引用逐條核對）。
 - §4.2 (a)、(b) 兩列中的 `admin_Validator.js`、`routes/admin.js:26`、`controllers/admin.js:59`、`controllers/userinfo.js:105`、`controllers/admin.js:57-58`。
 - `user_couponList` 一節的 `grep '\.discount'` 盤點（`:1234` 一帶，重跑）與 `controllers/admin.js`／`middlewares/admin/index.js` 的 `user_coupon` 讀寫位置（`:1213` 一帶）；`discount_type` 相關的 seed 說明、`orders.discount_price` 的歷史敘述（標註 P4 之後的寫入位置 `utils/trade.js:342-345`）、V8 節。

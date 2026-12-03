@@ -1,0 +1,21 @@
+== 突變：移除 admin_Validator.js 的 .pattern(NO_CONTROL_CHARS)
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/members]
+5 failed, 13 passed in 1.08s
+== 突變：移除 adminOrders_Validator.js 的 .pattern(NO_CONTROL_CHARS)
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/orders]
+5 failed, 13 passed in 1.24s
+== 突變：移除 product_Validator.js 的 .pattern(NO_CONTROL_CHARS)
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/product]
+5 failed, 13 passed in 1.03s
