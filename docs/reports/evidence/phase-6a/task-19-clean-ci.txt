@@ -74,9 +74,8 @@ tests/test_permission_matrix.py：227 passed（6.82s）；test_matrix 155 格皆
 
 ## Task 20 補註（2026-12-03T17:04:02+0800；只加註，上方原始輸出不改，下列各項的取得方式都寫在項目內）
 1. 耗時的量法：Run 1 的「耗時 362s (0:06:02)」與 pytest 摘要的 `362.07s (0:06:02)` 是同一個數字（pytest 自己報的時間）；Run 2 的「耗時 365s」是外層腳本量到的牆鐘時間（含啟動與收尾），pytest 自己報的是 `357.74s (0:05:57)`，兩者不同，不能混著比。報告一律寫「pytest 報告的時間」，牆鐘另註。
-2. flyway 從 V1 套用的證據：Run 1 是在 `down -v` 之後的空 volume 上啟動，上方「down -v 之後 volume 狀態」已證明 volume 不存在；補 flyway 的啟動紀錄。取得方式：`docker compose logs flyway`（唯讀，2026-12-03T17:04:02+0800 執行；這是目前 flyway 容器的紀錄，容器是 Task 19 Run 1 啟動時建立的）。節錄：
-   - `Current version of schema "public": << Empty Schema >>`
-   - `Migrating schema "public" to version "1 - tripeasy sql"`，之後依序 2、3、4、5、6、7（`p6a roles`）、8（`p6a no discount null`），再套 repeatable 的 `seed`、`views functions`
-   - `Successfully applied 10 migrations to schema "public", now at version v8 (execution time 00:00.346s)`
+2. flyway 從 V1 套用的證據：Run 1 是在 `down -v` 之後的空 volume 上啟動，上方「down -v 之後 volume 狀態」已證明 volume 不存在；補 flyway 的啟動紀錄。取得方式（唯讀）：`docker compose logs -t flyway` 與 `docker inspect`（2026-12-03T17:04:02+0800 執行）。flyway 容器 `tripeasy-flyway-1` 的 Created 為 `2026-12-03T08:27:00Z`（＝16:27:00 +08:00，在本檔開頭 16:26:55 之後，即 Run 1 啟動時建立）；它的紀錄有兩段：
+   - Run 1（`2026-12-03T08:27:22Z`）：`Current version of schema "public": << Empty Schema >>`；依序 `Migrating schema "public" to version "1 - tripeasy sql"`、`2 - tripeasy trigger`、`3 - p2 user auth`、`4 - p3 review constraints`、`5 - p4 trade`、`6 - p5 member center`、`7 - p6a roles`、`8 - p6a no discount null`，再套 repeatable 的 `seed`、`views functions`；`Successfully applied 10 migrations to schema "public", now at version v8 (execution time 00:00.346s)`
+   - Run 2（`2026-12-03T08:34:35Z`，保留 volume）：`Current version of schema "public": 8`、`Schema "public" is up to date. No migration necessary.`
 3. 「DB user 測試前綴 email (p0-/e2e-/factory-…): 0」查的是測試帳號的 email 前綴；緊接著的「DB 總 user=6」是 seed 的 3 位會員加 3 位工作人員（pm／marketing／support），不是殘留。
 4. `matrix.xml` 的 `hostname="nohungry"` 是產生這份 junit 的主機名稱，照實保留未改。

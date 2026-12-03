@@ -3,7 +3,7 @@
 >
 > 本報告依 `docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（以下稱「spec」）與 `docs/reports/phase-5.md` 的格式撰寫，計畫見 `docs/superpowers/plans/2026-11-27-p6a-admin-core.md`（以下稱「計畫」）。引用一律以 commit hash、`檔案:行號`、evidence 檔名為出處；查不到的寫「未查證」。
 >
-> **起點的說明**：三個起點都以 `git merge-base` 實查（總覽 `git merge-base main phase-6a`＝`473cfbe`，backend `2271138`，frontend `56c3a54`），不是抄 ledger。總覽的 `phase-5` tag 指向 `04d1683`，backend／frontend 的 `phase-5` tag 與分支同名，查詢要寫 `refs/tags/phase-5`。
+> **起點的說明**：三個起點都以 `git merge-base` 實查（總覽 `git merge-base main phase-6a`＝`473cfbe`，backend `2271138`，frontend `56c3a54`），不是抄 ledger。總覽的 `phase-5` tag 指向 `04d1683`，backend 的 `phase-5` tag 指向 `2271138`、frontend 的指向 `56c3a54`（`git show-ref phase-5` 核對；以下查詢一律寫 `refs/tags/phase-5`）。
 >
 > **行號基準**：P6a 之前就存在的問題，「根因」的行號取自 backend／frontend 的 `phase-5` tag（`git show refs/tags/phase-5:src/...`，已逐一核對）；「修正」的行號取自 `phase-6a` 的最後 commit（backend `1dfe631`）。證據檔都在 `docs/reports/evidence/phase-6a/`（以下省略目錄），已去除絕對路徑。
 >
@@ -98,7 +98,7 @@ P6a 的目標：讓後台可以由「不同職務的工作人員」從前端實�
 | # | spec §6.1 的錯誤 | 根因（`phase-5`） | 修正（`1dfe631`） | 綠燈 |
 |---|---|---|---|---|
 | 1 | PATCH 每次編輯都把行程下架 | `controllers/product.js:1231`：`setValues` 的 status 寫死 `'2'` | 編輯不再寫 `status`（`UPDATE tour` 在 `:1270`，body 帶 `product_status` 回 400），上下架只走 PATCH `/status`（`c5caa06`） | `test_patch_keeps_status`（`:578`）、`test_patch_rejects_status_field`（`:590`） |
-| 2 | 餐廳營業時間：沒有 await、同一天多個時段互相覆蓋、不能新增或刪除時段 | `:1290-1297`：`times.map` 內 `pool.query` 沒有 `await`／`return`，以 `week` 為條件逐筆 UPDATE | 整份取代（`DELETE` `:1313`＋逐筆 `INSERT` `:1316`，同一交易）；格式只收 Monday–Sunday 七個英文全名、`HH:MM~HH:MM` 補零、多段以 `, ` 串接、`00:00` 可當結束（spec §13 第 15 點 (a)，計畫階段實測現有 seed 格式後的主對話裁決） | `test_patch_replaces_business_hours`（`:603`）、`test_patch_hours_accept_multi_slot_and_midnight`、`test_patch_rejects_bad_business_hours`／`_bad_week`、`test_patch_hours_order_in_get_follows_time_not_request` |
+| 2 | 餐廳營業時間：沒有 await、同一天多個時段互相覆蓋、不能新增或刪除時段 | `:1290-1297`：`times.map` 內 `pool.query` 沒有 `await`／`return`，以 `week` 為條件逐筆 UPDATE | 整份取代（`DELETE` `:1313`＋逐筆 `INSERT` `:1316`，同一交易）；格式只收 Monday–Sunday 七個英文全名、`HH:MM~HH:MM` 補零、多段以 `, ` 串接、`00:00` 可當結束（spec §13 第 15 點 (a)；Task 15 實作時現有格式與計畫不符而 BLOCKED，主對話裁決接受現有 seed 格式，見 §1.14） | `test_patch_replaces_business_hours`（`:603`）、`test_patch_hours_accept_multi_slot_and_midnight`、`test_patch_rejects_bad_business_hours`／`_bad_week`、`test_patch_hours_order_in_get_follows_time_not_request` |
 | 3 | 房型 UPDATE 沒有 `WHERE` 房型編號，同一飯店所有房型被寫成同一組值；`map` 沒有回傳值，`rowCount` 判斷無效 | `:1322-1327`：`WHERE hotel_id = $1`，`roomUpdateRepo.rowCount` 為 undefined | 帶 `hotel_room_id` 的依 `WHERE hotel_room_id = $1 AND hotel_id = $2` 更新（`:1366`），不帶的新增（`:1376`）；房型不屬於該飯店 404 `查無此房型` | `test_patch_updates_only_target_room`（`:732`）、`test_patch_room_of_other_hotel_is_404_and_rolls_back` |
 | 4 | 房型欄位對調（`capacity` 收到數量、`room_count` 收到人數） | `:1326`：參數順序 `room.quantity, room.capacity` 對應 SQL 的 `capacity = $3, room_count = $4` | 同 #3 的 UPDATE，參數依 POST 欄位名 | `test_patch_room_capacity_and_count_not_swapped`（`:747`） |
 | 5 | POST 與 PATCH 房型欄位名不一致 | POST：`title／capacity／room_count／image／image_desc`；PATCH：`name／quantity／capacity／image_url／description`（`:1326`） | PATCH body 整個改用 POST 的欄位名（扁平 `product_*`＋`product_detail`／`product_restaurant`／`product_hotel`，圖片為網址，spec §13 第 3 點）；`product_type`／`product_item` 不可修改（400） | `test_patch_round_trip_from_detail`（`:974`）、`test_patch_round_trip_from_seed_food_tour_copy`、`test_patch_change_item_or_type_is_400` |
@@ -149,7 +149,7 @@ P6a 的目標：讓後台可以由「不同職務的工作人員」從前端實�
 | 5 取消路徑的點數釋放沒有測試 | §1.6（`test_cancel_releases_reserved_points`、`test_cancel_releases_reserved_coupon`） |
 | 6 會員中心側欄 `router.replace` 改 `push`，補 E2E | §1.6；E2E 在 `e2e/test_member_center.py`（Task 13 紅燈 `4f6e77b`） |
 | 7 `api.js:218`、`:657` 兩個 eslint 錯誤 | §1.11：現行 0 error |
-| 8 `docs/db-contract.md` 碰到的段落更新過期行號 | Task 1、5、8、10 隨改動更新；Task 20 核對 `user_adminList` 一節（admin 路由相關）、V8 與 `:1234` 的 grep 盤點，改以 backend `1dfe631` 的行號（總覽 `bc11396`）。**契約其餘段落（§1 A 組、§2 B 組、§3 C 組其他 view）的 `file:line` 是 P1 當時的值，P6a 沒有重核**，見附錄 B.4 |
+| 8 `docs/db-contract.md` 碰到的段落更新過期行號 | Task 1、5、8、10 隨改動更新；Task 20 逐條核對並更新的範圍（改以 backend `1dfe631` 的行號，總覽 `bc11396` 與其後的補修 commit）見附錄 B.4。**契約其餘段落的 `file:line` 是 P1 起草、經 P2–P5 局部更新的值，P6a 沒有重核** |
 
 ### 1.13 必須修改的既有測試（GC17；以 `git diff -U0 refs/tags/phase-5..HEAD -- tests e2e` 中 phase-5 時已存在的檔案為準）
 
@@ -158,15 +158,15 @@ P6a 的目標：讓後台可以由「不同職務的工作人員」從前端實�
 | 檔案:行號（phase-5） | 原斷言 | 新斷言 | 理由 |
 |---|---|---|---|
 | `tests/test_product_routes.py:61-62`、`:71`、`:74`（`test_admin_patch_tour_is_reachable`） | body `{"tour_product": {}, "travel": {"features": "not-an-array"}}`，訊息 `欄位未填寫正確` | body `{"product_name": 123}`，訊息 `「商品名稱」必須是文字` | Task 15 把 PATCH 改用 POST 的欄位名，舊 body 在新 validator 回的是別的 400；仍是「走到 PATCH 路由、被 validator 擋下、不改資料」的目的 |
-| `tests/test_product_routes.py:79-80`、`:88`（`test_delete_tour_releases_db_connection`） | 沒有子表的行程回 200（行程其實沒被刪） | 另斷言 `SELECT count(*) FROM tour WHERE tour_id = …` 為 0 | spec §6.3：沒有子表的行程原本回 200 卻沒被刪；加 `db` fixture |
+| `tests/test_product_routes.py:79-80`，並在 `:86` 之後新增一條斷言（HEAD 為 `:88`）（`test_delete_tour_releases_db_connection`） | 沒有子表的行程回 200（行程其實沒被刪） | 另斷言 `SELECT count(*) FROM tour WHERE tour_id = …` 為 0 | spec §6.3：沒有子表的行程原本回 200 卻沒被刪；加 `db` fixture |
 | `tests/test_api_smoke.py:437-438`（`test_admin_product_empty_result`） | `"data" not in r.json()`（`resStatus` 在空結果時不輸出 `data`） | `r.json()["data"] == {"data": [], "total": 0}` | 商品後台列表補 `total`，空頁也帶 `data: []` 與實際 `total`（共用約定「列表回應」） |
 | `tests/test_trade_checkout.py:432`、`:591`、`:818` | `_order_discount(db, order_id) == ("none", None)` | `== (None, None)` | V8：無折扣在 DB 一律為 NULL（寫入點 `controllers/discounts.js:128`、`utils/trade.js:344`）；API 輸出的 `money.discount_type` 仍是 `'none'` |
 | `tests/test_seed.py:18`（`SEED_COUNTS`） | `"user": 3`、`"user_level": 3` | `6`、`6` | Task 8 seed 新增三個工作人員帳號（各一列 `user_level`） |
-| `tests/test_seed.py:275-291`（`ORDERS`，13 列） | `discount_type` 欄為 `"none"` | `None` | V8 與 seed 來源 `extra_seed.sql` 的 13 筆 `'none'` 轉 NULL |
+| `tests/test_seed.py:275-294`（`ORDERS`，13 列） | `discount_type` 欄為 `"none"` | `None` | V8 與 seed 來源 `extra_seed.sql` 的 13 筆 `'none'` 轉 NULL |
 | `tests/test_seed.py:79-83`（`test_seed_roles_match_authorize_roles`） | 只比對 `SEED_USERS` | 比對 `SEED_USERS \| SEED_STAFF` | 工作人員帳號 |
 | `tests/test_seed.py:173-177`（`test_seed_natural_keys_are_not_duplicated`）、`:537`（`test_seed_points_follow_rules`） | email 清單、各會員點數 | 清單加入工作人員；工作人員 0 點 | 同上 |
 | `tests/test_migrations.py:1`、`:16`、`:21` | `test_flyway_applied_v1_to_v6`，版本 ≥ {1..6} | `test_flyway_applied_v1_to_v8`，版本 ≥ {1..8} | V7、V8 |
-| `tests/test_validator_sweep.py:80`、`:133`（SWEEP_JS 與 `test_middlewares_read_joi_errors_only_through_user_message` 的 parametrize） | 既有 target 與 handler 清單 | 加入 admin、adminOrders、商品列表／編輯／刪除等新 validator；掃描時略過純數字的路徑片段 | GC11：新增或修改的 middleware 一律經 `userMessage()`，並納入掃描（既有 target 的斷言沒有改） |
+| `tests/test_validator_sweep.py:70`、`:133`（SWEEP_JS 與 `test_middlewares_read_joi_errors_only_through_user_message` 的 parametrize） | 既有 target 與 handler 清單 | 加入 admin、adminOrders、商品列表／編輯／刪除等新 validator；掃描時略過純數字的路徑片段 | GC11：新增或修改的 middleware 一律經 `userMessage()`，並納入掃描（既有 target 的斷言沒有改） |
 | `tests/test_trade_payment.py:565-579` | 檔內私有的 `_wait_until_blocked_by` | 改用 `tests/conftest.py::wait_until_blocked_by` | Task 6 fix round 1 去重（重構，commit `98af6a5`）；斷言不變 |
 | `e2e/test_member_flow.py:341`、`:360` | 註解稱 resetpw／forgotpw 不會預取 `login/status` | 註解改為兩條路由都會預取 | Task 4 之後任何路由有 token 都會預取 status；只改註解（`df820fd`） |
 
@@ -399,7 +399,7 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 | 12 | `requirePermission([])` 傳入空陣列時 `perms` 為 `[[]]`（長度 1），不會在啟動時 throw，執行時必 403 | `middlewares/requirePermission.js:6-8` | 展平後再檢查長度 |
 | 13 | `keyword=%00`（NUL 字元）在後台會員與訂單列表可能回 500（PG 的 text 不收 NUL）：**未驗證**（reviewer-fable 的推測，沒有實測） | `controllers/admin.js:22`（`escapeLike` 後直接綁參數） | 先以 API 實測，再決定在 validator 拒絕控制字元 |
 | 14 | `V7` 預檢的 `role IS NULL` 條件多餘（ledger 的 Task 1 觀察）；`permissionsOf`／`hasAnyPermission`／`STAFF_ROLES`／`Object.freeze` 沒有直接測試（由矩陣間接涵蓋） | `migrations/V7__p6a_roles.sql:9`；`utils/permissions.js` | 低優先，記錄 |
-| 15 | 後台 PATCH／DELETE 等對含空字串的篩選參數（`payment_status`、`date_from` 等）回 400（`keyword` 允許空字串）；前端已一律省略空參數 | `utils/Validator/adminOrders_Validator.js`（`adminOrderListSchema`） | 後端也接受空字串，或維持現狀並在 API 文件註明 |
+| 15 | `GET /admin/orders` 對含空字串的篩選參數（`payment_status`、`date_from`、`date_to`）回 400（`keyword` 允許空字串）；前端已一律省略空參數 | `utils/Validator/adminOrders_Validator.js`（`adminOrderListSchema`） | 後端也接受空字串，或維持現狀並在 API 文件註明 |
 | 16 | 測試產生的會員中心頭像檔累積：每跑一次完整測試 `/usr/backend/uploads/userProfile` 約多 5 個檔（既有頭像測試不清理，Task 19 觀察，5 → 10） | `tests/`（既有頭像上傳測試）、`controllers/userProfile.js:98` | 測試結束清理；或頭像改用清理過的檔名後以前綴清除 |
 | 17 | 後台頁面「頁尾常見問題」被隱藏、`serviceSetting.vue` 雙層 Header | frontend `src/components/FooterComponent.vue`、`serviceSetting.vue` | P6b 做公開 FAQ 時一併處理 |
 
@@ -411,11 +411,19 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 2. **文件／報告／證據的措辭或行號**（本輪修正）：lock-order 全檔行號與基準統一（總覽 `bc11396`，§12–§14 措辭並列句、§13 刪券方措辭、§15 子表 UPDATE 引用補全、「對應的測試」補上 `test_unbind_row_deleted_while_waiting_is_404`、`test_delete_deadlock_victim_rolls_back_connection`、`test_order_cancel.py` 的併發測試）；db-contract 的 `user_adminList` 一節、V8 測試分類、`:1234` 的 grep 盤點；spec §13 第 12 點寫入 4 的時機列全、第 14 點「終端鎖」措辭、第 15 點 (h) 重複語；證據檔補註（`835afd0`：Task 6 標註放錯段、Task 18 N1b、Task 19 耗時量法與 flyway 從 V1 套用、user 殘留查詢用詞、matrix.xml hostname 照實保留）。
 3. **後端／前端的行為問題**：不修，列於 B.2。
 
-#### B.4 契約（`docs/db-contract.md`）的行號限制
+#### B.4 契約（`docs/db-contract.md`）的行號：已核對與未核對的範圍
 
-Task 20 只核對了 P6a 碰到的段落（admin 路由相關的 `user_adminList`、V7、V8、`:1234` 的 grep 盤點）。契約其餘段落的 `file:line`（§1 A 組、§2 B 組、§3 C 組其他 view 的「使用位置」與「讀取位置」）是 P1 起草時、經 P2–P5 局部更新的值，**P6a 沒有逐條重核**；以 `git log` 與 `docs/lock-order.md` 的核對方法（blame → backend commit → hunk 換算）可機械重核，估計約 700 條引用，建議另開一個文件整理 Task。`user_adminList` 一節描述 P1 當時現況的敘述（例如「`PATCH /admin/members/roles` 沒有角色檢查」、「`user_level` 註冊後不會再變」）已在原處標註已不成立，但未全部改寫。
+**Task 20 已逐條對 backend `1dfe631` 的內容核對並更新**：
+- §3 C 組共通觀察的 admin 路由與 `user.role` 相關條目：路徑前綴（`server.js:97`、`:100`、`:123`）、「`role` 的值與大小寫」整段與其角色表（`controllers/userinfo.js:107,236`、`:27`、`:206`；`utils/roles.js:26`；`admin_Validator.js:6–9`、`:89–91`）、「安全問題」條（P1 當時的漏洞，已標註 P2 已修與 P6a 的 `requirePermission`，行號換算成 `1dfe631`）、「UUID 版本檢查補充」條（`admin_Validator.js:12–19`、`:65–68`、`:83–97`、`:100–102`，`middlewares/admin/index.js:35`、`:71`、`:119`）、「各表寫入／讀取來源索引」的 `controllers/collection.js:75-79`、`:119-122`。
+- §3 `user_adminList` 一節（`controllers/admin.js`、`middlewares/admin/index.js`、`routes/admin.js`、`controllers/userinfo.js`、`controllers/userProfile.js` 的引用逐條核對）。
+- §4.2 (a)、(b) 兩列中的 `admin_Validator.js`、`routes/admin.js:26`、`controllers/admin.js:59`、`controllers/userinfo.js:105`、`controllers/admin.js:57-58`。
+- `user_couponList` 一節的 `grep '\.discount'` 盤點（`:1234` 一帶，重跑）與 `controllers/admin.js`／`middlewares/admin/index.js` 的 `user_coupon` 讀寫位置（`:1213` 一帶）；`discount_type` 相關的 seed 說明、`orders.discount_price` 的歷史敘述（標註 P4 之後的寫入位置 `utils/trade.js:342-345`）、V8 節。
+- V7、V8 兩節（P6a 新增）。
+- 以 `grep -n "discount_type" docs/db-contract.md` 找到的 8 處都已看過；其中 `checkout.js:155`、`:165` 是 P1 當時的行號（P4 之後折扣改由 `computePayable` 計算），只加註不換算。
+
+**未核對**：§1 A 組、§2 B 組、§3 C 組其他 view（`user_favorite`、`user_orders`、`user_order_item`）與 §4 其餘段落的「使用位置」「讀取位置」引用（數百條，涵蓋 `controllers/product.js`、`checkout.js`、`cart.js`、`home.js` 等），它們是 P1 起草、經 P2–P5 局部更新的值；例如 `server.js` 在 P6a 沒有改動，契約內引用的 `server.js:87`、`:90`、`:111` 在 P6a 之前就已與程式不符（現為 `:97`、`:100`、`:123`，已改）。可用 `docs/lock-order.md` 的核對方法（blame → backend commit → hunk 換算；對 P1 當時的 backend commit 逐條還原，且必須逐條目視，因為換算會在 P1 當時就已錯的引用上給出錯的值）機械重核，建議另開一個整理 Task。
 
 #### B.5 待主對話裁決
 
-1. 契約其餘段落的行號是否另開整理 Task（B.4）。
+1. **Step 2 的實際涵蓋範圍**：契約只核對了 B.4「已核對」所列的段落；其餘（數百條）引用未核對，是否另開整理 Task。
 2. 測試檔的延後項目中，兩個前置 commit 都沒有處理、本輪也不動的項目：Task 1 的 `_insert_user` 固定信箱可加 uuid 後綴；Task 3 的 status 測試只抓「解碼 token 拿 role」、Google 只測新會員（既有工作人員以 Google 登入未測）；Task 13 的 `test_member_center.py:247-250` force click 段鑑別力低；Task 4 的 `red-fix1.txt` 留舊測試名；Task 1 的 `permissionsOf` 等無直接測試（B.2 #14）。要不要在 Step 5 之前由 implementer 補，還是列為後續。

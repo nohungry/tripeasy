@@ -1,241 +1,242 @@
 # P6a Task 20：docs/lock-order.md 的 file:line 核對清單（backend 1dfe631）
 
-核對基準：backend `1dfe631`（phase-6a HEAD）。文件是 Task 20 Step 1 的產物，由 `task-20-report`（ledger）所述方法產生，本檔記錄方法與結果，供審查重現。
+核對基準：backend `1dfe631`（phase-6a HEAD）。本檔記錄方法與結果，供審查重現；數字都由產生腳本輸出（見「結果」）。文件現況：`docs/lock-order.md`（462 行；§14 的『取消在 releaseReservations…』一條拆成三行之後的行號）。
 
 ## 方法
 
-1. 抽出文件中所有 `backend/src` 的 `file:line`（含只寫 `:N` 的簡寫，沿用同一節前面最近出現的檔名；簡寫的檔名推定有誤的 8 行以人工指定：59、61、63→checkout.js；132、133、134、142→utils/trade.js；232、233、234→controllers/admin.js；344–347→controllers/product.js）。`tests/` 與 `migrations/` 的引用不在此清單（`migrations/V1:214` 等未動）。
+1. 抽出文件中所有 `backend/src` 的 `file:line`（含只寫 `:N` 的簡寫，沿用同一節前面最近出現的檔名；簡寫的檔名推定有誤時以人工指定：59、61、63→checkout.js；132、133、134、142→utils/trade.js；232、233、234→controllers/admin.js；344–347→controllers/product.js；`admin.js:223` 這類不帶目錄的寫法補 `controllers/`）。`tests/` 與 `migrations/` 的引用不在此清單。
 2. 每一條引用的「寫入當時的 backend commit」，取該行文件最後一次被修改的 overview commit（`git blame --line-porcelain docs/lock-order.md`）的 commit 時間，對應到當時 backend 最後一個不晚於它的 commit（`git -C backend log --first-parent`）。
-3. 以 `git -C backend diff -U0 <當時 commit> 1dfe631 -- src/<檔>` 的 hunk 把舊行號換算成 `1dfe631` 的行號（落在被改寫的 hunk 內者標為『已改寫』，需人工）。本輪沒有出現『已改寫』者。
-4. 換算後的新行號逐條對 `git -C backend show 1dfe631:src/<檔>` 的內容目視核對語意（BEGIN／COMMIT／FOR UPDATE／INSERT 等是否落在該行）；全部相符。
-5. 文中各節的 grep 盤點在 `1dfe631` 重跑：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src` 共 28 個命中，其中 7 行是 `//` 註解（`controllers/admin.js:293`、`controllers/checkout.js:40`、`controllers/product.js:1345`、`:1412`、`middlewares/product/index.js:355`、`utils/roles.js:4`、`utils/trade.js:20`），21 處明確上鎖語句，與 §14、§15 的清單一致；`UPDATE "user"` 的語句（§15 例外 1）、六張子表的寫入（§15 例外 3）、表名出現處三個 grep 的結果與文件相同（僅 `controllers/product.js` 行號 +1）。
-6. 『對應的測試』：用 `git diff phase-5..HEAD -- tests` 找出新增且含 `wait_until_blocked_by`／`blocked_queries`／`Barrier`／`NOWAIT`／`holder`／`pg_stat_activity` 的測試函式，對照文件；文件列的每個 `tests/<檔>::<名>` 都存在。
+3. 以 `git -C backend diff -U0 <當時 commit> 1dfe631 -- src/<檔>` 的 hunk 把舊行號換算成 `1dfe631` 的行號（落在被改寫的 hunk 內者標為『已改寫』，需人工；本輪沒有出現）。
+4. 換算後的新行號逐條對 `git -C backend show 1dfe631:src/<檔>` 的內容目視核對語意（BEGIN／COMMIT／FOR UPDATE／INSERT 等是否落在該行）。
+5. 步驟 1 的簡寫檔名推定會漏掉『推定成較短的檔案而超出檔尾』的引用（換算時被當成沒有變動）；因此另以人工掃描補查：product.js 的所有 `:N`（N ≥ 190）逐條對內容、其餘四個漂移檔（admin.js、userinfo.js、cart.js、middlewares/admin）把被更正過的舊行號在最終文件中 grep 殘留（無殘留）。人工補出 4 處：結帳預鎖段的 `:1460`→`:1461`、`product.js:640`→`:641`、突變段的 `:1254`→`:1255`、`:1355`→`:1356`。
+6. 文中各節的 grep 盤點在 `1dfe631` 重跑：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src` 共 28 個命中，其中 7 行是 `//` 註解（`controllers/admin.js:293`、`controllers/checkout.js:40`、`controllers/product.js:1345`、`:1412`、`middlewares/product/index.js:355`、`utils/roles.js:4`、`utils/trade.js:20`），21 處明確上鎖語句，與 §14、§15 的清單一致；`UPDATE "user"` 的語句（§15 例外 1）、六張子表的寫入（§15 例外 3）、表名出現處三個 grep 的結果與文件相同（僅 `controllers/product.js` 行號 +1）；子表 UPDATE 不改 `tour_id` 的 grep 8 個命中。
+7. 『對應的測試』：用 `git diff phase-5..HEAD -- tests` 找出新增且含 `wait_until_blocked_by`／`blocked_queries`／`Barrier`／`NOWAIT`／`holder`／`pg_stat_activity` 的測試函式（39 個），對照文件，補上缺的（`test_unbind_row_deleted_while_waiting_is_404`、`test_delete_deadlock_victim_rolls_back_connection`、`test_order_cancel.py` 的三支併發與一支邊界測試）；文件列的每個 `tests/<檔>::<名>` 都存在（機械驗證）；其餘 10 個命中是編輯／刪除錯誤路徑的連線處理測試（以 `_assert_no_open_tx` 檢查），在文件內以一段說明涵蓋、不逐一列名。
 
 ## 結果
 
-- 文件現有 642 條 `controllers/`、`middlewares/`、`utils/`、`routes/` 的 `file:line`（不含已改寫成敘述的頂端基準句）；起始行為空行或超出檔尾者：1 條（L315 的 `:152` 被推定成 `utils/trade.js`，實為 `controllers/cart.js:152`，內容是 `WHERE ci.cart_item_id = $1 FOR UPDATE OF c`，文件寫的檔名是對的）。簡寫 `:N` 的檔名以『同一節最近出現的檔名』推定，有 9 條推定成較短的檔案而超出檔尾，本清單改歸 `controllers/product.js`（文件本身的檔名是對的）。
-- 本輪以 hunk 換算更正的引用：213 條（見下表）。其餘引用在換算後行號不變，目視核對無誤。
-- 已更正的原因：`controllers/product.js` 在 `phase-6a` 後段（Task 17）於檔頭多一行 `require`，其後行號全部 +1（共 197 條）；`controllers/admin.js` 的解除綁定、退款入口、換角色被 Task 11、12 新增的函式往後推（17 條）；`controllers/userinfo.js` 因登入回應多 `permissions`（Task 1、3）行號位移（6 條）；`controllers/cart.js` 在 `catch` 之後比 d52ace0 多 4 行（3 條）；`middlewares/admin/index.js`（2 條，Task 11 之後位移）。
+- 文件現有 641 條 `controllers/`、`middlewares/`、`utils/`、`routes/` 的 `file:line`（不含已改寫成敘述的頂端基準句）；起始行為空行或超出檔尾者：0 條。簡寫 `:N` 的檔名推定有 9 條推定成較短的檔案而超出檔尾，本清單改歸 `controllers/product.js`（文件本身的檔名是對的）。
+- 以 hunk 換算更正的引用：213 條（腳本輸出；依檔案：controllers/admin.js 17、controllers/cart.js 3、controllers/product.js 187、controllers/userinfo.js 6），另加人工補出的 4 處。
+- 更正的原因：`controllers/product.js` 在 Task 17 於檔頭多一行 `require`，其後行號全部 +1；`controllers/admin.js` 的解除綁定、退款入口、換角色被 Task 11、12 新增的函式往後推；`controllers/userinfo.js` 因登入回應多 `permissions`（Task 1、3）行號位移；`controllers/cart.js` 在 `catch` 之後比 d52ace0 多 4 行；其餘為簡寫行號推定檔名而被計入的項目。
 - 頂端核對基準、各節標註的較早 commit（`a00f1cc`、`7fdb116`、`d52ace0`、`135fa75`、`991d10b`、`98d7d0c`、`ac5f8b4`、`d3280ce`）已全部改為 `1dfe631`，不再各節各標基準。
 - 歷史引用：文件中沒有保留『已不存在的舊程式的行號』；描述 fix round 4 舊位置的句子以敘述表達，不附行號。
 
-## 已更正的引用（文件行 / 檔案 / 舊→新）
+## 已更正的引用（舊文件行號〔修改前〕／檔案／舊→新）
 
-- L32 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
-- L32 controllers/admin.js :292-295 → :302-305（當時 backend 7fdb116）
-- L57 controllers/product.js :1414 → :1415（當時 backend af18c24）
-- L146 controllers/admin.js :321-346 → :331-356（當時 backend 7fdb116）
-- L146 controllers/admin.js :327 → :337（當時 backend 7fdb116）
-- L146 controllers/admin.js :329 → :339（當時 backend 7fdb116）
-- L186 controllers/userinfo.js :32 → :33（當時 backend 2271138）
-- L186 controllers/userinfo.js :38 → :39（當時 backend 2271138）
-- L186 controllers/userinfo.js :210 → :213（當時 backend 2271138）
-- L186 controllers/userinfo.js :214 → :217（當時 backend 2271138）
-- L187 controllers/userinfo.js :88 → :89（當時 backend 2271138）
-- L187 controllers/userinfo.js :93-96 → :94-97（當時 backend 2271138）
-- L189 controllers/product.js :627-631 → :628-632（當時 backend 98d7d0c）
-- L189 controllers/product.js :631 → :632（當時 backend 98d7d0c）
-- L189 controllers/product.js :626-630 → :627-631（當時 backend 98d7d0c）
-- L190 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
-- L213 controllers/admin.js :77 → :87（當時 backend a00f1cc）
-- L213 controllers/admin.js :78 → :88（當時 backend a00f1cc）
-- L213 controllers/admin.js :79 → :89（當時 backend a00f1cc）
-- L229 controllers/admin.js :290 → :300（當時 backend 7fdb116）
-- L229 controllers/admin.js :309 → :319（當時 backend 7fdb116）
-- L229 controllers/admin.js :311-318 → :321-328（當時 backend 7fdb116）
-- L232 controllers/admin.js :292-296 → :302-306（當時 backend 7fdb116）
-- L232 controllers/admin.js :297-300 → :307-310（當時 backend 7fdb116）
-- L233 controllers/admin.js :302-305 → :312-315（當時 backend 7fdb116）
-- L234 controllers/admin.js :306-308 → :316-318（當時 backend 7fdb116）
-- L236 controllers/admin.js :294 → :304（當時 backend 7fdb116）
-- L259 controllers/cart.js :97 → :101（當時 backend d52ace0）
-- L259 controllers/cart.js :148 → :152（當時 backend d52ace0）
-- L259 controllers/cart.js :153 → :157（當時 backend d52ace0）
-- L275 controllers/product.js :1403-1443 → :1404-1444（當時 backend af18c24）
-- L277 controllers/product.js :1410 → :1411（當時 backend af18c24）
-- L278 controllers/product.js :1414 → :1415（當時 backend af18c24）
-- L278 controllers/product.js :1417-1421 → :1418-1422（當時 backend af18c24）
-- L279 controllers/product.js :1423 → :1424（當時 backend af18c24）
-- L279 controllers/product.js :1426 → :1427（當時 backend af18c24）
-- L282 controllers/product.js :1238-1400 → :1239-1401（當時 backend af18c24）
-- L282 controllers/product.js :1249 → :1250（當時 backend af18c24）
-- L282 controllers/product.js :1398 → :1399（當時 backend af18c24）
-- L284 controllers/product.js :1250 → :1251（當時 backend af18c24）
-- L285 controllers/product.js :1254 → :1255（當時 backend af18c24）
-- L285 controllers/product.js :1255-1265 → :1256-1266（當時 backend af18c24）
-- L286 controllers/product.js :1269 → :1270（當時 backend af18c24）
-- L287 controllers/product.js :1290 → :1291（當時 backend af18c24）
-- L287 controllers/product.js :1302 → :1303（當時 backend af18c24）
-- L287 controllers/product.js :1312 → :1313（當時 backend af18c24）
-- L287 controllers/product.js :1315 → :1316（當時 backend af18c24）
-- L287 controllers/product.js :1320 → :1321（當時 backend af18c24）
-- L287 controllers/product.js :1323 → :1324（當時 backend af18c24）
-- L287 controllers/product.js :1332 → :1333（當時 backend af18c24）
-- L287 controllers/product.js :1349 → :1350（當時 backend af18c24）
-- L287 controllers/product.js :1355 → :1356（當時 backend af18c24）
-- L287 controllers/product.js :1365 → :1366（當時 backend af18c24）
-- L287 controllers/product.js :1370 → :1371（當時 backend af18c24）
-- L287 controllers/product.js :1375 → :1376（當時 backend af18c24）
-- L288 controllers/product.js :1383 → :1384（當時 backend af18c24）
-- L291 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
-- L291 controllers/product.js :1457 → :1458（當時 backend 991d10b）
-- L291 controllers/product.js :1520-1522 → :1521-1523（當時 backend 991d10b）
-- L293 controllers/product.js :1458 → :1459（當時 backend 135fa75）
-- L293 controllers/product.js :1455 → :1456（當時 backend 135fa75）
-- L294 controllers/product.js :1459-1462 → :1460-1463（當時 backend 135fa75）
-- L294 controllers/product.js :1465 → :1466（當時 backend 135fa75）
-- L294 controllers/product.js :1466 → :1467（當時 backend 135fa75）
-- L295 controllers/product.js :1446 → :1447（當時 backend 135fa75）
-- L295 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
-- L295 controllers/product.js :1480 → :1481（當時 backend 135fa75）
-- L295 controllers/product.js :1478-1481 → :1479-1482（當時 backend 135fa75）
-- L296 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
-- L296 controllers/product.js :1498-1500 → :1499-1501（當時 backend 135fa75）
-- L296 controllers/product.js :1488 → :1489（當時 backend 135fa75）
-- L296 controllers/product.js :1489 → :1490（當時 backend 135fa75）
-- L296 controllers/product.js :1490 → :1491（當時 backend 135fa75）
-- L296 controllers/product.js :1491 → :1492（當時 backend 135fa75）
-- L296 controllers/product.js :1492 → :1493（當時 backend 135fa75）
-- L296 controllers/product.js :1493 → :1494（當時 backend 135fa75）
-- L296 controllers/product.js :1494 → :1495（當時 backend 135fa75）
-- L296 controllers/product.js :1495 → :1496（當時 backend 135fa75）
-- L296 controllers/product.js :1496 → :1497（當時 backend 135fa75）
-- L297 controllers/product.js :1501 → :1502（當時 backend 991d10b）
-- L297 controllers/product.js :1510 → :1511（當時 backend 991d10b）
-- L297 controllers/product.js :1513-1516 → :1514-1517（當時 backend 991d10b）
-- L309 controllers/product.js :1414 → :1415（當時 backend af18c24）
-- L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
-- L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
-- L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
-- L319 controllers/product.js :820-1046 → :821-1047（當時 backend 991d10b）
-- L319 controllers/product.js :1613 → :1681（當時 backend 991d10b）
-- L319 controllers/product.js :951 → :952（當時 backend 991d10b）
-- L319 controllers/product.js :961 → :962（當時 backend 991d10b）
-- L319 controllers/product.js :977 → :978（當時 backend 991d10b）
-- L319 controllers/product.js :1010 → :1011（當時 backend 991d10b）
-- L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
-- L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
-- L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
-- L323 controllers/product.js :1414 → :1415（當時 backend af18c24）
-- L323 controllers/product.js :1410 → :1411（當時 backend af18c24）
-- L323 controllers/product.js :1426 → :1427（當時 backend af18c24）
-- L323 controllers/product.js :1423 → :1424（當時 backend af18c24）
-- L328 controllers/product.js :1549 → :1550（當時 backend 991d10b）
-- L328 controllers/product.js :1581 → :1582（當時 backend 991d10b）
-- L329 controllers/product.js :673 → :674（當時 backend 98d7d0c）
-- L329 controllers/product.js :700 → :701（當時 backend 98d7d0c）
-- L329 controllers/product.js :747 → :748（當時 backend 98d7d0c）
-- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
-- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
-- L329 controllers/product.js :631 → :632（當時 backend 98d7d0c）
-- L329 controllers/product.js :780 → :781（當時 backend 98d7d0c）
-- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
-- L330 controllers/product.js :1254 → :1255（當時 backend af18c24）
-- L330 controllers/product.js :1269 → :1270（當時 backend af18c24）
-- L330 controllers/product.js :1250 → :1251（當時 backend af18c24）
-- L330 controllers/product.js :1383 → :1384（當時 backend af18c24）
-- L331 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
-- L331 controllers/product.js :1458 → :1459（當時 backend 135fa75）
-- L331 controllers/product.js :1501 → :1502（當時 backend 135fa75）
-- L331 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
-- L331 controllers/product.js :1488 → :1489（當時 backend 135fa75）
-- L331 controllers/product.js :1489 → :1490（當時 backend 135fa75）
-- L331 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
-- L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
-- L339 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L339 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
-- L339 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
-- L340 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L341 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
-- L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
-- L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
-- L344 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L344 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
-- L345 controllers/product.js :1496 → :1497（當時 backend 135fa75）
-- L345 controllers/product.js :1488-1495 → :1489-1496（當時 backend 135fa75）
-- L345 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
-- L346 controllers/product.js :1458 → :1459（當時 backend 135fa75）
-- L346 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L346 controllers/product.js :1414 → :1415（當時 backend 135fa75）
-- L347 controllers/product.js :1489 → :1490（當時 backend 991d10b）
-- L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
-- L350 controllers/product.js :1290 → :1291（當時 backend 135fa75）
-- L350 controllers/product.js :1302 → :1303（當時 backend 135fa75）
-- L350 controllers/product.js :1332 → :1333（當時 backend 135fa75）
-- L350 controllers/product.js :1312 → :1313（當時 backend 135fa75）
-- L350 controllers/product.js :1315 → :1316（當時 backend 135fa75）
-- L350 controllers/product.js :1320 → :1321（當時 backend 135fa75）
-- L350 controllers/product.js :1323 → :1324（當時 backend 135fa75）
-- L350 controllers/product.js :1355 → :1356（當時 backend 135fa75）
-- L350 controllers/product.js :1365 → :1366（當時 backend 135fa75）
-- L350 controllers/product.js :1375 → :1376（當時 backend 135fa75）
-- L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
-- L350 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L352 controllers/product.js :820-1046 → :821-1047（當時 backend 135fa75）
-- L352 controllers/product.js :961 → :962（當時 backend 135fa75）
-- L352 controllers/product.js :977 → :978（當時 backend 135fa75）
-- L352 controllers/product.js :996 → :997（當時 backend 135fa75）
-- L352 controllers/product.js :1010 → :1011（當時 backend 135fa75）
-- L352 controllers/product.js :1026 → :1027（當時 backend 135fa75）
-- L353 controllers/product.js :673 → :674（當時 backend 135fa75）
-- L353 controllers/product.js :700 → :701（當時 backend 135fa75）
-- L353 controllers/product.js :715 → :716（當時 backend 135fa75）
-- L353 controllers/product.js :730 → :731（當時 backend 135fa75）
-- L353 controllers/product.js :747 → :748（當時 backend 135fa75）
-- L353 controllers/product.js :765 → :766（當時 backend 135fa75）
-- L353 controllers/product.js :1290 → :1291（當時 backend 135fa75）
-- L353 controllers/product.js :1302 → :1303（當時 backend 135fa75）
-- L353 controllers/product.js :1312 → :1313（當時 backend 135fa75）
-- L353 controllers/product.js :1315 → :1316（當時 backend 135fa75）
-- L353 controllers/product.js :1320 → :1321（當時 backend 135fa75）
-- L353 controllers/product.js :1323 → :1324（當時 backend 135fa75）
-- L353 controllers/product.js :1332 → :1333（當時 backend 135fa75）
-- L353 controllers/product.js :1365 → :1366（當時 backend 135fa75）
-- L353 controllers/product.js :1375 → :1376（當時 backend 135fa75）
-- L353 controllers/product.js :1355 → :1356（當時 backend 135fa75）
-- L353 controllers/product.js :1349 → :1350（當時 backend 135fa75）
-- L353 controllers/product.js :1490 → :1491（當時 backend 135fa75）
-- L353 controllers/product.js :1491 → :1492（當時 backend 135fa75）
-- L353 controllers/product.js :1492 → :1493（當時 backend 135fa75）
-- L353 controllers/product.js :1493 → :1494（當時 backend 135fa75）
-- L353 controllers/product.js :1494 → :1495（當時 backend 135fa75）
-- L353 controllers/product.js :1495 → :1496（當時 backend 135fa75）
-- L353 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
-- L353 controllers/product.js :1458 → :1459（當時 backend 135fa75）
-- L353 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L353 controllers/product.js :1496 → :1497（當時 backend 135fa75）
-- L354 controllers/product.js :201 → :202（當時 backend 135fa75）
-- L354 controllers/product.js :203 → :204（當時 backend 135fa75）
-- L354 controllers/product.js :1128 → :1129（當時 backend 135fa75）
-- L354 controllers/product.js :1153 → :1154（當時 backend 135fa75）
-- L354 controllers/product.js :1167 → :1168（當時 backend 135fa75）
-- L354 controllers/product.js :1182 → :1183（當時 backend 135fa75）
-- L354 controllers/product.js :1192 → :1193（當時 backend 135fa75）
-- L354 controllers/product.js :1211 → :1212（當時 backend 135fa75）
-- L354 controllers/product.js :1485 → :1486（當時 backend 135fa75）
-- L354 controllers/product.js :1486 → :1487（當時 backend 135fa75）
-- L355 controllers/product.js :1254 → :1255（當時 backend af18c24）
-- L356 controllers/product.js :1347-1373 → :1348-1374（當時 backend 991d10b）
-- L356 controllers/product.js :1254 → :1255（當時 backend 991d10b）
-- L356 controllers/product.js :1349 → :1350（當時 backend 991d10b）
-- L356 controllers/product.js :1375 → :1376（當時 backend 991d10b）
-- L357 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L363 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
-- L363 controllers/product.js :1460 → :1461（當時 backend 991d10b）
-- L364 controllers/product.js :1290 → :1291（當時 backend af18c24）
-- L364 controllers/product.js :1302 → :1303（當時 backend af18c24）
-- L364 controllers/product.js :1332 → :1333（當時 backend af18c24）
-- L366 controllers/product.js :1238 → :1239（當時 backend c5caa06）
-- L404 controllers/product.js :1458 → :1459（當時 backend 135fa75）
-- L404 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L404 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
-- L405 controllers/product.js :1355 → :1356（當時 backend 135fa75）
-- L405 controllers/product.js :1254 → :1255（當時 backend 135fa75）
-- L405 controllers/product.js :1460 → :1461（當時 backend 135fa75）
-- L406 controllers/product.js :1489 → :1490（當時 backend 991d10b）
+- 舊 L32 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
+- 舊 L32 controllers/admin.js :292-295 → :302-305（當時 backend 7fdb116）
+- 舊 L57 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- 舊 L146 controllers/admin.js :321-346 → :331-356（當時 backend 7fdb116）
+- 舊 L146 controllers/admin.js :327 → :337（當時 backend 7fdb116）
+- 舊 L146 controllers/admin.js :329 → :339（當時 backend 7fdb116）
+- 舊 L186 controllers/userinfo.js :32 → :33（當時 backend 2271138）
+- 舊 L186 controllers/userinfo.js :38 → :39（當時 backend 2271138）
+- 舊 L186 controllers/userinfo.js :210 → :213（當時 backend 2271138）
+- 舊 L186 controllers/userinfo.js :214 → :217（當時 backend 2271138）
+- 舊 L187 controllers/userinfo.js :88 → :89（當時 backend 2271138）
+- 舊 L187 controllers/userinfo.js :93-96 → :94-97（當時 backend 2271138）
+- 舊 L189 controllers/product.js :627-631 → :628-632（當時 backend 98d7d0c）
+- 舊 L189 controllers/product.js :631 → :632（當時 backend 98d7d0c）
+- 舊 L189 controllers/product.js :626-630 → :627-631（當時 backend 98d7d0c）
+- 舊 L190 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
+- 舊 L213 controllers/admin.js :77 → :87（當時 backend a00f1cc）
+- 舊 L213 controllers/admin.js :78 → :88（當時 backend a00f1cc）
+- 舊 L213 controllers/admin.js :79 → :89（當時 backend a00f1cc）
+- 舊 L229 controllers/admin.js :290 → :300（當時 backend 7fdb116）
+- 舊 L229 controllers/admin.js :309 → :319（當時 backend 7fdb116）
+- 舊 L229 controllers/admin.js :311-318 → :321-328（當時 backend 7fdb116）
+- 舊 L232 controllers/admin.js :292-296 → :302-306（當時 backend 7fdb116）
+- 舊 L232 controllers/admin.js :297-300 → :307-310（當時 backend 7fdb116）
+- 舊 L233 controllers/admin.js :302-305 → :312-315（當時 backend 7fdb116）
+- 舊 L234 controllers/admin.js :306-308 → :316-318（當時 backend 7fdb116）
+- 舊 L236 controllers/admin.js :294 → :304（當時 backend 7fdb116）
+- 舊 L259 controllers/cart.js :97 → :101（當時 backend d52ace0）
+- 舊 L259 controllers/cart.js :148 → :152（當時 backend d52ace0）
+- 舊 L259 controllers/cart.js :153 → :157（當時 backend d52ace0）
+- 舊 L275 controllers/product.js :1403-1443 → :1404-1444（當時 backend af18c24）
+- 舊 L277 controllers/product.js :1410 → :1411（當時 backend af18c24）
+- 舊 L278 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- 舊 L278 controllers/product.js :1417-1421 → :1418-1422（當時 backend af18c24）
+- 舊 L279 controllers/product.js :1423 → :1424（當時 backend af18c24）
+- 舊 L279 controllers/product.js :1426 → :1427（當時 backend af18c24）
+- 舊 L282 controllers/product.js :1238-1400 → :1239-1401（當時 backend af18c24）
+- 舊 L282 controllers/product.js :1249 → :1250（當時 backend af18c24）
+- 舊 L282 controllers/product.js :1398 → :1399（當時 backend af18c24）
+- 舊 L284 controllers/product.js :1250 → :1251（當時 backend af18c24）
+- 舊 L285 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- 舊 L285 controllers/product.js :1255-1265 → :1256-1266（當時 backend af18c24）
+- 舊 L286 controllers/product.js :1269 → :1270（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1290 → :1291（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1302 → :1303（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1312 → :1313（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1315 → :1316（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1320 → :1321（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1323 → :1324（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1332 → :1333（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1349 → :1350（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1355 → :1356（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1365 → :1366（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1370 → :1371（當時 backend af18c24）
+- 舊 L287 controllers/product.js :1375 → :1376（當時 backend af18c24）
+- 舊 L288 controllers/product.js :1383 → :1384（當時 backend af18c24）
+- 舊 L291 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
+- 舊 L291 controllers/product.js :1457 → :1458（當時 backend 991d10b）
+- 舊 L291 controllers/product.js :1520-1522 → :1521-1523（當時 backend 991d10b）
+- 舊 L293 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- 舊 L293 controllers/product.js :1455 → :1456（當時 backend 135fa75）
+- 舊 L294 controllers/product.js :1459-1462 → :1460-1463（當時 backend 135fa75）
+- 舊 L294 controllers/product.js :1465 → :1466（當時 backend 135fa75）
+- 舊 L294 controllers/product.js :1466 → :1467（當時 backend 135fa75）
+- 舊 L295 controllers/product.js :1446 → :1447（當時 backend 135fa75）
+- 舊 L295 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- 舊 L295 controllers/product.js :1480 → :1481（當時 backend 135fa75）
+- 舊 L295 controllers/product.js :1478-1481 → :1479-1482（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1498-1500 → :1499-1501（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1488 → :1489（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1489 → :1490（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1490 → :1491（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1491 → :1492（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1492 → :1493（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1493 → :1494（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1494 → :1495（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1495 → :1496（當時 backend 135fa75）
+- 舊 L296 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- 舊 L297 controllers/product.js :1501 → :1502（當時 backend 991d10b）
+- 舊 L297 controllers/product.js :1510 → :1511（當時 backend 991d10b）
+- 舊 L297 controllers/product.js :1513-1516 → :1514-1517（當時 backend 991d10b）
+- 舊 L309 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- 舊 L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :820-1046 → :821-1047（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1613 → :1681（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :951 → :952（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :961 → :962（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :977 → :978（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1010 → :1011（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
+- 舊 L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
+- 舊 L323 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- 舊 L323 controllers/product.js :1410 → :1411（當時 backend af18c24）
+- 舊 L323 controllers/product.js :1426 → :1427（當時 backend af18c24）
+- 舊 L323 controllers/product.js :1423 → :1424（當時 backend af18c24）
+- 舊 L328 controllers/product.js :1549 → :1550（當時 backend 991d10b）
+- 舊 L328 controllers/product.js :1581 → :1582（當時 backend 991d10b）
+- 舊 L329 controllers/product.js :673 → :674（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :700 → :701（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :747 → :748（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :631 → :632（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :780 → :781（當時 backend 98d7d0c）
+- 舊 L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- 舊 L330 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- 舊 L330 controllers/product.js :1269 → :1270（當時 backend af18c24）
+- 舊 L330 controllers/product.js :1250 → :1251（當時 backend af18c24）
+- 舊 L330 controllers/product.js :1383 → :1384（當時 backend af18c24）
+- 舊 L331 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1501 → :1502（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1488 → :1489（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1489 → :1490（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
+- 舊 L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- 舊 L339 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L339 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- 舊 L339 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
+- 舊 L340 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L341 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- 舊 L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- 舊 L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- 舊 L344 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L344 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
+- 舊 L345 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- 舊 L345 controllers/product.js :1488-1495 → :1489-1496（當時 backend 135fa75）
+- 舊 L345 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- 舊 L346 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- 舊 L346 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L346 controllers/product.js :1414 → :1415（當時 backend 135fa75）
+- 舊 L347 controllers/product.js :1489 → :1490（當時 backend 991d10b）
+- 舊 L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1290 → :1291（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1302 → :1303（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1332 → :1333（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1312 → :1313（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1315 → :1316（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1320 → :1321（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1323 → :1324（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1365 → :1366（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1375 → :1376（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- 舊 L350 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :820-1046 → :821-1047（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :961 → :962（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :977 → :978（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :996 → :997（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :1010 → :1011（當時 backend 135fa75）
+- 舊 L352 controllers/product.js :1026 → :1027（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :673 → :674（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :700 → :701（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :715 → :716（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :730 → :731（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :747 → :748（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :765 → :766（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1290 → :1291（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1302 → :1303（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1312 → :1313（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1315 → :1316（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1320 → :1321（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1323 → :1324（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1332 → :1333（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1365 → :1366（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1375 → :1376（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1349 → :1350（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1490 → :1491（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1491 → :1492（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1492 → :1493（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1493 → :1494（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1494 → :1495（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1495 → :1496（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L353 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :201 → :202（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :203 → :204（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1128 → :1129（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1153 → :1154（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1167 → :1168（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1182 → :1183（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1192 → :1193（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1211 → :1212（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1485 → :1486（當時 backend 135fa75）
+- 舊 L354 controllers/product.js :1486 → :1487（當時 backend 135fa75）
+- 舊 L355 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- 舊 L356 controllers/product.js :1347-1373 → :1348-1374（當時 backend 991d10b）
+- 舊 L356 controllers/product.js :1254 → :1255（當時 backend 991d10b）
+- 舊 L356 controllers/product.js :1349 → :1350（當時 backend 991d10b）
+- 舊 L356 controllers/product.js :1375 → :1376（當時 backend 991d10b）
+- 舊 L357 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L363 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
+- 舊 L363 controllers/product.js :1460 → :1461（當時 backend 991d10b）
+- 舊 L364 controllers/product.js :1290 → :1291（當時 backend af18c24）
+- 舊 L364 controllers/product.js :1302 → :1303（當時 backend af18c24）
+- 舊 L364 controllers/product.js :1332 → :1333（當時 backend af18c24）
+- 舊 L366 controllers/product.js :1238 → :1239（當時 backend c5caa06）
+- 舊 L404 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- 舊 L404 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L404 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
+- 舊 L405 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- 舊 L405 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- 舊 L405 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- 舊 L406 controllers/product.js :1489 → :1490（當時 backend 991d10b）
 
-## 全部引用在 1dfe631 的內容（文件行 / 引用 / 起始行內容）
+## 全部引用在 1dfe631 的內容（現行文件行 / 引用 / 起始行內容）
 
 - L9 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
 - L9 controllers/cart.js:41 | FOR UPDATE`,
@@ -631,12 +632,11 @@
 - L315 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
 - L315 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
 - L315 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
-- L315 utils/trade.js:97 | total_price: totalPrice,
-- L315 utils/trade.js:148 | // 訂單期限的 SQL 表達式（created_at + 期限）；pastOrderDeadline 與會員端讀取共用同一段
-- L315 utils/trade.js:153 | // 訂單自己的期限（created_at + ORDER_PAYMENT_TIMEOUT_MINUTES）是否已過；不改任何狀態
-- L315 utils/trade.js:101 | discount_type: discountType,
-- L315 utils/trade.js:152 | 
-- L315 utils/trade.js:157 | `SELECT ${orderDeadlineSql('created_at', '$2')} < now() AS overdue
+- L315 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L315 controllers/cart.js:41 | FOR UPDATE`,
+- L315 controllers/cart.js:101 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L315 controllers/cart.js:152 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L315 controllers/cart.js:157 | 'SELECT cart_item_id FROM public."cart_item" WHERE cart_item_id = $1 FOR UPDATE'
 - L321 controllers/product.js:641 | INSERT INTO public."tour" (
 - L321 controllers/product.js:1270 | `UPDATE public."tour" SET
 - L321 controllers/product.js:1424 | 'UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1
