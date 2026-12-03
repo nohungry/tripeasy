@@ -68,7 +68,7 @@ DB tour title 以 p3- 開頭: 0
 DB user 測試前綴 email (p0-/e2e-/factory-…): 0
 DB 總 user=6 總 tour=23
 
-## 乾淨環境佐證（唯讀；docker compose ps -a / docker volume inspect / docker compose logs -t flyway，Run 2 之前取得）
+## 乾淨環境佐證（唯讀；docker compose ps -a / docker volume inspect / docker compose logs -t flyway，Run 2 前後取得）
 Run 1 起點：本檔開頭 19:14:32 volume 過濾為空、compose ps -a 為空。
 tripeasy-backend-1 2026-12-03 19:14:39 +0800 CST
 tripeasy-flyway-1 2026-12-03 19:14:39 +0800 CST
