@@ -1524,11 +1524,18 @@ def _upload_images(api, headers, files):
     return api.post(IMAGES, headers=headers, files=files, timeout=30)
 
 
+def _remove_uploaded(r):
+    """規則失效而上傳成功（201）時，精準刪掉這次寫入的檔案；其他回應沒有檔案可刪。"""
+    if r is not None and r.status_code == 201:
+        for d in r.json().get("data", []):
+            remove_uploaded_file(d["url"])
+
+
 def test_upload_images_returns_urls(api, make_user):
     h = _admin(make_user)
     tag = _tag()
     bodies = [(f"p3-{tag}-a.png", PNG_HEAD + b"first-" + tag.encode()), (f"p3-{tag}-b.png", PNG_HEAD + b"second-" + tag.encode())]
-    urls = []
+    r = None
     try:
         r = _upload_images(api, h, _images_files(bodies))
         assert r.status_code == 201, r.text
@@ -1543,68 +1550,81 @@ def test_upload_images_returns_urls(api, make_user):
             assert got.status_code == 200
             assert got.content == content
     finally:
-        for url in urls:
-            remove_uploaded_file(url)
+        _remove_uploaded(r)
 
 
 def test_upload_11_images_is_400(api, make_user):
     h = _admin(make_user)
     tag = _tag()
     files = _images_files([(f"p3-{tag}-{i}.png", PNG_HEAD + bytes([i])) for i in range(11)])
-    r = _upload_images(api, h, files)
-    assert r.status_code == 400, r.text
-    assert r.json()["message"] == "一次最多上傳 10 張圖片"
+    r = None
+    try:
+        r = _upload_images(api, h, files)
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == "一次最多上傳 10 張圖片"
+    finally:
+        _remove_uploaded(r)
 
 
 def test_upload_10_images_is_201(api, make_user):
     h = _admin(make_user)
     tag = _tag()
-    urls = []
+    r = None
     try:
         r = _upload_images(api, h, _images_files([(f"p3-{tag}-{i}.png", PNG_HEAD + bytes([i])) for i in range(10)]))
         assert r.status_code == 201, r.text
-        urls = [d["url"] for d in r.json()["data"]]
-        assert len(urls) == 10
+        assert len(r.json()["data"]) == 10
     finally:
-        for url in urls:
-            remove_uploaded_file(url)
+        _remove_uploaded(r)
 
 
 def test_upload_6mb_is_400(api, make_user):
     h = _admin(make_user)
-    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-big.png", PNG_HEAD + b"\0" * (6 * 1024 * 1024))]))
-    assert r.status_code == 400, r.text
-    assert r.json()["message"] == "圖片太大，請小於 5MB"
+    r = None
+    try:
+        r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-big.png", PNG_HEAD + b"\0" * (6 * 1024 * 1024))]))
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == "圖片太大，請小於 5MB"
+    finally:
+        _remove_uploaded(r)
 
 
 def test_upload_non_image_is_400(api, make_user):
     h = _admin(make_user)
-    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-x.txt", b"hello")], mimetype="text/plain"))
-    assert r.status_code == 400, r.text
-    assert r.json()["message"] == "只允許上傳圖片格式"
+    r = None
+    try:
+        r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-x.txt", b"hello")], mimetype="text/plain"))
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == "只允許上傳圖片格式"
+    finally:
+        _remove_uploaded(r)
 
 
 def test_upload_without_files_is_400(api, make_user):
     h = _admin(make_user)
-    r = _upload_images(api, h, {"x": (None, "1")})  # multipart 但沒有檔案
+    r = api.post(IMAGES, headers=h, json={})  # 不是 multipart
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "請選擇要上傳的圖片"
-    r = api.post(IMAGES, headers=h, json={})  # 不是 multipart
+    r = _upload_images(api, h, {"x": (None, "1")})  # multipart 但沒有檔案
     assert r.status_code == 400, r.text
     assert r.json()["message"] == "請選擇要上傳的圖片"
 
 
 def test_upload_wrong_field_name_is_400(api, make_user):
     h = _admin(make_user)
-    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-a.png", PNG_HEAD)], field="photos"))
-    assert r.status_code == 400, r.text
-    assert r.json()["message"] == "不支援的檔案欄位"
+    r = None
+    try:
+        r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-a.png", PNG_HEAD)], field="photos"))
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == "不支援的檔案欄位"
+    finally:
+        _remove_uploaded(r)
 
 
 def test_upload_filename_cannot_escape_images_dir(api, make_user):
     h = _admin(make_user)
     tag = _tag()
-    urls = []
+    r = None
     try:
         r = _upload_images(api, h, _images_files([(f"../../p3-{tag}-x.png", PNG_HEAD + b"x"), (f"a/../..\\p3-{tag}-y.png", PNG_HEAD + b"y")]))
         assert r.status_code == 201, r.text
@@ -1615,8 +1635,7 @@ def test_upload_filename_cannot_escape_images_dir(api, make_user):
             assert ".." not in path.split("/")
             assert requests.get(url, timeout=10).status_code == 200
     finally:
-        for url in urls:
-            remove_uploaded_file(url)
+        _remove_uploaded(r)
 
 
 def test_upload_images_denied_role_writes_nothing(api, make_user):
@@ -1626,9 +1645,7 @@ def test_upload_images_denied_role_writes_nothing(api, make_user):
         assert r.status_code == 403, r.text
         assert r.json()["message"] == "您沒有權限進行此操作"
     finally:
-        if r.status_code == 201:  # 守衛失效時才會走到：清掉寫入的檔案
-            for d in r.json()["data"]:
-                remove_uploaded_file(d["url"])
+        _remove_uploaded(r)  # 守衛失效時才會有檔案
 
 
 def test_add_product_extra_file_is_400(api, db, make_user):
