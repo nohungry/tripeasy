@@ -1,0 +1,108 @@
+# Task 19b 乾淨環境連跑兩次 (2026-12-03T19:14:32+08:00)
+HEAD 總覽=64a0685 backend=fcf2ef5 frontend=250b65e
+## down -v 之後 volume 狀態（過濾 tripeasy|pgdata|uploads|node_modules）
+(無相符 volume；docker compose ps -a 為空)
+
+## Run 1 (乾淨環境)
+summary: ======================= 1667 passed in 355.54s (0:05:55) =======================
+pytest 報告時間見 summary；外層牆鐘 400s；exit code 0；xfail/skip/failed/error 字樣行數: 0
+### 殘留檢查
+/usr/backend/uploads:
+seed
+userProfile
+
+/usr/backend/uploads/seed:
+avatar.svg
+badge.svg
+feature.svg
+hidden.svg
+tour.svg
+
+/usr/backend/uploads/userProfile:
+2026-12-03T11_15_58.501Z-a.png
+2026-12-03T11_16_41.965Z-avatar.png
+2026-12-03T11_16_42.015Z-evil____.png
+2026-12-03T11_16_42.063Z-x.html
+2026-12-03T11_19_22.615Z-avatar.png
+uploads/products 下 p3* 數:
+0
+products 目錄不存在
+userProfile 檔案數:
+5
+DB tour title 以 p3- 開頭: 0
+DB user 測試前綴 email (p0-/e2e-/factory-…): 0
+DB 總 user=6 總 tour=23
+
+## Run 2 (保留 volume)
+summary: ======================= 1667 passed in 378.62s (0:06:18) =======================
+外層牆鐘 386s；exit code 0；xfail/skip/failed/error 字樣行數: 0
+### 殘留檢查
+/usr/backend/uploads:
+seed
+userProfile
+
+/usr/backend/uploads/seed:
+avatar.svg
+badge.svg
+feature.svg
+hidden.svg
+tour.svg
+
+/usr/backend/uploads/userProfile:
+2026-12-03T11_15_58.501Z-a.png
+2026-12-03T11_16_41.965Z-avatar.png
+2026-12-03T11_16_42.015Z-evil____.png
+2026-12-03T11_16_42.063Z-x.html
+2026-12-03T11_19_22.615Z-avatar.png
+2026-12-03T11_22_18.283Z-a.png
+2026-12-03T11_22_54.046Z-avatar.png
+2026-12-03T11_22_54.085Z-evil____.png
+2026-12-03T11_22_54.120Z-x.html
+2026-12-03T11_25_47.755Z-avatar.png
+uploads/products 下 p3* 數:
+0
+products 目錄不存在
+userProfile 檔案數:
+10
+DB tour title 以 p3- 開頭: 0
+DB user 測試前綴 email (p0-/e2e-/factory-…): 0
+DB 總 user=6 總 tour=23
+
+## 乾淨環境佐證（唯讀；docker compose ps -a / docker volume inspect / docker compose logs -t flyway，Run 2 之前取得）
+Run 1 起點：本檔開頭 19:14:32 volume 過濾為空、compose ps -a 為空。
+tripeasy-backend-1 2026-12-03 19:14:39 +0800 CST
+tripeasy-flyway-1 2026-12-03 19:14:39 +0800 CST
+tripeasy-frontend-1 2026-12-03 19:14:49 +0800 CST
+tripeasy-mailpit-1 2026-12-03 19:14:39 +0800 CST
+tripeasy-mock-newebpay-1 2026-12-03 19:14:39 +0800 CST
+tripeasy-mock-oauth-1 2026-12-03 19:14:39 +0800 CST
+tripeasy-postgres-1 2026-12-03 19:14:39 +0800 CST
+flyway Created=2026-12-03T11:14:39.301186351Z
+tripeasy_frontend_node_modules Created=2026-12-03T11:14:39Z
+tripeasy_pgdata Created=2026-12-03T11:14:39Z
+tripeasy_uploads Created=2026-12-03T11:14:39Z
+flyway-1  | 2026-12-03T11:14:58.894988097Z Successfully validated 10 migrations (execution time 00:00.077s)
+flyway-1  | 2026-12-03T11:14:59.010090353Z Current version of schema "public": << Empty Schema >>
+flyway-1  | 2026-12-03T11:14:59.060436687Z Migrating schema "public" to version "1 - tripeasy sql"
+flyway-1  | 2026-12-03T11:14:59.293210003Z Migrating schema "public" to version "2 - tripeasy trigger"
+flyway-1  | 2026-12-03T11:14:59.319086289Z Migrating schema "public" to version "3 - p2 user auth"
+flyway-1  | 2026-12-03T11:14:59.344285831Z Migrating schema "public" to version "4 - p3 review constraints"
+flyway-1  | 2026-12-03T11:14:59.362445240Z Migrating schema "public" to version "5 - p4 trade"
+flyway-1  | 2026-12-03T11:14:59.383152565Z Migrating schema "public" to version "6 - p5 member center"
+flyway-1  | 2026-12-03T11:14:59.407987888Z Migrating schema "public" to version "7 - p6a roles"
+flyway-1  | 2026-12-03T11:14:59.420703470Z Migrating schema "public" to version "8 - p6a no discount null"
+flyway-1  | 2026-12-03T11:14:59.459588996Z Migrating schema "public" with repeatable migration "seed"
+flyway-1  | 2026-12-03T11:14:59.538365493Z Migrating schema "public" with repeatable migration "views functions"
+flyway-1  | 2026-12-03T11:14:59.598530646Z Successfully applied 10 migrations to schema "public", now at version v8 (execution time 00:00.375s)
+Run 2（保留 volume）flyway 紀錄:
+flyway-1  | 2026-12-03T11:14:59.598530646Z Successfully applied 10 migrations to schema "public", now at version v8 (execution time 00:00.375s)
+flyway-1  | 2026-12-03T11:21:37.849688870Z Successfully validated 10 migrations (execution time 00:00.111s)
+flyway-1  | 2026-12-03T11:21:37.891455909Z Current version of schema "public": 8
+flyway-1  | 2026-12-03T11:21:37.896325444Z Schema "public" is up to date. No migration necessary.
+volume 目前 CreatedAt（Run 2 後，應仍為 Run 1 時間）:
+tripeasy_pgdata 2026-12-03T11:14:39Z
+tripeasy_uploads 2026-12-03T11:14:39Z
+tripeasy_frontend_node_modules 2026-12-03T11:14:39Z
+
+## 矩陣 junit（matrix-final.xml）
+tests/test_permission_matrix.py：227 passed（6.58s，155 warnings）；155 格皆有 status property（200:17 404:18 400:36 403:84），其餘非格子測試無此 property。
