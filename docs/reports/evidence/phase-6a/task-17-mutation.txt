@@ -230,3 +230,110 @@ FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_
 tests/test_admin_products.py:1703: AssertionError: {"status":"failed","message":"圖片太大，請小於 5MB"}
 FAILED tests/test_admin_products.py::test_upload_just_under_5mb_is_201 - Asse...
 1 failed, 42 passed, 364 deselected in 8.85s
+
+===== Fix round 2 =====
+(每次突變後以還原原始內容的方式復原，並以 docker compose up -d --build --wait 重建；範圍 -k "upload or images or multipart or fit_upload or same_name"，43 個測試；backend 基準 1dfe631；G1 的 elapsedMs 單位為毫秒，修正後同一呼叫實測約 0.7-2.1ms)
+
+## G1 fitUploadName 改回逐字 pop 加 join
+.........................................F.                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1898: AssertionError: 901.239713
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_fit_upload_name_is_linear_for_16000_char_name
+1 failed, 42 passed, 152 deselected in 12.74s
+
+## G2 拿掉 key 序號
+F......F.F.FFFF.........FFFFFFFFFFFFFFFFF.F                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1542: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_50_18.338Z-p3-b28c2ef6-a.png', '2026-12-03T04_50_18.338Z-p3-b28c2ef6-a.png')
+tests/test_admin_products.py:1542: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_50_20.610Z-p3-79a5540d-x.png', '2026-12-03T04_50_20.610Z-p3-79a5540d-x.png')
+tests/test_admin_products.py:1542: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_50_21.337Z-p3-e39dfcc4-same.png', '2026-12-03T04_50_21.337Z-p3-e39dfcc4-same.png')
+tests/test_admin_products.py:1542: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_50_21.940Z-p3-8d72b489-%E9%A2%A8%E6%99%AF.png', '2026-12-03T04_50_21.940Z-p3-8d72b489-風景.png')
+tests/test_admin_products.py:1737: AssertionError: 2026-12-03T04_50_22.159Z-p3-ed379f41-LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL.png
+tests/test_admin_products.py:1737: AssertionError: 2026-12-03T04_50_22.363Z-p3-aa883795-景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景.png
+tests/test_admin_products.py:1753: AssertionError: 2026-12-03T04_50_22.558Z-p3-8e6162fd-LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL.png
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:25.106Z-x.png', 'x.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:25.315Z-c.png', 'c.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:25.534Z-d.png', 'd.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:25.749Z-e.png', 'e.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:25.977Z-image', 'image')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:26.182Z-image', 'image')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:26.384Z-image', 'image')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:26.607Z-image', 'image')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:26.810Z-café.png', 'café.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:27.011Z-風景.png', '風景.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:27.220Z-abc.png', 'abc.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:27.446Z-abcde.png', 'abcde.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:27.677Z-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX...XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:27.892Z-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:28.111Z-.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa...aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:28.347Z-LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL...LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:50:28.570Z-景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景.png', '景景景景景景景景景景景景景景景景景景景景景景景景景景景景景�
+tests/test_admin_products.py:1905: AssertionError: ['products/images/2026-01-01T00:00:00.000Z-same.png', 'products/images/2026-01-01T00:00:00.000Z-same.png', 'products/i...me.png', 'products/images/2026-01-01T00:00:00.000Z-same.png', 'products/images/2026-01-01T00:00:00.000Z-same.png', ...]
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_upload_images_returns_urls - Assert...
+FAILED tests/test_admin_products.py::test_upload_filename_cannot_escape_images_dir
+FAILED tests/test_admin_products.py::test_upload_same_name_files_do_not_overwrite
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[ascii-260]
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[cjk-300-bytes]
+FAILED tests/test_admin_products.py::test_upload_long_ascii_filename_keeps_head_and_ext_and_is_exactly_255_bytes
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[../../x.png-x.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\\b\\c.png-c.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[dir/sub/d.png-d.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[e\x00\x1f\x7f.png-e.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a/..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\x01\x02-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[caf\xe9.png-caf\xe9.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\xe9\xa2\xa8\xe6\x99\xaf.png-\u98a8\u666f.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\x85b\x9fc.png-abc.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\u202ab\u202ec\u2066d\u2069e.png-abcde.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXX-XXXXXXXXXXXXX
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.bbbbbbbbbbbbb
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[.aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-.aaaaaaaaaaa
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL.png-LLLLLLLLL
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u666f\u
+FAILED tests/test_admin_products.py::test_post_product_images_same_name_keys_are_sequential_within_same_millisecond
+25 failed, 18 passed, 152 deselected in 10.98s
+
+## G3 不處理 Unsupported content type
+....................FF.....................                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1806: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_admin_products.py:1806: AssertionError: {"status":"error","message":"伺服器錯誤"}
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_multipart_mixed_is_400[/images] - A...
+FAILED tests/test_admin_products.py::test_multipart_mixed_is_400[/add] - Asse...
+2 failed, 41 passed, 152 deselected in 10.42s
+
+## G4 拿掉 U+FFFD 檢查
+................................F.F........                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:51:53.342Z-0-caf�.png', 'café.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:51:53.770Z-0-a�b�c.png', 'abc.png')
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[caf\xe9.png-caf\xe9.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\x85b\x9fc.png-abc.png]
+2 failed, 41 passed, 152 deselected in 10.89s
+
+## G5 不清 C1 與雙向控制字元（只清 C0、DEL）
+..................................FF.......                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:52:38.144Z-0-a\x85b\x9fc.png', 'abc.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:52:38.368Z-0-a\u202ab\u202ec\u2066d\u2069e.png', 'abcde.png')
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\x85b\x9fc.png-abc.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\u202ab\u202ec\u2066d\u2069e.png-abcde.png]
+2 failed, 41 passed, 152 deselected in 10.84s
+
+## G6 C1 在 latin1 還原之前清
+...........F.....................F.........                              [100%]
+=================================== FAILURES ===================================
+tests/test_admin_products.py:1543: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_53_16.204Z-0-p3-72efefd5-_____.png', 0, 'p3-72efefd5-風景.png', '2026-12-03T04_53_16.204Z-0-p3-72efefd5-_____.png')
+tests/test_admin_products.py:1889: AssertionError: ('2026-12-03T04:53:21.121Z-0-é¢¨æ¯.png', '風景.png')
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\xe9\xa2\xa8\xe6\x99\xaf.png-\u98a8\u666f.png]
+2 failed, 41 passed, 152 deselected in 11.07s
