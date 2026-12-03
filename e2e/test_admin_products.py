@@ -8,6 +8,7 @@
 
 import datetime
 import json
+import os
 import re
 import subprocess
 import uuid
@@ -33,7 +34,7 @@ from e2e.conftest import (
 )
 
 TOUR_PNG = Path(__file__).parent / "fixtures" / "tour.png"
-MOCK_BASE = "http://localhost:8095"
+MOCK_BASE = os.getenv("TEST_MOCK_NEWEBPAY_BASE", "http://localhost:8095")
 ADMIN_PRODUCT = f"{API_BASE}/api/v1/admin/product"
 IMAGE_FIELDS = [
     "product_cover_image",
@@ -366,20 +367,44 @@ def _strip_volatile(d: dict) -> dict:
     return d
 
 
-def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour):
-    """spec §13 第 3 點：開編輯頁、不改任何欄位直接儲存，前後兩次詳情 GET 相同、status 不變。"""
+def _make_round_trip_tour(db, make_tour, item: str) -> dict:
+    """依 tests/test_admin_products.py::_food_tour／_hotel_tour 的資料形狀建立 status = 2 的行程（以 dbfactory.insert）。"""
+    if item == "food":
+        tour = make_tour(item="food", status=2, with_detail=False)
+        rest = insert(db, "restaurant", tour_id=tour["tour_id"])
+        for week, hours in [("Monday", "11:00~14:00"), ("Monday", "17:00~21:00"), ("Friday", "17:00~00:00")]:
+            insert(db, "restaurant_business", restaurant_id=rest["restaurant_id"], week=week, business_hours=hours)
+        for i in range(3):
+            insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"p3菜{i}", price=50 + i, description=f"菜說明{i}")
+    elif item == "hotel":
+        tour = make_tour(item="hotel", status=2, with_detail=False)
+        hotel = insert(db, "hotel", tour_id=tour["tour_id"], facility_desc="設施", food_desc="餐飲", room_desc="客房",
+                       leisure_desc="休閒", traffic_desc="交通", other_desc="其他")  # fmt: skip
+        tag = _tag()
+        for i in range(2):
+            insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"p3房{i}-{tag}", capacity=2 + i, room_count=5 + i)
+    else:
+        tour = make_tour(item=item, status=2)
+    return tour
+
+
+@pytest.mark.parametrize("item", ["food", "hotel", "travel"])
+def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour, item):
+    """spec §13 第 3 點：開編輯頁、不改任何欄位直接儲存，前後兩次詳情 GET 相同、status 不變（food 含 3 筆菜單）。"""
     pm = make_user(role="product_manager")
-    tour = make_tour(item="food", status=2, with_detail=False)
-    rest = insert(db, "restaurant", tour_id=tour["tour_id"])
-    for week, hours in [("Monday", "11:00~14:00"), ("Monday", "17:00~21:00"), ("Friday", "17:00~00:00")]:
-        insert(db, "restaurant_business", restaurant_id=rest["restaurant_id"], week=week, business_hours=hours)
-    for i in range(3):
-        insert(db, "restaurant_menu", restaurant_id=rest["restaurant_id"], name=f"p3菜{i}", price=50 + i, description=f"菜說明{i}")
+    tour = _make_round_trip_tour(db, make_tour, item)
     before = _detail(pm, tour["tour_id"])
-    assert [m["description"] for m in before["food"]["menu"]] == ["菜說明0", "菜說明1", "菜說明2"]
+    if item == "food":
+        assert [m["description"] for m in before["food"]["menu"]] == ["菜說明0", "菜說明1", "菜說明2"]
     _login(page, pm)
     _open_edit(page, tour["tour_id"], tour["title"])
-    expect(page.get_by_test_id("admin-menu-item")).to_have_count(3)  # 子表單回填完成
+    # 子表單回填完成的錨點
+    if item == "food":
+        expect(page.get_by_test_id("admin-menu-item")).to_have_count(3)
+    elif item == "hotel":
+        expect(page.get_by_test_id("admin-room-item")).to_have_count(2)
+    else:
+        expect(page.get_by_label("行程簡介", exact=True)).to_have_value(before["travel"]["itinerary"])
     with page.expect_response(_is_product_request("PATCH", f"/admin/product/{tour['tour_id']}")) as patch:
         page.get_by_role("button", name="儲存", exact=True).click()
     assert patch.value.status == 200, patch.value.text()

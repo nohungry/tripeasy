@@ -61,3 +61,18 @@ E     {'food': {'description': '測試官網介紹', 'link_url': 'https://restau
 E     Use -v to get more diff
 1 failed in 1.22s
 
+=== M3b 空篩選照送（只讓 status、keyword 送空字串，create_date 維持不送，後端回 200；補 M3 只被 400 擋下、沒驗到 query key 斷言的缺口）
+--- 執行：uv run pytest e2e/test_admin_products.py::test_products_list_filters_and_paging
+e2e/test_admin_products.py:519: in test_products_list_filters_and_paging
+E   AssertionError: assert (['88be1cc5'] == ['88be1cc5']
+E     
+E     Use -v to get more diff and 'status' not in {'keyword': ['88be1cc5'], 'limit': ['20'], 'page': ['1'], 'status': ['']})
+1 failed in 1.41s
+
+=== M6（參數化 food／hotel／travel 之後重跑）欄位對照少一欄（菜單描述送 null）
+--- 執行：uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail
+e2e/test_admin_products.py:411: in test_edit_without_changes_keeps_detail
+E   AssertionError: assert {'food': {'de...er.jpg', ...}} == {'food': {'de...er.jpg', ...}}
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food]
+1 failed, 2 passed in 2.13s
+
