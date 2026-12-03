@@ -1,0 +1,49 @@
+....................FF............FF.....F.............................. [ 26%]
+........................................................................ [ 53%]
+........................................................................ [ 80%]
+......................................................                   [100%]
+=================================== FAILURES ===================================
+_____________________ test_multipart_mixed_is_400[/images] _____________________
+tests/test_admin_products.py:1806: in test_multipart_mixed_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+______________________ test_multipart_mixed_is_400[/add] _______________________
+tests/test_admin_products.py:1806: in test_multipart_mixed_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+__ test_post_product_images_sanitizes_original_name[a\x85b\x9fc.png-abc.png] ___
+tests/test_admin_products.py:1889: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:46:46.303Z-0-a\x85b\x9fc.png', 'abc.png')
+E   assert (<re.Match object; span=(0, 36), match='2026-12-03T04:46:46.303Z-0-a\x85b\x9fc.png'> and 'a\x85b\x9fc.png' == 'abc.png'
+E     
+E     + a
+E     - abc.png
+E     ? -
+E     + bc.png
+E     ?  +)
+_ test_post_product_images_sanitizes_original_name[a\u202ab\u202ec\u2066d\u2069e.png-abcde.png] _
+tests/test_admin_products.py:1889: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:46:46.554Z-0-a\u202ab\u202ec\u2066d\u2069e.png', 'abcde.png')
+E   assert (<re.Match object; span=(0, 40), match='2026-12-03T04:46:46.554Z-0-a\u202ab\u202ec\u2066d> and 'a\u202ab\u20...d\u2069e.pngg' == 'abcde.png'
+E     
+E     - abcde.png
+E     + a‪b‮c⁦d⁩e.png
+E     ?  + + + +)
+______________ test_fit_upload_name_is_linear_for_16000_char_name ______________
+tests/test_admin_products.py:1898: in test_fit_upload_name_is_linear_for_16000_char_name
+    assert out["elapsedMs"] < 200, out["elapsedMs"]
+E   AssertionError: 877.982874
+E   assert 877.982874 < 200
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_multipart_mixed_is_400[/images] - A...
+FAILED tests/test_admin_products.py::test_multipart_mixed_is_400[/add] - Asse...
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\x85b\x9fc.png-abc.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\u202ab\u202ec\u2066d\u2069e.png-abcde.png]
+FAILED tests/test_admin_products.py::test_fit_upload_name_is_linear_for_16000_char_name
+5 failed, 265 passed, 152 deselected in 18.87s

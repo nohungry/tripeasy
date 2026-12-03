@@ -8,12 +8,12 @@ ENDPOINTS 是單一來源：每支後台路由一列，permission 取自 spec §
 import json
 import re
 import subprocess
-import sys
 import uuid
 from typing import NamedTuple
 
 import pytest
-from conftest import ROOT, TEST_PASSWORD_HASH, auth_header, delete_user
+import conftest
+from conftest import ROOT, TEST_PASSWORD_HASH, assert_listing_ok, auth_header, delete_user, uploaded_files
 from permission_table import EXPECTED, ROLES
 
 ADMIN = "/api/v1/admin"
@@ -201,40 +201,20 @@ def test_require_permission_without_perms_throws_at_startup():
 # ---- 上傳守衛要在 multer 之前
 
 BIG_PNG = b"\x89PNG\r\n\x1a\n" + b"\0" * (6 * 1024 * 1024)
-UPLOAD_ROOT = "/usr/backend/uploads/products"  # 本機儲存第一次上傳才 mkdir -p（storage/local.js），乾淨環境沒有這個目錄
-NO_DIR = "__NO_UPLOAD_DIR__"
-# 目錄不存在 → 印出 NO_DIR 並成功結束；目錄存在 → find 的結束碼就是指令的結束碼（find 出錯會讓測試失敗）
-LIST_UPLOADS = f"if [ -d {UPLOAD_ROOT} ]; then find {UPLOAD_ROOT} -type f; else echo {NO_DIR}; fi"
-
-
-def _assert_listing_ok(returncode: int, stderr: str) -> None:
-    """只擋 find 自己的錯誤；docker compose CLI 的警告（stderr 其他行）不算。"""
-    assert returncode == 0, stderr
-    find_errors = [l for l in stderr.splitlines() if l.startswith("find:")]
-    assert not find_errors, find_errors
-
-
-def _uploaded_files() -> list[str]:
-    proc = subprocess.run(
-        ["docker", "compose", "exec", "-T", "backend", "sh", "-c", LIST_UPLOADS],
-        cwd=ROOT, capture_output=True, text=True, timeout=30,
-    )  # fmt: skip
-    _assert_listing_ok(proc.returncode, proc.stderr)
-    return sorted(proc.stdout.splitlines())
 
 
 def test_upload_listing_ignores_compose_warnings_but_not_find_errors():
-    _assert_listing_ok(0, "time=... level=warning msg=\"the attribute `version` is obsolete\"\n")
+    assert_listing_ok(0, "time=... level=warning msg=\"the attribute `version` is obsolete\"\n")
     with pytest.raises(AssertionError):
-        _assert_listing_ok(0, "find: '/usr/backend/uploads/products': Permission denied\n")
+        assert_listing_ok(0, "find: '/usr/backend/uploads/products': Permission denied\n")
     with pytest.raises(AssertionError):
-        _assert_listing_ok(1, "")
+        assert_listing_ok(1, "")
 
 
 def test_upload_listing_does_not_swallow_find_errors(monkeypatch):
-    monkeypatch.setattr(sys.modules[__name__], "LIST_UPLOADS", "find /nonexistent_dir -type f")
+    monkeypatch.setattr(conftest, "LIST_UPLOADS", "find /nonexistent_dir -type f")
     with pytest.raises(AssertionError):
-        _uploaded_files()
+        uploaded_files()
 
 
 UPLOAD_GUARD_FILES = {
@@ -251,12 +231,12 @@ UPLOAD_GUARD_FILES = {
 
 @pytest.mark.parametrize("path", list(UPLOAD_GUARD_FILES))
 def test_upload_guard_runs_before_multer(api, role_users, path):
-    before = _uploaded_files()
+    before = uploaded_files()
     files = UPLOAD_GUARD_FILES[path]
     r = api.post(f"{ADMIN}{path}", headers=auth_header(role_users["marketing"]), files=files)
     assert r.status_code == 403, r.text
     assert r.json()["message"] == DENIED_MSG
-    assert _uploaded_files() == before
+    assert uploaded_files() == before
 
 
 # ---- 工作人員角色不能用會員端 API

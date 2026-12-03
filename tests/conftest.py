@@ -54,6 +54,28 @@ def remove_uploaded_file(url: str) -> None:
     assert proc.returncode == 0, proc.stderr
 
 
+UPLOAD_ROOT = "/usr/backend/uploads/products"  # 本機儲存第一次上傳才 mkdir -p（storage/local.js），乾淨環境沒有這個目錄
+NO_DIR = "__NO_UPLOAD_DIR__"
+# 目錄不存在 → 印出 NO_DIR 並成功結束；目錄存在 → find 的結束碼就是指令的結束碼（find 出錯會讓測試失敗）
+LIST_UPLOADS = f"if [ -d {UPLOAD_ROOT} ]; then find {UPLOAD_ROOT} -type f; else echo {NO_DIR}; fi"
+
+
+def assert_listing_ok(returncode: int, stderr: str) -> None:
+    """只擋 find 自己的錯誤；docker compose CLI 的警告（stderr 其他行）不算。"""
+    assert returncode == 0, stderr
+    find_errors = [l for l in stderr.splitlines() if l.startswith("find:")]
+    assert not find_errors, find_errors
+
+
+def uploaded_files() -> list[str]:
+    proc = subprocess.run(
+        ["docker", "compose", "exec", "-T", "backend", "sh", "-c", LIST_UPLOADS],
+        cwd=ROOT, capture_output=True, text=True, timeout=30,
+    )  # fmt: skip
+    assert_listing_ok(proc.returncode, proc.stderr)
+    return sorted(proc.stdout.splitlines())
+
+
 @pytest.fixture(scope="session", autouse=True)
 def _rmdir_empty_product_upload_dirs():
     """上傳測試的 mkdir -p 會留下空的 products/images 與 products；session 結束時只用 rmdir 清掉空目錄（非空會失敗，不動任何檔案）。"""
