@@ -3,3 +3,8 @@ uv run pytest tests -q            -> 1412 passed in 107.55s
 uv run pytest e2e -q              -> 181 passed in 207.35s
 -k "upload or images or extra_file or truncated or boundary or sanitizes" -> 43 passed
 跑完後 /usr/backend/uploads：seed、userProfile（products/ 不存在）；find -name 'p3*' 無結果
+
+突變 F1-F7 還原並重建後再跑：
+uv run pytest tests/test_admin_products.py tests/test_permission_matrix.py -k "upload or images or extra_file or truncated or boundary or sanitizes" -q -> 43 passed in 9.42s
+uv run pytest tests/test_admin_products.py -k "denied_role or truncated" -q -> 5 passed in 2.47s
+uv run pytest tests/test_permission_matrix.py -k upload_guard -q -> 2 passed in 1.05s
