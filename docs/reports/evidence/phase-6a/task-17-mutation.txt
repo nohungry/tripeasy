@@ -82,6 +82,61 @@ tests/test_admin_products.py:1556: AssertionError: assert '每個欄位只能上
 tests/test_admin_products.py:1645: AssertionError: assert '每個欄位只能上傳一張圖片' == '一次最多上傳 10 張圖片'
 
 ## 補註
-- M6 存活（等價突變體）：routes/product_admin.js 沒有 POST /:tour_id（只有 GET、PATCH），所以 POST /images 宣告在 /:tour_id 之前或之後對任何請求都沒有差別，現有測試無法也不應該區分。順序只在日後新增 POST /:tour_id 時才有意義。
-- M1、M2、M3 在突變狀態下上傳成功，測試的 finally 在 201 之前就因斷言失敗而沒有清理（網址尚未取得）；這些殘留檔（檔名含 p3-）已由 find -maxdepth 1 -name '*-p3-*' -delete 清除，並 rmdir 掉本次新建的 products/images 與 products。
+- M6 存活（等價突變體）：routes/product_admin.js 沒有 POST /:tour_id（只有 GET、PATCH），所以 POST /images 宣告在 /:tour_id 之前或之後對任何請求都沒有差別，現有測試無法區分。順序只在日後新增 POST /:tour_id 時才有意義。
+- 第一輪（上方 M1–M9）：M1、M2、M3 突變下上傳實際成功，當時的負向測試在斷言失敗時沒有清理，留下 13 個 p3- 檔，由手動 find -maxdepth 1 -name '*-p3-*' -delete 清除。
+- 因此負向測試加了 finally 的 _remove_uploaded(r)（201 時精準刪除）、正向測試在斷言之前先留住回應，另開總覽 test commit；上方 M1–M9 的行號是修正前的行號。
+- 第二輪（下方，M1、M2、M3、M4、M7 以修正後的測試重跑，沒有任何手動清理）：每輪結束後 find /usr/backend/uploads/products -type f 為空。
 - 每次突變後以 git checkout -- src 還原；最後一次還原後再 docker compose up -d --build --wait backend。
+
+# 第二輪（測試清理修正後，行號為最終版）
+
+Task 17 突變驗證（每項突變後以 docker compose up -d --build --wait backend 重建，跑 tests/test_admin_products.py tests/test_permission_matrix.py -k "upload or images or extra_file"；最後還原並重建）
+
+## M1 上限改成 11 (limits.files 與 array 都 11)
+結果: 2 failed, 18 passed, 368 deselected in 5.34s
+失敗的測試:
+FAILED tests/test_admin_products.py::test_upload_11_images_is_400 - Assertion...
+FAILED tests/test_admin_products.py::test_add_product_extra_file_is_400 - Ass...
+失敗的斷言行(--tb=line):
+tests/test_admin_products.py:1563: AssertionError: {"status":"success","message":"上傳成功","data":[{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.231Z-p3-34f95403-0.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.231Z-p3-34f95403-1.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.232Z-p3-34f95403-2.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.233Z-p3-34f95403-3.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.233Z-p3-34f95403-4.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.234Z-p3-34f95403-5.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.234Z-p3-34f95403-6.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.235Z-p3-34f95403-7.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.236Z-p3-34f95403-8.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.236Z-p3-34f95403-9.png"},{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_40_52.237Z-p3-34f95403-10.png"}]}
+tests/test_admin_products.py:1662: AssertionError: assert '不支援的檔案欄位' == '一次最多上傳 10 張圖片'
+
+## M2 檔案大小上限放寬到 50MB
+結果: 1 failed, 19 passed, 368 deselected in 3.69s
+失敗的測試:
+FAILED tests/test_admin_products.py::test_upload_6mb_is_400 - AssertionError:...
+失敗的斷言行(--tb=line):
+tests/test_admin_products.py:1586: AssertionError: {"status":"success","message":"上傳成功","data":[{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_41_09.051Z-p3-826bf8d4-big.png"}]}
+
+## M3 拿掉 image 過濾
+結果: 1 failed, 19 passed, 368 deselected in 3.77s
+失敗的測試:
+FAILED tests/test_admin_products.py::test_upload_non_image_is_400 - Assertion...
+失敗的斷言行(--tb=line):
+tests/test_admin_products.py:1597: AssertionError: {"status":"success","message":"上傳成功","data":[{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_41_22.879Z-p3-2e12c852-x.txt"}]}
+
+## M4 沒檔案時放行(201)
+結果: 3 failed, 17 passed, 368 deselected in 3.66s
+失敗的測試:
+FAILED tests/test_admin_products.py::test_upload_without_files_is_400 - Asser...
+FAILED tests/test_permission_matrix.py::test_matrix[admin-product.images] - A...
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.images]
+失敗的斷言行(--tb=line):
+tests/test_admin_products.py:1606: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_permission_matrix.py:129: AssertionError: (201, '{"status":"success","message":"上傳成功"}')
+tests/test_permission_matrix.py:129: AssertionError: (201, '{"status":"success","message":"上傳成功"}')
+
+## M7 拿掉 requirePermission
+結果: 5 failed, 15 passed, 368 deselected in 3.66s
+失敗的測試:
+FAILED tests/test_admin_products.py::test_upload_images_denied_role_writes_nothing
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-product.images]
+FAILED tests/test_permission_matrix.py::test_matrix[support-product.images]
+FAILED tests/test_permission_matrix.py::test_matrix[User-product.images] - As...
+FAILED tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/images]
+失敗的斷言行(--tb=line):
+tests/test_admin_products.py:1645: AssertionError: {"status":"success","message":"上傳成功","data":[{"url":"http://localhost:3000/uploads/products/images/2026-12-03T02_41_50.933Z-p3-30398700-a.png"}]}
+tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","message":"請選擇要上傳的圖片"}')
+tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","message":"請選擇要上傳的圖片"}')
+tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","message":"請選擇要上傳的圖片"}')
+tests/test_permission_matrix.py:257: AssertionError: {"status":"failed","message":"只允許上傳圖片格式"}
