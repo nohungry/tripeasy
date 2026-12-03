@@ -1,0 +1,881 @@
+# P6a Task 20：docs/lock-order.md 的 file:line 核對清單（backend 1dfe631）
+
+核對基準：backend `1dfe631`（phase-6a HEAD）。文件是 Task 20 Step 1 的產物，由 `task-20-report`（ledger）所述方法產生，本檔記錄方法與結果，供審查重現。
+
+## 方法
+
+1. 抽出文件中所有 `backend/src` 的 `file:line`（含只寫 `:N` 的簡寫，沿用同一節前面最近出現的檔名；簡寫的檔名推定有誤的 8 行以人工指定：59、61、63→checkout.js；132、133、134、142→utils/trade.js；232、233、234→controllers/admin.js；344–347→controllers/product.js）。`tests/` 與 `migrations/` 的引用不在此清單（`migrations/V1:214` 等未動）。
+2. 每一條引用的「寫入當時的 backend commit」，取該行文件最後一次被修改的 overview commit（`git blame --line-porcelain docs/lock-order.md`）的 commit 時間，對應到當時 backend 最後一個不晚於它的 commit（`git -C backend log --first-parent`）。
+3. 以 `git -C backend diff -U0 <當時 commit> 1dfe631 -- src/<檔>` 的 hunk 把舊行號換算成 `1dfe631` 的行號（落在被改寫的 hunk 內者標為『已改寫』，需人工）。本輪沒有出現『已改寫』者。
+4. 換算後的新行號逐條對 `git -C backend show 1dfe631:src/<檔>` 的內容目視核對語意（BEGIN／COMMIT／FOR UPDATE／INSERT 等是否落在該行）；全部相符。
+5. 文中各節的 grep 盤點在 `1dfe631` 重跑：`git -C backend grep -nE "FOR UPDATE|FOR NO KEY UPDATE|FOR SHARE|FOR KEY SHARE" -- src` 共 28 個命中，其中 7 行是 `//` 註解（`controllers/admin.js:293`、`controllers/checkout.js:40`、`controllers/product.js:1345`、`:1412`、`middlewares/product/index.js:355`、`utils/roles.js:4`、`utils/trade.js:20`），21 處明確上鎖語句，與 §14、§15 的清單一致；`UPDATE "user"` 的語句（§15 例外 1）、六張子表的寫入（§15 例外 3）、表名出現處三個 grep 的結果與文件相同（僅 `controllers/product.js` 行號 +1）。
+6. 『對應的測試』：用 `git diff phase-5..HEAD -- tests` 找出新增且含 `wait_until_blocked_by`／`blocked_queries`／`Barrier`／`NOWAIT`／`holder`／`pg_stat_activity` 的測試函式，對照文件；文件列的每個 `tests/<檔>::<名>` 都存在。
+
+## 結果
+
+- 文件現有 642 條 `controllers/`、`middlewares/`、`utils/`、`routes/` 的 `file:line`（不含已改寫成敘述的頂端基準句）；起始行為空行或超出檔尾者：1 條（L315 的 `:152` 被推定成 `utils/trade.js`，實為 `controllers/cart.js:152`，內容是 `WHERE ci.cart_item_id = $1 FOR UPDATE OF c`，文件寫的檔名是對的）。簡寫 `:N` 的檔名以『同一節最近出現的檔名』推定，有 9 條推定成較短的檔案而超出檔尾，本清單改歸 `controllers/product.js`（文件本身的檔名是對的）。
+- 本輪以 hunk 換算更正的引用：213 條（見下表）。其餘引用在換算後行號不變，目視核對無誤。
+- 已更正的原因：`controllers/product.js` 在 `phase-6a` 後段（Task 17）於檔頭多一行 `require`，其後行號全部 +1（共 197 條）；`controllers/admin.js` 的解除綁定、退款入口、換角色被 Task 11、12 新增的函式往後推（17 條）；`controllers/userinfo.js` 因登入回應多 `permissions`（Task 1、3）行號位移（6 條）；`controllers/cart.js` 在 `catch` 之後比 d52ace0 多 4 行（3 條）；`middlewares/admin/index.js`（2 條，Task 11 之後位移）。
+- 頂端核對基準、各節標註的較早 commit（`a00f1cc`、`7fdb116`、`d52ace0`、`135fa75`、`991d10b`、`98d7d0c`、`ac5f8b4`、`d3280ce`）已全部改為 `1dfe631`，不再各節各標基準。
+- 歷史引用：文件中沒有保留『已不存在的舊程式的行號』；描述 fix round 4 舊位置的句子以敘述表達，不附行號。
+
+## 已更正的引用（文件行 / 檔案 / 舊→新）
+
+- L32 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
+- L32 controllers/admin.js :292-295 → :302-305（當時 backend 7fdb116）
+- L57 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- L146 controllers/admin.js :321-346 → :331-356（當時 backend 7fdb116）
+- L146 controllers/admin.js :327 → :337（當時 backend 7fdb116）
+- L146 controllers/admin.js :329 → :339（當時 backend 7fdb116）
+- L186 controllers/userinfo.js :32 → :33（當時 backend 2271138）
+- L186 controllers/userinfo.js :38 → :39（當時 backend 2271138）
+- L186 controllers/userinfo.js :210 → :213（當時 backend 2271138）
+- L186 controllers/userinfo.js :214 → :217（當時 backend 2271138）
+- L187 controllers/userinfo.js :88 → :89（當時 backend 2271138）
+- L187 controllers/userinfo.js :93-96 → :94-97（當時 backend 2271138）
+- L189 controllers/product.js :627-631 → :628-632（當時 backend 98d7d0c）
+- L189 controllers/product.js :631 → :632（當時 backend 98d7d0c）
+- L189 controllers/product.js :626-630 → :627-631（當時 backend 98d7d0c）
+- L190 controllers/admin.js :283-319 → :293-329（當時 backend 7fdb116）
+- L213 controllers/admin.js :77 → :87（當時 backend a00f1cc）
+- L213 controllers/admin.js :78 → :88（當時 backend a00f1cc）
+- L213 controllers/admin.js :79 → :89（當時 backend a00f1cc）
+- L229 controllers/admin.js :290 → :300（當時 backend 7fdb116）
+- L229 controllers/admin.js :309 → :319（當時 backend 7fdb116）
+- L229 controllers/admin.js :311-318 → :321-328（當時 backend 7fdb116）
+- L232 controllers/admin.js :292-296 → :302-306（當時 backend 7fdb116）
+- L232 controllers/admin.js :297-300 → :307-310（當時 backend 7fdb116）
+- L233 controllers/admin.js :302-305 → :312-315（當時 backend 7fdb116）
+- L234 controllers/admin.js :306-308 → :316-318（當時 backend 7fdb116）
+- L236 controllers/admin.js :294 → :304（當時 backend 7fdb116）
+- L259 controllers/cart.js :97 → :101（當時 backend d52ace0）
+- L259 controllers/cart.js :148 → :152（當時 backend d52ace0）
+- L259 controllers/cart.js :153 → :157（當時 backend d52ace0）
+- L275 controllers/product.js :1403-1443 → :1404-1444（當時 backend af18c24）
+- L277 controllers/product.js :1410 → :1411（當時 backend af18c24）
+- L278 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- L278 controllers/product.js :1417-1421 → :1418-1422（當時 backend af18c24）
+- L279 controllers/product.js :1423 → :1424（當時 backend af18c24）
+- L279 controllers/product.js :1426 → :1427（當時 backend af18c24）
+- L282 controllers/product.js :1238-1400 → :1239-1401（當時 backend af18c24）
+- L282 controllers/product.js :1249 → :1250（當時 backend af18c24）
+- L282 controllers/product.js :1398 → :1399（當時 backend af18c24）
+- L284 controllers/product.js :1250 → :1251（當時 backend af18c24）
+- L285 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- L285 controllers/product.js :1255-1265 → :1256-1266（當時 backend af18c24）
+- L286 controllers/product.js :1269 → :1270（當時 backend af18c24）
+- L287 controllers/product.js :1290 → :1291（當時 backend af18c24）
+- L287 controllers/product.js :1302 → :1303（當時 backend af18c24）
+- L287 controllers/product.js :1312 → :1313（當時 backend af18c24）
+- L287 controllers/product.js :1315 → :1316（當時 backend af18c24）
+- L287 controllers/product.js :1320 → :1321（當時 backend af18c24）
+- L287 controllers/product.js :1323 → :1324（當時 backend af18c24）
+- L287 controllers/product.js :1332 → :1333（當時 backend af18c24）
+- L287 controllers/product.js :1349 → :1350（當時 backend af18c24）
+- L287 controllers/product.js :1355 → :1356（當時 backend af18c24）
+- L287 controllers/product.js :1365 → :1366（當時 backend af18c24）
+- L287 controllers/product.js :1370 → :1371（當時 backend af18c24）
+- L287 controllers/product.js :1375 → :1376（當時 backend af18c24）
+- L288 controllers/product.js :1383 → :1384（當時 backend af18c24）
+- L291 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
+- L291 controllers/product.js :1457 → :1458（當時 backend 991d10b）
+- L291 controllers/product.js :1520-1522 → :1521-1523（當時 backend 991d10b）
+- L293 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- L293 controllers/product.js :1455 → :1456（當時 backend 135fa75）
+- L294 controllers/product.js :1459-1462 → :1460-1463（當時 backend 135fa75）
+- L294 controllers/product.js :1465 → :1466（當時 backend 135fa75）
+- L294 controllers/product.js :1466 → :1467（當時 backend 135fa75）
+- L295 controllers/product.js :1446 → :1447（當時 backend 135fa75）
+- L295 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- L295 controllers/product.js :1480 → :1481（當時 backend 135fa75）
+- L295 controllers/product.js :1478-1481 → :1479-1482（當時 backend 135fa75）
+- L296 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
+- L296 controllers/product.js :1498-1500 → :1499-1501（當時 backend 135fa75）
+- L296 controllers/product.js :1488 → :1489（當時 backend 135fa75）
+- L296 controllers/product.js :1489 → :1490（當時 backend 135fa75）
+- L296 controllers/product.js :1490 → :1491（當時 backend 135fa75）
+- L296 controllers/product.js :1491 → :1492（當時 backend 135fa75）
+- L296 controllers/product.js :1492 → :1493（當時 backend 135fa75）
+- L296 controllers/product.js :1493 → :1494（當時 backend 135fa75）
+- L296 controllers/product.js :1494 → :1495（當時 backend 135fa75）
+- L296 controllers/product.js :1495 → :1496（當時 backend 135fa75）
+- L296 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- L297 controllers/product.js :1501 → :1502（當時 backend 991d10b）
+- L297 controllers/product.js :1510 → :1511（當時 backend 991d10b）
+- L297 controllers/product.js :1513-1516 → :1514-1517（當時 backend 991d10b）
+- L309 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
+- L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
+- L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
+- L319 controllers/product.js :820-1046 → :821-1047（當時 backend 991d10b）
+- L319 controllers/product.js :1613 → :1681（當時 backend 991d10b）
+- L319 controllers/product.js :951 → :952（當時 backend 991d10b）
+- L319 controllers/product.js :961 → :962（當時 backend 991d10b）
+- L319 controllers/product.js :977 → :978（當時 backend 991d10b）
+- L319 controllers/product.js :1010 → :1011（當時 backend 991d10b）
+- L319 controllers/product.js :1423 → :1424（當時 backend 991d10b）
+- L319 controllers/product.js :1269 → :1270（當時 backend 991d10b）
+- L319 controllers/product.js :1496 → :1497（當時 backend 991d10b）
+- L323 controllers/product.js :1414 → :1415（當時 backend af18c24）
+- L323 controllers/product.js :1410 → :1411（當時 backend af18c24）
+- L323 controllers/product.js :1426 → :1427（當時 backend af18c24）
+- L323 controllers/product.js :1423 → :1424（當時 backend af18c24）
+- L328 controllers/product.js :1549 → :1550（當時 backend 991d10b）
+- L328 controllers/product.js :1581 → :1582（當時 backend 991d10b）
+- L329 controllers/product.js :673 → :674（當時 backend 98d7d0c）
+- L329 controllers/product.js :700 → :701（當時 backend 98d7d0c）
+- L329 controllers/product.js :747 → :748（當時 backend 98d7d0c）
+- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- L329 controllers/product.js :631 → :632（當時 backend 98d7d0c）
+- L329 controllers/product.js :780 → :781（當時 backend 98d7d0c）
+- L329 controllers/product.js :640 → :641（當時 backend 98d7d0c）
+- L330 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- L330 controllers/product.js :1269 → :1270（當時 backend af18c24）
+- L330 controllers/product.js :1250 → :1251（當時 backend af18c24）
+- L330 controllers/product.js :1383 → :1384（當時 backend af18c24）
+- L331 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- L331 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- L331 controllers/product.js :1501 → :1502（當時 backend 135fa75）
+- L331 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- L331 controllers/product.js :1488 → :1489（當時 backend 135fa75）
+- L331 controllers/product.js :1489 → :1490（當時 backend 135fa75）
+- L331 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
+- L331 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- L339 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L339 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- L339 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
+- L340 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L341 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- L344 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- L344 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L344 controllers/product.js :1490-1495 → :1491-1496（當時 backend 135fa75）
+- L345 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- L345 controllers/product.js :1488-1495 → :1489-1496（當時 backend 135fa75）
+- L345 controllers/product.js :1472-1475 → :1473-1476（當時 backend 135fa75）
+- L346 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- L346 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L346 controllers/product.js :1414 → :1415（當時 backend 135fa75）
+- L347 controllers/product.js :1489 → :1490（當時 backend 991d10b）
+- L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- L350 controllers/product.js :1290 → :1291（當時 backend 135fa75）
+- L350 controllers/product.js :1302 → :1303（當時 backend 135fa75）
+- L350 controllers/product.js :1332 → :1333（當時 backend 135fa75）
+- L350 controllers/product.js :1312 → :1313（當時 backend 135fa75）
+- L350 controllers/product.js :1315 → :1316（當時 backend 135fa75）
+- L350 controllers/product.js :1320 → :1321（當時 backend 135fa75）
+- L350 controllers/product.js :1323 → :1324（當時 backend 135fa75）
+- L350 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- L350 controllers/product.js :1365 → :1366（當時 backend 135fa75）
+- L350 controllers/product.js :1375 → :1376（當時 backend 135fa75）
+- L350 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- L350 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L352 controllers/product.js :820-1046 → :821-1047（當時 backend 135fa75）
+- L352 controllers/product.js :961 → :962（當時 backend 135fa75）
+- L352 controllers/product.js :977 → :978（當時 backend 135fa75）
+- L352 controllers/product.js :996 → :997（當時 backend 135fa75）
+- L352 controllers/product.js :1010 → :1011（當時 backend 135fa75）
+- L352 controllers/product.js :1026 → :1027（當時 backend 135fa75）
+- L353 controllers/product.js :673 → :674（當時 backend 135fa75）
+- L353 controllers/product.js :700 → :701（當時 backend 135fa75）
+- L353 controllers/product.js :715 → :716（當時 backend 135fa75）
+- L353 controllers/product.js :730 → :731（當時 backend 135fa75）
+- L353 controllers/product.js :747 → :748（當時 backend 135fa75）
+- L353 controllers/product.js :765 → :766（當時 backend 135fa75）
+- L353 controllers/product.js :1290 → :1291（當時 backend 135fa75）
+- L353 controllers/product.js :1302 → :1303（當時 backend 135fa75）
+- L353 controllers/product.js :1312 → :1313（當時 backend 135fa75）
+- L353 controllers/product.js :1315 → :1316（當時 backend 135fa75）
+- L353 controllers/product.js :1320 → :1321（當時 backend 135fa75）
+- L353 controllers/product.js :1323 → :1324（當時 backend 135fa75）
+- L353 controllers/product.js :1332 → :1333（當時 backend 135fa75）
+- L353 controllers/product.js :1365 → :1366（當時 backend 135fa75）
+- L353 controllers/product.js :1375 → :1376（當時 backend 135fa75）
+- L353 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- L353 controllers/product.js :1349 → :1350（當時 backend 135fa75）
+- L353 controllers/product.js :1490 → :1491（當時 backend 135fa75）
+- L353 controllers/product.js :1491 → :1492（當時 backend 135fa75）
+- L353 controllers/product.js :1492 → :1493（當時 backend 135fa75）
+- L353 controllers/product.js :1493 → :1494（當時 backend 135fa75）
+- L353 controllers/product.js :1494 → :1495（當時 backend 135fa75）
+- L353 controllers/product.js :1495 → :1496（當時 backend 135fa75）
+- L353 controllers/product.js :1487-1497 → :1488-1498（當時 backend 135fa75）
+- L353 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- L353 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L353 controllers/product.js :1496 → :1497（當時 backend 135fa75）
+- L354 controllers/product.js :201 → :202（當時 backend 135fa75）
+- L354 controllers/product.js :203 → :204（當時 backend 135fa75）
+- L354 controllers/product.js :1128 → :1129（當時 backend 135fa75）
+- L354 controllers/product.js :1153 → :1154（當時 backend 135fa75）
+- L354 controllers/product.js :1167 → :1168（當時 backend 135fa75）
+- L354 controllers/product.js :1182 → :1183（當時 backend 135fa75）
+- L354 controllers/product.js :1192 → :1193（當時 backend 135fa75）
+- L354 controllers/product.js :1211 → :1212（當時 backend 135fa75）
+- L354 controllers/product.js :1485 → :1486（當時 backend 135fa75）
+- L354 controllers/product.js :1486 → :1487（當時 backend 135fa75）
+- L355 controllers/product.js :1254 → :1255（當時 backend af18c24）
+- L356 controllers/product.js :1347-1373 → :1348-1374（當時 backend 991d10b）
+- L356 controllers/product.js :1254 → :1255（當時 backend 991d10b）
+- L356 controllers/product.js :1349 → :1350（當時 backend 991d10b）
+- L356 controllers/product.js :1375 → :1376（當時 backend 991d10b）
+- L357 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L363 controllers/product.js :1445-1523 → :1446-1524（當時 backend 991d10b）
+- L363 controllers/product.js :1460 → :1461（當時 backend 991d10b）
+- L364 controllers/product.js :1290 → :1291（當時 backend af18c24）
+- L364 controllers/product.js :1302 → :1303（當時 backend af18c24）
+- L364 controllers/product.js :1332 → :1333（當時 backend af18c24）
+- L366 controllers/product.js :1238 → :1239（當時 backend c5caa06）
+- L404 controllers/product.js :1458 → :1459（當時 backend 135fa75）
+- L404 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L404 controllers/product.js :1488-1496 → :1489-1497（當時 backend 135fa75）
+- L405 controllers/product.js :1355 → :1356（當時 backend 135fa75）
+- L405 controllers/product.js :1254 → :1255（當時 backend 135fa75）
+- L405 controllers/product.js :1460 → :1461（當時 backend 135fa75）
+- L406 controllers/product.js :1489 → :1490（當時 backend 991d10b）
+
+## 全部引用在 1dfe631 的內容（文件行 / 引用 / 起始行內容）
+
+- L9 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L9 controllers/cart.js:41 | FOR UPDATE`,
+- L9 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L17 utils/trade.js:225-231 | const pending = await client.query(
+- L20 controllers/checkout.js:215 | await client.query(
+- L20 controllers/checkout.js:219 | await setOrderStatus(client, order_id, ORDER_STATUS.PENDING);
+- L21 utils/trade.js:342 | await client.query(
+- L21 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L21 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
+- L22 controllers/discounts.js:127 | await client.query(
+- L22 controllers/discounts.js:126 | await releaseReservations(client, order_id);
+- L23 utils/trade.js:219 | await clearOrderDiscount(client, order.order_id);
+- L23 utils/trade.js:235 | await clearOrderDiscount(client, row.order_id);
+- L23 utils/trade.js:119-124 | async function clearOrderDiscount(client, orderId) {
+- L24 utils/trade.js:463-465 | await setOrderStatus(client, orderId, ORDER_STATUS.CANCELLED);
+- L24 utils/trade.js:464 | await releaseReservations(client, orderId);
+- L24 utils/trade.js:465 | await clearOrderDiscount(client, orderId);
+- L24 utils/trade.js:454 | const order = await lockOrder(client, orderId, userId);
+- L30 utils/trade.js:21-30 | async function lockOrder(client, orderId, userId = null) {
+- L31 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L31 utils/trade.js:266-268 | if (coupon.status === -1 && !coupon.same_order) {
+- L32 controllers/admin.js:293-329 | // [DELETE] 編號 69 : 管理者刪除優惠卷綁定（只限未使用、未保留；FOR UPDATE 鎖定該列後再刪，擋住併發的保留）
+- L32 controllers/admin.js:302-305 | const { rows } = await client.query(
+- L32 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L38 controllers/checkout.js:19-122 | async function post_user_Order(req, res, next) {
+- L42 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L43 controllers/checkout.js:31-34 | const cartRepo = await client.query(
+- L44 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L44 controllers/checkout.js:43 | await cancelPendingOrders(client, id);
+- L45 utils/trade.js:233 | await setOrderStatus(client, row.order_id, ORDER_STATUS.CANCELLED);
+- L45 utils/trade.js:126-135 | async function setOrderStatus(client, orderId, status) {
+- L46 utils/trade.js:234 | await releaseReservations(client, row.order_id);
+- L46 utils/trade.js:106-116 | async function releaseReservations(client, orderId) {
+- L47 utils/trade.js:235 | await clearOrderDiscount(client, row.order_id);
+- L47 utils/trade.js:119-124 | async function clearOrderDiscount(client, orderId) {
+- L48 controllers/checkout.js:45-48 | const tourIds = await client.query(
+- L49 controllers/checkout.js:50-53 | await client.query(
+- L49 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L50 controllers/checkout.js:55-66 | const lines = await client.query(
+- L50 controllers/checkout.js:63 | WHERE ci.cart_id = $1 AND ci.tour_id = ANY($3)
+- L50 controllers/checkout.js:67 | if (lines.rowCount === 0) throw new TradeError(400, '購物車沒有項目');
+- L50 controllers/checkout.js:69-71 | if (lines.rows.some((row) => row.stale)) {
+- L51 controllers/checkout.js:75 | `INSERT INTO public."orders" (user_id, payment_status, total_price)
+- L51 controllers/checkout.js:83 | `INSERT INTO public."order_item"
+- L53 controllers/checkout.js:99 | await client.query('COMMIT');
+- L55 controllers/checkout.js:43 | await cancelPendingOrders(client, id);
+- L55 controllers/checkout.js:50-53 | await client.query(
+- L57 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L59 controllers/checkout.js:55-66 | const lines = await client.query(
+- L59 controllers/checkout.js:112 | if (client) await client.query('ROLLBACK').catch(() => {});
+- L61 controllers/checkout.js:49 | const lockedTourIds = tourIds.rows.map((row) => row.tour_id);
+- L61 controllers/checkout.js:65 | [cart_id, todayInTaipei(), lockedTourIds]
+- L61 utils/trade.js:385-393 | await client.query(
+- L63 controllers/checkout.js:45-48 | const tourIds = await client.query(
+- L69 controllers/checkout.js:167-247 | async function patch_user_CheckoutUserInfo(req, res, next) {
+- L71 controllers/checkout.js:180 | const locked = await lockOrder(client, order_id, id);
+- L71 utils/trade.js:21-30 | async function lockOrder(client, orderId, userId = null) {
+- L72 controllers/checkout.js:182 | if (await expireIfOverdue(client, locked)) {
+- L73 controllers/checkout.js:191 | const inProgress = await paymentInProgress(client, order_id);
+- L73 utils/trade.js:175-182 | async function paymentInProgress(client, orderId) {
+- L73 utils/trade.js:195 | );
+- L73 utils/trade.js:186-207 | async function reservationMatches(client, orderId, { type, couponId, usedPoint }
+- L73 utils/trade.js:205 | }
+- L73 utils/trade.js:242-293 | async function evaluateDiscount(client, { userId, orderId, type, couponId, coupo
+- L74 controllers/checkout.js:212 | await reserveDiscount(client, order_id, id, evaluated);
+- L75 controllers/checkout.js:215 | await client.query(
+- L75 controllers/checkout.js:219 | await setOrderStatus(client, order_id, ORDER_STATUS.PENDING);
+- L81 controllers/discounts.js:25-101 | async function post_user_discounts(req, res, next) {
+- L82 controllers/discounts.js:36 | const locked = await lockOrder(client, order_id, userId);
+- L83 controllers/discounts.js:38 | if (await expireIfOverdue(client, locked)) {
+- L84 controllers/discounts.js:47 | const evaluated = await evaluateDiscount(client, {
+- L84 controllers/discounts.js:69 | const balance = await client.query(
+- L86 controllers/discounts.js:104-154 | async function get_user_discounts(req, res, next) {
+- L87 controllers/discounts.js:113 | const locked = await lockOrder(client, order_id, userId);
+- L88 controllers/discounts.js:115 | if (await expireIfOverdue(client, locked)) {
+- L88 controllers/discounts.js:122 | if (await paymentInProgress(client, order_id)) {
+- L89 controllers/discounts.js:126 | await releaseReservations(client, order_id);
+- L90 controllers/discounts.js:127 | await client.query(
+- L92 controllers/checkout.js:250-342 | async function get_user_CheckoutOrder(req, res, next) {
+- L93 controllers/checkout.js:260 | const locked = await lockOrder(client, order_id, id);
+- L93 controllers/checkout.js:282 | await client.query('COMMIT');
+- L94 controllers/checkout.js:262 | const expired = await expireIfOverdue(client, locked);
+- L98 utils/trade.js:297-346 | async function reserveDiscount(client, orderId, userId, evaluated) {
+- L100 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L100 utils/trade.js:306 | current = await evaluateDiscount(client, {
+- L100 utils/trade.js:325 | await releaseReservations(client, orderId);
+- L100 utils/trade.js:108 | `DELETE FROM public."point_record" WHERE order_id = $1 AND type = '減少_確認中'`,
+- L100 utils/trade.js:111 | await client.query(
+- L100 utils/trade.js:328 | await client.query(
+- L100 utils/trade.js:342 | await client.query(
+- L101 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
+- L101 utils/trade.js:317 | current = await evaluateDiscount(client, {
+- L101 utils/trade.js:325 | await releaseReservations(client, orderId);
+- L101 utils/trade.js:335 | `INSERT INTO public."point_record" (user_id, order_id, type, point)
+- L101 utils/trade.js:342 | await client.query(
+- L102 utils/trade.js:335 | `INSERT INTO public."point_record" (user_id, order_id, type, point)
+- L102 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L106 controllers/newebpay.js:25-110 | async function post_newebpay_payment(req, res, next) {
+- L108 controllers/newebpay.js:34 | const locked = await lockOrder(client, order_id, id);
+- L109 controllers/newebpay.js:36 | if (await expireIfOverdue(client, locked)) {
+- L109 controllers/newebpay.js:45 | if (await pastOrderDeadline(client, order_id)) {
+- L110 controllers/newebpay.js:49 | const { payable: amt } = await computePayable(client, order_id);
+- L110 controllers/newebpay.js:50 | const titles = await client.query(
+- L110 controllers/newebpay.js:58 | const owner = await client.query('SELECT email FROM public."user" WHERE user_id 
+- L111 controllers/newebpay.js:61 | await client.query(
+- L115 controllers/newebpay.js:113-213 | async function post_newebpay_notify(req, res, next) {
+- L115 controllers/newebpay.js:117-128 | if (!verifyTradeSha(TradeInfo, TradeSha)) return res.status(400).send('Bad Reque
+- L118 controllers/newebpay.js:136 | const found = await client.query(
+- L119 controllers/newebpay.js:147 | const order = await lockOrder(client, orderId);
+- L120 controllers/newebpay.js:150 | 'SELECT payment_id, payment_status FROM public."payment" WHERE merchant_order_no
+- L121 controllers/newebpay.js:154 | if (payment.payment_status === 1) {
+- L124 controllers/newebpay.js:166 | await client.query(
+- L125 controllers/newebpay.js:177 | await client.query(
+- L126 controllers/newebpay.js:188 | await client.query(
+- L127 controllers/newebpay.js:194 | await client.query(
+- L127 controllers/newebpay.js:201 | await settlePaidOrder(client, orderId);
+- L127 utils/trade.js:350-402 | async function settlePaidOrder(client, orderId) {
+- L128 utils/trade.js:355 | await setOrderStatus(client, orderId, ORDER_STATUS.PAID);
+- L129 utils/trade.js:357 | await client.query(
+- L130 utils/trade.js:362 | const used = await client.query(
+- L130 utils/trade.js:371 | await client.query(
+- L131 utils/trade.js:376 | await client.query(
+- L131 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L132 utils/trade.js:384 | await client.query('SELECT cart_id FROM public."cart" WHERE user_id = $1 ORDER B
+- L133 utils/trade.js:385-393 | await client.query(
+- L134 utils/trade.js:394-399 | await client.query(
+- L138 utils/trade.js:210-221 | async function expireIfOverdue(client, order) {
+- L140 controllers/checkout.js:182 | if (await expireIfOverdue(client, locked)) {
+- L140 controllers/checkout.js:262 | const expired = await expireIfOverdue(client, locked);
+- L140 controllers/discounts.js:38 | if (await expireIfOverdue(client, locked)) {
+- L140 controllers/discounts.js:115 | if (await expireIfOverdue(client, locked)) {
+- L140 controllers/newebpay.js:36 | if (await expireIfOverdue(client, locked)) {
+- L142 utils/trade.js:214 | if (!(await pastOrderDeadline(client, order.order_id))) return false;
+- L142 utils/trade.js:215 | if (await paymentInProgress(client, order.order_id)) return false;
+- L142 utils/trade.js:217 | await setOrderStatus(client, order.order_id, ORDER_STATUS.EXPIRED);
+- L142 utils/trade.js:218 | await releaseReservations(client, order.order_id);
+- L142 utils/trade.js:219 | await clearOrderDiscount(client, order.order_id);
+- L146 controllers/admin.js:331-356 | // [POST] 管理者退款
+- L146 controllers/admin.js:337 | await client.query('BEGIN');
+- L146 controllers/admin.js:339 | await client.query('COMMIT');
+- L146 utils/trade.js:406-448 | async function refundOrder(client, orderId) {
+- L148 utils/trade.js:407 | const order = await lockOrder(client, orderId);
+- L149 utils/trade.js:413 | await setOrderStatus(client, orderId, ORDER_STATUS.REFUNDED);
+- L150 utils/trade.js:415 | await client.query(
+- L151 utils/trade.js:420 | const sums = await client.query(
+- L151 utils/trade.js:429 | await client.query(
+- L151 utils/trade.js:435 | await client.query(
+- L152 utils/trade.js:441 | await client.query(
+- L158 controllers/cart.js:5-12 | async function recalcCartTotal(client, cart_id) {
+- L160 controllers/cart.js:15-87 | async function post_cartItem(req, res, next) {
+- L161 controllers/cart.js:26-29 | await client.query(
+- L161 controllers/cart.js:30-33 | const user_cartRepo = await client.query(
+- L162 controllers/cart.js:37-43 | const existing = await client.query(
+- L163 controllers/cart.js:47 | cartItemRepo = await client.query(
+- L163 controllers/cart.js:52 | cartItemRepo = await client.query(
+- L164 controllers/cart.js:58 | await recalcCartTotal(client, cart_id);
+- L166 controllers/cart.js:140-192 | async function patch_cartItem(req, res, next) {
+- L167 controllers/cart.js:150-154 | await client.query(
+- L168 controllers/cart.js:156-159 | await client.query(
+- L169 controllers/cart.js:160 | const updateRepo = await client.query(
+- L170 controllers/cart.js:166 | await recalcCartTotal(client, updateRepo.rows[0].cart_id);
+- L172 controllers/cart.js:90-137 | async function delete_cartItem(req, res, next) {
+- L173 controllers/cart.js:99-103 | await client.query(
+- L174 controllers/cart.js:105 | const deleteRepo = await client.query(
+- L175 controllers/cart.js:111 | await recalcCartTotal(client, deleteRepo.rows[0].cart_id);
+- L177 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L177 controllers/cart.js:75 | } catch (error) {
+- L177 controllers/cart.js:76 | if (client) await client.query('ROLLBACK');
+- L177 controllers/cart.js:78-80 | if (error.code === '23503' && error.constraint === 'cart_item_tour_id_fkey') {
+- L185 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L186 controllers/userinfo.js:33 | 'INSERT INTO public."user_level" (user_id,level,name,badge_url,travel_point) VAL
+- L186 controllers/userinfo.js:39 | 'INSERT INTO public."point_record" (user_id,type,point) VALUES ($1, $2, $3) RETU
+- L186 controllers/userinfo.js:213 | 'INSERT INTO public."user_level" (user_id,level,name,badge_url,travel_point) VAL
+- L186 controllers/userinfo.js:217 | 'INSERT INTO public."point_record" (user_id,type,point) VALUES ($1, $2, $3)',
+- L187 controllers/userinfo.js:89 | await client.query('BEGIN');
+- L187 controllers/userinfo.js:94-97 | await pool.query(
+- L188 controllers/userProfile.js:52-58 | await client.query('BEGIN');
+- L188 controllers/userProfile.js:52 | await client.query('BEGIN');
+- L188 controllers/userProfile.js:54-57 | await client.query(
+- L189 controllers/product.js:628-632 | const client = await pool.connect();
+- L189 controllers/product.js:632 | await client.query('BEGIN');
+- L190 controllers/admin.js:293-329 | // [DELETE] 編號 69 : 管理者刪除優惠卷綁定（只限未使用、未保留；FOR UPDATE 鎖定該列後再刪，擋住併發的保留）
+- L191 controllers/coupon.js:209 | INSERT INTO public.user_coupon (user_id, coupon_id, status)
+- L192 controllers/automation.js:74-78 | await pool.query(
+- L192 controllers/automation.js:126-139 | await pool.query(
+- L192 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L199 controllers/collection.js:68 | const tour = await findListedTour(tour_id);
+- L200 controllers/collection.js:75-79 | const inserted = await pool.query(
+- L201 controllers/collection.js:89-92 | const existing = await pool.query(
+- L201 controllers/collection.js:74 | for (let attempt = 0; attempt < 3; attempt++) {
+- L203 controllers/collection.js:119-122 | const deleted = await pool.query(
+- L205 controllers/collection.js:75-79 | const inserted = await pool.query(
+- L205 controllers/collection.js:103 | } catch (error) {
+- L205 controllers/collection.js:105-107 | if (error.code === '23503' && error.constraint === 'favorite_tour_id_fkey') {
+- L205 controllers/collection.js:74 | for (let attempt = 0; attempt < 3; attempt++) {
+- L213 controllers/admin.js:87 | await client.query('BEGIN');
+- L213 controllers/admin.js:88 | const rows = await changeRoles(client, req.user.id, user_ids, role);
+- L213 controllers/admin.js:89 | await client.query('COMMIT');
+- L215 utils/roles.js:10 | if (userIds.includes(operatorId)) throw new TradeError(400, '不能修改自己的角色');
+- L216 utils/roles.js:13-18 | const locked = await client.query(
+- L216 utils/roles.js:19-23 | const operator = locked.rows.find((row) => row.user_id === operatorId);
+- L217 utils/roles.js:25-29 | const updated = await client.query(
+- L221 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L221 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L221 utils/roles.js:16 | ORDER BY user_id FOR NO KEY UPDATE`,
+- L221 controllers/userinfo.js:95 | 'UPDATE public."user" SET login_attempts = 0, locked_datetime = null, login_meth
+- L221 controllers/userinfo.js:176 | `UPDATE public."user"
+- L221 controllers/userinfo.js:190 | `UPDATE public."user"
+- L221 controllers/userProfile.js:55 | 'UPDATE public."user" SET name = COALESCE($1, name), preference1 = COALESCE($2, 
+- L221 middlewares/userinfo/index.js:122 | 'UPDATE public."user" SET login_attempts = $1, locked_datetime = $2 WHERE user_i
+- L221 middlewares/userinfo/index.js:316 | 'UPDATE public."user" SET password = $1 WHERE user_id = $2 AND password IS NOT D
+- L221 middlewares/userinfo/index.js:394 | 'UPDATE public."user" SET password = $1 WHERE user_id = $2',
+- L221 controllers/coupon.js:209-214 | INSERT INTO public.user_coupon (user_id, coupon_id, status)
+- L221 controllers/coupon.js:159 | }
+- L229 controllers/admin.js:300 | await client.query('BEGIN');
+- L229 controllers/admin.js:319 | await client.query('COMMIT');
+- L229 controllers/admin.js:321-328 | } catch (error) {
+- L232 controllers/admin.js:302-306 | const { rows } = await client.query(
+- L232 controllers/admin.js:307-310 | if (rows.length === 0) {
+- L233 controllers/admin.js:312-315 | if (rows[0].status !== 0 || rows[0].order_id !== null) {
+- L233 utils/trade.js:112 | `UPDATE public."user_coupon" SET status = 0, order_id = NULL, updated_at = now()
+- L233 utils/trade.js:416 | `UPDATE public."user_coupon" SET status = 0, order_id = NULL, updated_at = now()
+- L234 controllers/admin.js:316-318 | await client.query('DELETE FROM public."user_coupon" WHERE user_coupon_id = $1',
+- L236 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L236 controllers/admin.js:304 | WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`,
+- L237 utils/trade.js:329 | `UPDATE public."user_coupon" SET status = -1, order_id = $1, updated_at = now()
+- L237 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L237 utils/trade.js:112 | `UPDATE public."user_coupon" SET status = 0, order_id = NULL, updated_at = now()
+- L237 utils/trade.js:358 | `UPDATE public."user_coupon" SET status = 1, updated_at = now() WHERE order_id =
+- L237 utils/trade.js:416 | `UPDATE public."user_coupon" SET status = 0, order_id = NULL, updated_at = now()
+- L238 controllers/coupon.js:209 | INSERT INTO public.user_coupon (user_id, coupon_id, status)
+- L239 controllers/coupon.js:168 | const result = await pool.query(`delete from coupon where coupon_id = ANY($1::uu
+- L239 controllers/coupon.js:185-189 | } catch (error) {
+- L244 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L244 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L244 utils/trade.js:306 | current = await evaluateDiscount(client, {
+- L244 utils/trade.js:263 | if (!coupon) throw new TradeError(404, '查無此優惠卷');
+- L244 controllers/checkout.js:238 | if (error instanceof TradeError) {
+- L251 utils/trade.js:453-467 | async function cancelOrder(client, orderId, userId) {
+- L251 controllers/orders.js:115 | async function post_cancelOrder(req, res, next) {
+- L251 controllers/orders.js:120 | await client.query('BEGIN');
+- L251 controllers/orders.js:121 | const result = await cancelOrder(client, order_id, req.user.id);
+- L251 controllers/orders.js:123 | await client.query('COMMIT');
+- L251 controllers/admin.js:359 | async function post_cancelOrder(req, res, next) {
+- L251 controllers/admin.js:364 | await client.query('BEGIN');
+- L251 controllers/admin.js:365 | const result = await cancelOrder(client, order_id, null);
+- L251 controllers/admin.js:367 | await client.query('COMMIT');
+- L251 middlewares/orders/index.js:26 | async function postCancel(req, res, next) {
+- L251 middlewares/admin/index.js:442 | async function postCancelOrder(req, res, next) {
+- L253 utils/trade.js:454 | const order = await lockOrder(client, orderId, userId);
+- L253 utils/trade.js:24 | ? await client.query('SELECT * FROM public."orders" WHERE order_id = $1 FOR UPDA
+- L253 utils/trade.js:26 | 'SELECT * FROM public."orders" WHERE order_id = $1 AND user_id = $2 FOR UPDATE',
+- L254 utils/trade.js:455-458 | if (!order) throw new TradeError(404, '查無此訂單項目');
+- L255 utils/trade.js:459 | if (await expireIfOverdue(client, order)) return { expired: true };
+- L255 utils/trade.js:217-219 | await setOrderStatus(client, order.order_id, ORDER_STATUS.EXPIRED);
+- L256 utils/trade.js:460 | if (await paymentInProgress(client, orderId)) {
+- L257 utils/trade.js:463 | await setOrderStatus(client, orderId, ORDER_STATUS.CANCELLED);
+- L257 utils/trade.js:464 | await releaseReservations(client, orderId);
+- L257 utils/trade.js:465 | await clearOrderDiscount(client, orderId);
+- L259 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L259 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L259 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L259 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L259 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L259 controllers/admin.js:304 | WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`,
+- L259 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L259 controllers/cart.js:41 | FOR UPDATE`,
+- L259 controllers/cart.js:101 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L259 controllers/cart.js:152 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L259 controllers/cart.js:157 | 'SELECT cart_item_id FROM public."cart_item" WHERE cart_item_id = $1 FOR UPDATE'
+- L259 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L259 controllers/newebpay.js:150 | 'SELECT payment_id, payment_status FROM public."payment" WHERE merchant_order_no
+- L259 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L259 utils/roles.js:16 | ORDER BY user_id FOR NO KEY UPDATE`,
+- L259 utils/trade.js:24 | ? await client.query('SELECT * FROM public."orders" WHERE order_id = $1 FOR UPDA
+- L259 utils/trade.js:26 | 'SELECT * FROM public."orders" WHERE order_id = $1 AND user_id = $2 FOR UPDATE',
+- L259 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L259 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L259 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
+- L259 utils/trade.js:384 | await client.query('SELECT cart_id FROM public."cart" WHERE user_id = $1 ORDER B
+- L259 utils/trade.js:24 | ? await client.query('SELECT * FROM public."orders" WHERE order_id = $1 FOR UPDA
+- L259 utils/trade.js:26 | 'SELECT * FROM public."orders" WHERE order_id = $1 AND user_id = $2 FOR UPDATE',
+- L262 controllers/checkout.js:260 | const locked = await lockOrder(client, order_id, id);
+- L262 controllers/checkout.js:262 | const expired = await expireIfOverdue(client, locked);
+- L262 controllers/checkout.js:282 | await client.query('COMMIT');
+- L264 utils/trade.js:464 | await releaseReservations(client, orderId);
+- L264 utils/trade.js:106-116 | async function releaseReservations(client, orderId) {
+- L264 utils/trade.js:111-115 | await client.query(
+- L265 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L265 utils/trade.js:264-267 | if (coupon.status === 1) throw new TradeError(409, '優惠券已使用');
+- L266 controllers/admin.js:304 | WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`,
+- L266 controllers/admin.js:312-314 | if (rows[0].status !== 0 || rows[0].order_id !== null) {
+- L266 controllers/admin.js:316 | await client.query('DELETE FROM public."user_coupon" WHERE user_coupon_id = $1',
+- L267 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L267 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L277 controllers/product.js:1404-1444 | async function patch_tourStatus(req, res, next){
+- L279 controllers/product.js:1411 | await client.query('BEGIN');
+- L280 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L280 controllers/product.js:1418-1422 | if (locked.rowCount < ids.length) {
+- L281 controllers/product.js:1424 | 'UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1
+- L281 controllers/product.js:1427 | await client.query('COMMIT');
+- L284 controllers/product.js:1239-1401 | async function patch_tourInfo(req, res, next) {
+- L284 controllers/product.js:1250 | client = await pool.connect();
+- L284 controllers/product.js:1399 | client?.release();
+- L286 controllers/product.js:1251 | await client.query('BEGIN');
+- L287 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L287 controllers/product.js:1256-1266 | if (current.rowCount === 0) {
+- L288 controllers/product.js:1270 | `UPDATE public."tour" SET
+- L289 controllers/product.js:1291 | `UPDATE public."tour_detail" SET feature_img1 = $2, feature_desc1 = $3, feature_
+- L289 controllers/product.js:1303 | `UPDATE public."restaurant" SET reservation_limit = $2, website_info = $3, websi
+- L289 controllers/product.js:1313 | await client.query('DELETE FROM public."restaurant_business" WHERE restaurant_id
+- L289 controllers/product.js:1316 | `INSERT INTO public."restaurant_business" (restaurant_id, week, business_hours, 
+- L289 controllers/product.js:1321 | await client.query('DELETE FROM public."restaurant_menu" WHERE restaurant_id = $
+- L289 controllers/product.js:1324 | `INSERT INTO public."restaurant_menu" (restaurant_id, name, price, description, 
+- L289 controllers/product.js:1333 | `UPDATE public."hotel" SET facility_desc = $2, food_desc = $3, room_desc = $4,
+- L289 controllers/product.js:1350 | const existingTitles = await client.query('SELECT title FROM public."hotel_room"
+- L289 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L289 controllers/product.js:1366 | `UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, imag
+- L289 controllers/product.js:1371 | if (takenTitles.has(room.title)) {
+- L289 controllers/product.js:1376 | `INSERT INTO public."hotel_room" (hotel_id, title, capacity, room_count, image, 
+- L290 controllers/product.js:1384 | await client.query('COMMIT');
+- L293 controllers/product.js:1446-1524 | // 引用 tour 就擋下刪除的表（依此順序列出 reasons）；其餘子表與 favorite、notification 在同一個交易內一起刪
+- L293 controllers/product.js:1458 | client = await pool.connect();
+- L293 controllers/product.js:1521-1523 | } finally {
+- L295 controllers/product.js:1459 | await client.query('BEGIN');
+- L295 controllers/product.js:1456 | const ids = [...new Set(tour_ids)];
+- L296 controllers/product.js:1460-1463 | const locked = await client.query(
+- L296 controllers/product.js:1466 | await client.query('ROLLBACK');
+- L296 controllers/product.js:1467 | return resStatus({ res, status: 404, message: '查無此項目' });
+- L297 controllers/product.js:1447 | const DELETE_BLOCKING_TABLES = ['order_item', 'cart_item', 'review', 'hidden_pla
+- L297 controllers/product.js:1473-1476 | const hit = await client.query(
+- L297 controllers/product.js:1481 | await client.query('ROLLBACK');
+- L297 controllers/product.js:1479-1482 | const blocked = [...reasons].filter(([, list]) => list.length > 0).map(([tour_id
+- L298 controllers/product.js:1488-1498 | const statements = [
+- L298 controllers/product.js:1499-1501 | for (const statement of statements) {
+- L298 controllers/product.js:1489 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L298 controllers/product.js:1490 | `DELETE FROM public."notification" WHERE ${byTour}`,
+- L298 controllers/product.js:1491 | `DELETE FROM public."tour_detail" WHERE ${byTour}`,
+- L298 controllers/product.js:1492 | `DELETE FROM public."restaurant_business" WHERE restaurant_id IN (${restaurants}
+- L298 controllers/product.js:1493 | `DELETE FROM public."restaurant_menu" WHERE restaurant_id IN (${restaurants})`,
+- L298 controllers/product.js:1494 | `DELETE FROM public."restaurant" WHERE ${byTour}`,
+- L298 controllers/product.js:1495 | `DELETE FROM public."hotel_room" WHERE hotel_id IN (${hotels})`,
+- L298 controllers/product.js:1496 | `DELETE FROM public."hotel" WHERE ${byTour}`,
+- L298 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L299 controllers/product.js:1502 | await client.query('COMMIT');
+- L299 controllers/product.js:1511 | try { await client.query('ROLLBACK'); } catch (_) { /* 連線已斷，交由 release 處理 */ }
+- L299 controllers/product.js:1514-1517 | if (error.code === '23503') {
+- L304 controllers/checkout.js:50-53 | await client.query(
+- L304 controllers/checkout.js:43 | await cancelPendingOrders(client, id);
+- L304 controllers/checkout.js:55 | const lines = await client.query(
+- L304 controllers/checkout.js:83 | `INSERT INTO public."order_item"
+- L304 controllers/checkout.js:99 | await client.query('COMMIT');
+- L304 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L306 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L308 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L309 utils/trade.js:24 | ? await client.query('SELECT * FROM public."orders" WHERE order_id = $1 FOR UPDA
+- L309 utils/trade.js:26 | 'SELECT * FROM public."orders" WHERE order_id = $1 AND user_id = $2 FOR UPDATE',
+- L309 utils/trade.js:384 | await client.query('SELECT cart_id FROM public."cart" WHERE user_id = $1 ORDER B
+- L310 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L310 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L311 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L313 controllers/checkout.js:43 | await cancelPendingOrders(client, id);
+- L313 controllers/checkout.js:50-53 | await client.query(
+- L315 controllers/admin.js:293 | // [DELETE] 編號 69 : 管理者刪除優惠卷綁定（只限未使用、未保留；FOR UPDATE 鎖定該列後再刪，擋住併發的保留）
+- L315 controllers/checkout.js:40 | // 多筆上下架／刪除則依 tour_id 取 FOR UPDATE，兩邊順序相反會成環（40P01）。
+- L315 controllers/product.js:1345 | // 這個檢查只讀不鎖：已持有該 tour 的 FOR UPDATE，對這間飯店的 hotel_room 做 INSERT 的只有編輯，
+- L315 controllers/product.js:1412 | // FOR UPDATE（依原計畫）：與子表 FK 檢查的 FOR KEY SHARE 互斥、只會排隊；
+- L315 middlewares/product/index.js:355 | // 只驗證格式；行程是否存在、大小分類與子資料是否相符、房型是否屬於該飯店都在 controller 的交易內以 FOR UPDATE 確認
+- L315 utils/roles.js:4 | // 一趟依 user_id 遞增順序鎖住「所有 admin 列 ∪ 目標列」（FOR NO KEY UPDATE：不與 FK 檢查的 KEY SHARE 互卡
+- L315 utils/trade.js:20 | // 鎖定訂單（FOR UPDATE）；userId 非 null 時限定擁有者；查無回 null
+- L315 controllers/product.js:821-1047 | /*
+- L315 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L315 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L315 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L315 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L315 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L315 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L315 controllers/admin.js:304 | WHERE user_id = $1 AND coupon_id = $2 FOR UPDATE`,
+- L315 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L315 controllers/cart.js:41 | FOR UPDATE`,
+- L315 controllers/cart.js:101 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L315 controllers/cart.js:152 | WHERE ci.cart_item_id = $1 FOR UPDATE OF c`,
+- L315 controllers/cart.js:157 | 'SELECT cart_item_id FROM public."cart_item" WHERE cart_item_id = $1 FOR UPDATE'
+- L315 utils/trade.js:384 | await client.query('SELECT cart_id FROM public."cart" WHERE user_id = $1 ORDER B
+- L315 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L315 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L315 utils/roles.js:16 | ORDER BY user_id FOR NO KEY UPDATE`,
+- L315 controllers/newebpay.js:150 | 'SELECT payment_id, payment_status FROM public."payment" WHERE merchant_order_no
+- L315 utils/trade.js:24 | ? await client.query('SELECT * FROM public."orders" WHERE order_id = $1 FOR UPDA
+- L315 utils/trade.js:26 | 'SELECT * FROM public."orders" WHERE order_id = $1 AND user_id = $2 FOR UPDATE',
+- L315 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L315 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L315 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
+- L315 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L315 utils/trade.js:97 | total_price: totalPrice,
+- L315 utils/trade.js:148 | // 訂單期限的 SQL 表達式（created_at + 期限）；pastOrderDeadline 與會員端讀取共用同一段
+- L315 utils/trade.js:153 | // 訂單自己的期限（created_at + ORDER_PAYMENT_TIMEOUT_MINUTES）是否已過；不改任何狀態
+- L315 utils/trade.js:101 | discount_type: discountType,
+- L315 utils/trade.js:152 | 
+- L315 utils/trade.js:157 | `SELECT ${orderDeadlineSql('created_at', '$2')} < now() AS overdue
+- L321 controllers/product.js:641 | INSERT INTO public."tour" (
+- L321 controllers/product.js:1270 | `UPDATE public."tour" SET
+- L321 controllers/product.js:1424 | 'UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1
+- L321 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L321 controllers/product.js:821-1047 | /*
+- L321 controllers/product.js:1681 | // post_Touradd,
+- L321 controllers/product.js:952 | INSERT INTO public."tour" ${valuesSQL}
+- L321 controllers/product.js:962 | INSERT INTO public."tour_detail"
+- L321 controllers/product.js:978 | INSERT INTO public."restaurant"
+- L321 controllers/product.js:1011 | INSERT INTO public."hotel"
+- L321 controllers/product.js:1424 | 'UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1
+- L321 controllers/product.js:1270 | `UPDATE public."tour" SET
+- L321 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L325 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L325 controllers/product.js:1411 | await client.query('BEGIN');
+- L325 controllers/product.js:1427 | await client.query('COMMIT');
+- L325 controllers/product.js:1424 | 'UPDATE public."tour" SET status = $2, updated_at = now() WHERE tour_id = ANY($1
+- L326 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L326 controllers/checkout.js:26 | await client.query('BEGIN');
+- L326 controllers/checkout.js:99 | await client.query('COMMIT');
+- L326 controllers/checkout.js:55-66 | const lines = await client.query(
+- L326 controllers/checkout.js:75 | `INSERT INTO public."orders" (user_id, payment_status, total_price)
+- L326 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L326 controllers/checkout.js:83 | `INSERT INTO public."order_item"
+- L326 controllers/checkout.js:43 | await cancelPendingOrders(client, id);
+- L327 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L327 controllers/cart.js:23 | await client.query('BEGIN');
+- L327 controllers/cart.js:60 | await client.query('COMMIT');
+- L327 controllers/cart.js:41 | FOR UPDATE`,
+- L327 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L327 controllers/cart.js:48 | 'UPDATE public."cart_item" SET quantity = quantity + $2 WHERE cart_item_id = $1 
+- L327 controllers/cart.js:31 | 'SELECT cart_id FROM public."cart" WHERE user_id = $1 FOR UPDATE',
+- L327 controllers/cart.js:58 | await recalcCartTotal(client, cart_id);
+- L328 controllers/checkout.js:83 | `INSERT INTO public."order_item"
+- L328 controllers/checkout.js:63 | WHERE ci.cart_id = $1 AND ci.tour_id = ANY($3)
+- L328 controllers/checkout.js:65 | [cart_id, todayInTaipei(), lockedTourIds]
+- L328 controllers/checkout.js:75 | `INSERT INTO public."orders" (user_id, payment_status, total_price)
+- L329 controllers/admin.js:140 | 'INSERT INTO public."notification" (tour_id, type, change_desc) VALUES ($1, $2, 
+- L329 controllers/promotion.js:107 | `INSERT INTO public.notification (tour_id, type, discount, start_date, end_date,
+- L329 controllers/admin.js:139-144 | const insertPromises = tour_ids.map((tour_id) => pool.query(
+- L329 controllers/promotion.js:95-123 | for (const tour_id of tourIdList) {
+- L330 controllers/collection.js:76 | `INSERT INTO public."favorite" (user_id, tour_id) VALUES ($1, $2)
+- L330 controllers/product.js:1550 | `INSERT INTO public."review" (user_id, tour_id, type, rating, content)
+- L330 controllers/product.js:1582 | `INSERT INTO public."hidden_play" (user_id, tour_id, title, content, share_url)
+- L331 controllers/product.js:674 | INSERT INTO public."tour_detail" (
+- L331 controllers/product.js:701 | INSERT INTO public."restaurant" (tour_id, reservation_limit, website_info, websi
+- L331 controllers/product.js:748 | INSERT INTO public."hotel" (
+- L331 controllers/product.js:641 | INSERT INTO public."tour" (
+- L331 controllers/product.js:641 | INSERT INTO public."tour" (
+- L331 controllers/product.js:632 | await client.query('BEGIN');
+- L331 controllers/product.js:781 | await client.query('COMMIT');
+- L331 controllers/product.js:641 | INSERT INTO public."tour" (
+- L332 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L332 controllers/product.js:1270 | `UPDATE public."tour" SET
+- L332 controllers/product.js:1251 | await client.query('BEGIN');
+- L332 controllers/product.js:1384 | await client.query('COMMIT');
+- L333 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L333 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L333 controllers/product.js:1459 | await client.query('BEGIN');
+- L333 controllers/product.js:1502 | await client.query('COMMIT');
+- L333 controllers/product.js:1473-1476 | const hit = await client.query(
+- L333 controllers/product.js:1489 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L333 controllers/product.js:1490 | `DELETE FROM public."notification" WHERE ${byTour}`,
+- L333 controllers/product.js:1491-1496 | `DELETE FROM public."tour_detail" WHERE ${byTour}`,
+- L333 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L338 controllers/userinfo.js:95 | 'UPDATE public."user" SET login_attempts = 0, locked_datetime = null, login_meth
+- L338 controllers/userinfo.js:176 | `UPDATE public."user"
+- L338 controllers/userinfo.js:190 | `UPDATE public."user"
+- L338 controllers/userProfile.js:55 | 'UPDATE public."user" SET name = COALESCE($1, name), preference1 = COALESCE($2, 
+- L338 middlewares/userinfo/index.js:122 | 'UPDATE public."user" SET login_attempts = $1, locked_datetime = $2 WHERE user_i
+- L338 middlewares/userinfo/index.js:316 | 'UPDATE public."user" SET password = $1 WHERE user_id = $2 AND password IS NOT D
+- L338 middlewares/userinfo/index.js:394 | 'UPDATE public."user" SET password = $1 WHERE user_id = $2',
+- L339 controllers/checkout.js:29 | await client.query('SELECT 1 FROM public."user" WHERE user_id = $1 FOR NO KEY UP
+- L339 utils/roles.js:16 | ORDER BY user_id FOR NO KEY UPDATE`,
+- L339 controllers/userinfo.js:159 | 'SELECT * FROM public."user" WHERE lower(email) = lower($1) FOR UPDATE',
+- L340 controllers/userinfo.js:155 | await client.query('BEGIN'); // 開始資料庫交易
+- L340 controllers/userinfo.js:227 | await client.query('COMMIT');
+- L340 controllers/userinfo.js:217 | 'INSERT INTO public."point_record" (user_id,type,point) VALUES ($1, $2, $3)',
+- L340 controllers/userinfo.js:213 | 'INSERT INTO public."user_level" (user_id,level,name,badge_url,travel_point) VAL
+- L340 controllers/userinfo.js:176 | `UPDATE public."user"
+- L340 controllers/userinfo.js:190 | `UPDATE public."user"
+- L340 controllers/userinfo.js:183 | `INSERT INTO public."socialLogin" (user_id, provider_method, provider_id, provid
+- L340 controllers/userinfo.js:197 | `UPDATE public."socialLogin"
+- L340 controllers/userinfo.js:221 | `INSERT INTO public."socialLogin" (user_id, provider_method, provider_id, provid
+- L340 controllers/userinfo.js:206 | 'INSERT INTO public."user" (name, email, role, password, avatar_url, login_metho
+- L341 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L341 controllers/product.js:1473-1476 | const hit = await client.query(
+- L341 controllers/product.js:1489-1497 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L342 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L343 controllers/product.js:1473-1476 | const hit = await client.query(
+- L344 controllers/collection.js:76 | `INSERT INTO public."favorite" (user_id, tour_id) VALUES ($1, $2)
+- L344 controllers/collection.js:120 | 'DELETE FROM public."favorite" WHERE favorite_id = $1 AND user_id = $2 RETURNING
+- L344 controllers/product.js:1488 | const statements = [
+- L344 controllers/collection.js:120 | 'DELETE FROM public."favorite" WHERE favorite_id = $1 AND user_id = $2 RETURNING
+- L345 controllers/admin.js:140 | 'INSERT INTO public."notification" (tour_id, type, change_desc) VALUES ($1, $2, 
+- L345 controllers/admin.js:223 | 'UPDATE public."notification" SET change_desc = $1 WHERE tour_id = $2',
+- L345 controllers/admin.js:247 | pool.query('DELETE FROM public."notification" WHERE tour_id = $1', [tour_id])
+- L345 controllers/promotion.js:107 | `INSERT INTO public.notification (tour_id, type, discount, start_date, end_date,
+- L345 controllers/promotion.js:113 | `UPDATE public.notification
+- L345 controllers/promotion.js:145 | `DELETE FROM public.notification WHERE tour_id = ANY($1::uuid[])`,
+- L345 controllers/admin.js:139-144 | const insertPromises = tour_ids.map((tour_id) => pool.query(
+- L345 controllers/admin.js:222-226 | const updatePromises = tour_ids.map((tour_id) => pool.query(
+- L345 controllers/admin.js:246-249 | const deletePromises = tour_ids.map((tour_id) =>
+- L345 controllers/promotion.js:95-123 | for (const tour_id of tourIdList) {
+- L345 controllers/product.js:1489 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L346 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L346 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L346 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L346 controllers/product.js:1491-1496 | `DELETE FROM public."tour_detail" WHERE ${byTour}`,
+- L347 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L347 controllers/product.js:1489-1496 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L347 controllers/product.js:1473-1476 | const hit = await client.query(
+- L348 controllers/product.js:1459 | await client.query('BEGIN');
+- L348 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L348 controllers/product.js:1415 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L348 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L349 controllers/product.js:1490 | `DELETE FROM public."notification" WHERE ${byTour}`,
+- L349 controllers/admin.js:223 | 'UPDATE public."notification" SET change_desc = $1 WHERE tour_id = $2',
+- L349 controllers/admin.js:247 | pool.query('DELETE FROM public."notification" WHERE tour_id = $1', [tour_id])
+- L349 controllers/promotion.js:113 | `UPDATE public.notification
+- L349 controllers/promotion.js:145 | `DELETE FROM public.notification WHERE tour_id = ANY($1::uuid[])`,
+- L350 controllers/cart.js:41 | FOR UPDATE`,
+- L350 controllers/cart.js:157 | 'SELECT cart_item_id FROM public."cart_item" WHERE cart_item_id = $1 FOR UPDATE'
+- L350 controllers/cart.js:106 | 'DELETE FROM public."cart_item" WHERE cart_item_id = $1 RETURNING *',
+- L350 utils/trade.js:386 | `DELETE FROM public."cart_item" ci
+- L352 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L352 controllers/product.js:1291 | `UPDATE public."tour_detail" SET feature_img1 = $2, feature_desc1 = $3, feature_
+- L352 controllers/product.js:1303 | `UPDATE public."restaurant" SET reservation_limit = $2, website_info = $3, websi
+- L352 controllers/product.js:1333 | `UPDATE public."hotel" SET facility_desc = $2, food_desc = $3, room_desc = $4,
+- L352 controllers/product.js:1313 | await client.query('DELETE FROM public."restaurant_business" WHERE restaurant_id
+- L352 controllers/product.js:1316 | `INSERT INTO public."restaurant_business" (restaurant_id, week, business_hours, 
+- L352 controllers/product.js:1321 | await client.query('DELETE FROM public."restaurant_menu" WHERE restaurant_id = $
+- L352 controllers/product.js:1324 | `INSERT INTO public."restaurant_menu" (restaurant_id, name, price, description, 
+- L352 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L352 controllers/product.js:1366 | `UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, imag
+- L352 controllers/product.js:1376 | `INSERT INTO public."hotel_room" (hotel_id, title, capacity, room_count, image, 
+- L352 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L352 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L354 controllers/product.js:821-1047 | /*
+- L354 controllers/product.js:962 | INSERT INTO public."tour_detail"
+- L354 controllers/product.js:978 | INSERT INTO public."restaurant"
+- L354 controllers/product.js:997 | INSERT INTO public."restaurant_business"
+- L354 controllers/product.js:1011 | INSERT INTO public."hotel"
+- L354 controllers/product.js:1027 | INSERT INTO public."hotel_room"
+- L355 controllers/product.js:674 | INSERT INTO public."tour_detail" (
+- L355 controllers/product.js:701 | INSERT INTO public."restaurant" (tour_id, reservation_limit, website_info, websi
+- L355 controllers/product.js:716 | INSERT INTO public."restaurant_business" (restaurant_id, week, business_hours)
+- L355 controllers/product.js:731 | INSERT INTO public."restaurant_menu" (restaurant_id, name, price, description)
+- L355 controllers/product.js:748 | INSERT INTO public."hotel" (
+- L355 controllers/product.js:766 | INSERT INTO public."hotel_room" (
+- L355 controllers/product.js:1291 | `UPDATE public."tour_detail" SET feature_img1 = $2, feature_desc1 = $3, feature_
+- L355 controllers/product.js:1303 | `UPDATE public."restaurant" SET reservation_limit = $2, website_info = $3, websi
+- L355 controllers/product.js:1313 | await client.query('DELETE FROM public."restaurant_business" WHERE restaurant_id
+- L355 controllers/product.js:1316 | `INSERT INTO public."restaurant_business" (restaurant_id, week, business_hours, 
+- L355 controllers/product.js:1321 | await client.query('DELETE FROM public."restaurant_menu" WHERE restaurant_id = $
+- L355 controllers/product.js:1324 | `INSERT INTO public."restaurant_menu" (restaurant_id, name, price, description, 
+- L355 controllers/product.js:1333 | `UPDATE public."hotel" SET facility_desc = $2, food_desc = $3, room_desc = $4,
+- L355 controllers/product.js:1366 | `UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, imag
+- L355 controllers/product.js:1376 | `INSERT INTO public."hotel_room" (hotel_id, title, capacity, room_count, image, 
+- L355 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L355 controllers/product.js:1350 | const existingTitles = await client.query('SELECT title FROM public."hotel_room"
+- L355 controllers/product.js:1491 | `DELETE FROM public."tour_detail" WHERE ${byTour}`,
+- L355 controllers/product.js:1492 | `DELETE FROM public."restaurant_business" WHERE restaurant_id IN (${restaurants}
+- L355 controllers/product.js:1493 | `DELETE FROM public."restaurant_menu" WHERE restaurant_id IN (${restaurants})`,
+- L355 controllers/product.js:1494 | `DELETE FROM public."restaurant" WHERE ${byTour}`,
+- L355 controllers/product.js:1495 | `DELETE FROM public."hotel_room" WHERE hotel_id IN (${hotels})`,
+- L355 controllers/product.js:1496 | `DELETE FROM public."hotel" WHERE ${byTour}`,
+- L355 controllers/product.js:1488-1498 | const statements = [
+- L355 controllers/product.js:1459 | await client.query('BEGIN');
+- L355 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L355 controllers/product.js:1497 | `DELETE FROM public."tour" WHERE ${byTour}`,
+- L356 middlewares/cart/index.js:50 | const booking_room = await pool.query('select * from public.hotel_booking($1,$2,
+- L356 middlewares/cart/index.js:70 | const booking_food = await pool.query('select * from public.restaurant_booking($
+- L356 middlewares/cart/index.js:89 | `SELECT * FROM restaurant_business_parsed
+- L356 middlewares/cart/index.js:103 | const food_closed = await pool.query('select * from restaurant_isClosed($1,$2);'
+- L356 middlewares/cart/index.js:191 | const booking_room = await pool.query('select * from public.hotel_booking($1,$2,
+- L356 middlewares/cart/index.js:211 | const booking_food = await pool.query('select * from public.restaurant_booking($
+- L356 middlewares/cart/index.js:230 | `SELECT * FROM restaurant_business_parsed
+- L356 middlewares/cart/index.js:244 | const food_closed = await pool.query('select * from restaurant_isClosed($1,$2);'
+- L356 utils/Validator/product_Validator.js:181 | //   tour_detail.feature_desc1~3 VARCHAR(255)（:112-116）、restaurant.website_url V
+- L356 utils/Validator/product_Validator.js:182 | //   restaurant_menu.name VARCHAR(255)（:157）、hotel_room.image_desc VARCHAR(255)（
+- L356 utils/Validator/product_Validator.js:183 | //   hotel_room.title 是 VARCHAR(255)（:190），但 cart_item／order_item.room_type 是 VA
+- L356 utils/Validator/product_Validator.js:187 | // 整數上限：INTEGER 2147483647、SMALLINT 32767（tour.price／days、restaurant.reservation
+- L356 utils/Validator/product_Validator.js:641 | hotel_room_id: labelled(Joi.string().guid().optional(), '房型編號'),
+- L356 controllers/product.js:202 | detailTable = 'public.tour_tour_detail';
+- L356 controllers/product.js:204 | if (item === 'spot') detailTable = 'public.tour_tour_detail';
+- L356 controllers/product.js:1129 | 'SELECT * FROM public."tour_detail" WHERE "tour_id" = $1',
+- L356 controllers/product.js:1154 | 'SELECT * FROM public."restaurant" WHERE "tour_id" = $1',
+- L356 controllers/product.js:1168 | 'SELECT * FROM public."restaurant_business" WHERE "restaurant_id" = $1 ORDER BY 
+- L356 controllers/product.js:1183 | `SELECT restaurant_menu_id, name, price, description FROM public."restaurant_men
+- L356 controllers/product.js:1193 | `SELECT ${hotelSQL} FROM public."hotel" WHERE "tour_id" = $1`,
+- L356 controllers/product.js:1212 | `SELECT ${hotelroomSQL} FROM public."hotel_room" WHERE "hotel_id" = $1 ORDER BY 
+- L356 controllers/product.js:1486 | const restaurants = 'SELECT restaurant_id FROM public."restaurant" WHERE tour_id
+- L356 controllers/product.js:1487 | const hotels = 'SELECT hotel_id FROM public."hotel" WHERE tour_id = ANY($1)';
+- L357 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L358 controllers/product.js:1348-1374 | const takenTitles = new Set();
+- L358 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L358 controllers/product.js:1350 | const existingTitles = await client.query('SELECT title FROM public."hotel_room"
+- L358 controllers/product.js:1376 | `INSERT INTO public."hotel_room" (hotel_id, title, capacity, room_count, image, 
+- L359 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L365 controllers/product.js:1446-1524 | // 引用 tour 就擋下刪除的表（依此順序列出 reasons）；其餘子表與 favorite、notification 在同一個交易內一起刪
+- L365 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L365 controllers/admin.js:140 | 'INSERT INTO public."notification" (tour_id, type, change_desc) VALUES ($1, $2, 
+- L365 controllers/promotion.js:107 | `INSERT INTO public.notification (tour_id, type, discount, start_date, end_date,
+- L366 controllers/product.js:1291 | `UPDATE public."tour_detail" SET feature_img1 = $2, feature_desc1 = $3, feature_
+- L366 controllers/product.js:1303 | `UPDATE public."restaurant" SET reservation_limit = $2, website_info = $3, websi
+- L366 controllers/product.js:1333 | `UPDATE public."hotel" SET facility_desc = $2, food_desc = $3, room_desc = $4,
+- L366 controllers/product.js:1366 | `UPDATE public."hotel_room" SET capacity = $3, room_count = $4, image = $5, imag
+- L366 controllers/admin.js:223 | 'UPDATE public."notification" SET change_desc = $1 WHERE tour_id = $2',
+- L366 controllers/promotion.js:113 | `UPDATE public.notification
+- L366 controllers/cart.js:48 | 'UPDATE public."cart_item" SET quantity = quantity + $2 WHERE cart_item_id = $1 
+- L366 utils/trade.js:132 | 'UPDATE public."order_item" SET payment_status = $2, updated_at = now() WHERE or
+- L368 controllers/product.js:1239 | async function patch_tourInfo(req, res, next) {
+- L377 utils/trade.js:229 | ORDER BY created_at FOR UPDATE`,
+- L397 utils/trade.js:303 | 'SELECT user_coupon_id FROM public."user_coupon" WHERE user_id = $1 AND coupon_i
+- L397 utils/trade.js:342 | await client.query(
+- L397 utils/trade.js:314 | 'SELECT level_id FROM public."user_level" WHERE user_id = $1 ORDER BY level_id F
+- L397 utils/trade.js:342 | await client.query(
+- L397 controllers/checkout.js:215 | await client.query(
+- L397 controllers/checkout.js:219 | await setOrderStatus(client, order_id, ORDER_STATUS.PENDING);
+- L398 controllers/discounts.js:126 | await releaseReservations(client, order_id);
+- L398 controllers/discounts.js:127 | await client.query(
+- L400 utils/trade.js:218 | await releaseReservations(client, order.order_id);
+- L400 utils/trade.js:219 | await clearOrderDiscount(client, order.order_id);
+- L400 utils/trade.js:234 | await releaseReservations(client, row.order_id);
+- L400 utils/trade.js:235 | await clearOrderDiscount(client, row.order_id);
+- L403 controllers/checkout.js:51 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L403 controllers/checkout.js:75 | `INSERT INTO public."orders" (user_id, payment_status, total_price)
+- L403 controllers/checkout.js:83 | `INSERT INTO public."order_item"
+- L404 controllers/cart.js:53 | 'INSERT INTO public."cart_item" (cart_id,tour_id,quantity,start_date,end_date,ro
+- L404 controllers/cart.js:58 | await recalcCartTotal(client, cart_id);
+- L406 controllers/product.js:1459 | await client.query('BEGIN');
+- L406 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L406 controllers/product.js:1489-1497 | `DELETE FROM public."favorite" WHERE ${byTour}`,
+- L407 controllers/product.js:1356 | 'SELECT title FROM public."hotel_room" WHERE hotel_room_id = $1 AND hotel_id = $
+- L407 controllers/product.js:1255 | const current = await client.query('SELECT type, item FROM public."tour" WHERE t
+- L407 controllers/product.js:1461 | 'SELECT tour_id FROM public."tour" WHERE tour_id = ANY($1) ORDER BY tour_id FOR 
+- L408 controllers/product.js:1490 | `DELETE FROM public."notification" WHERE ${byTour}`,
+- L408 controllers/admin.js:223 | 'UPDATE public."notification" SET change_desc = $1 WHERE tour_id = $2',
+- L408 controllers/admin.js:247 | pool.query('DELETE FROM public."notification" WHERE tour_id = $1', [tour_id])
+- L408 controllers/promotion.js:113 | `UPDATE public.notification
+- L408 controllers/promotion.js:145 | `DELETE FROM public.notification WHERE tour_id = ANY($1::uuid[])`,
