@@ -67,9 +67,13 @@ def _tag() -> str:
 # ---------- 上傳檔清理 ----------
 
 
+def _product_dir_name(title: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9一-龥]", "_", title)
+
+
 def _remove_product_upload_dir(title: str) -> None:
     """POST /add 寫入 products/<清理後的商品名>/（firebaseUpload.js 的規則）；精準刪掉這一個目錄。"""
-    path = UPLOAD_ROOT_IN_CONTAINER + "products/" + re.sub(r"[^a-zA-Z0-9一-龥]", "_", title)
+    path = UPLOAD_ROOT_IN_CONTAINER + "products/" + _product_dir_name(title)
     assert path.startswith(UPLOAD_ROOT_IN_CONTAINER + "products/p3_"), path
     proc = subprocess.run(
         ["docker", "compose", "exec", "-T", "backend", "rm", "-rf", "--", path],
@@ -159,7 +163,11 @@ def _confirm(page: Page) -> None:
 # ---------- 主線 ----------
 
 
-def _fill_product_form(page: Page, title: str, start: datetime.date, end: datetime.date) -> None:
+def _fill_product_form(page: Page, title: str, start: datetime.date, end: datetime.date, item: str = "travel") -> None:
+    """新增表單的共用欄位與十個圖片欄位；子表單（行程／餐廳／飯店）依 item 另填。"""
+    if item != "travel":  # 旅遊團只能選行程；其他小分類屬於自助旅行
+        page.get_by_label("大分類", exact=True).select_option(value="backpacker")
+        page.get_by_label("小分類", exact=True).select_option(value=item)
     page.get_by_label("商品名稱", exact=True).fill(title)
     page.get_by_label("標語", exact=True).fill("p3 標語")
     page.get_by_label("價格", exact=True).fill("1500")
@@ -178,9 +186,10 @@ def _fill_product_form(page: Page, title: str, start: datetime.date, end: dateti
     page.get_by_label("上下架狀態", exact=True).select_option(label="上架")
     for i, name in enumerate(["一", "二", "三", "四", "五", "六"], start=1):
         page.get_by_label(f"圖片{name}說明", exact=True).fill(f"說明{i}")
-    for i, name in enumerate(["一", "二", "三"], start=1):
-        page.get_by_label(f"特色說明{name}", exact=True).fill(f"特色{i}")
-    page.get_by_label("行程簡介", exact=True).fill("p3 行程簡介")
+    if item == "travel":
+        for i, name in enumerate(["一", "二", "三"], start=1):
+            page.get_by_label(f"特色說明{name}", exact=True).fill(f"特色{i}")
+        page.get_by_label("行程簡介", exact=True).fill("p3 行程簡介")
     for field in IMAGE_FIELDS:
         page.get_by_test_id(f"file-{field}").set_input_files(str(TOUR_PNG))
 
@@ -285,11 +294,19 @@ def test_p6a_main_flow(page: Page, browser, db, make_user):
         page.wait_for_url(re.compile(r".*#/admin/manage/products/new$"))
         expect(page.get_by_test_id("admin-product-form")).to_be_visible()
         _fill_product_form(page, title, start, end)
-        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as resp:
+        # 儲存成功會導回列表，onMounted 會再送一次列表請求；先等到它，後面的搜尋才不會和它搶
+        with (
+            page.expect_response(_is_list_request) as relist,
+            page.expect_response(_is_product_request("POST", "/admin/product/add")) as resp,
+        ):
             page.get_by_role("button", name="儲存", exact=True).click()
         assert resp.value.status == 201, resp.value.text()
+        assert relist.value.status == 200
         tour_id = _tour_id_by_title(db, title)
         assert tour_id is not None
+        # 封面圖路徑含推算出的上傳目錄：teardown 刪的就是這個目錄，證明路徑真的命中
+        cover = db.execute("SELECT cover_image FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()[0]
+        assert "/products/" + _product_dir_name(title) + "/" in cover, cover
         row = db.execute(
             "SELECT status, price, type, item, tour_start_date::date, tour_end_date::date FROM tour WHERE tour_id = %s",
             (tour_id,),
@@ -298,7 +315,8 @@ def test_p6a_main_flow(page: Page, browser, db, make_user):
 
         # 回到列表：以標題搜尋，看到上架、價錢
         expect(page).to_have_url(re.compile(r".*#/admin/manage/products$"))
-        _search(page, title)
+        q = _search(page, title)
+        assert q["keyword"] == [title]  # 搜尋真的帶了標題（不帶 keyword 時列表只會多出其他商品）
         row_el = _row(page, title)
         expect(row_el).to_have_count(1)
         expect(row_el).to_contain_text("上架")
@@ -309,11 +327,16 @@ def test_p6a_main_flow(page: Page, browser, db, make_user):
         _member_sees_refunded(browser, member, order_id)
         assert db.execute("SELECT payment_status FROM orders WHERE order_id = %s", (order_id,)).fetchone()[0] == 3
     finally:
-        tour_id = tour_id or _tour_id_by_title(db, title)
-        delete_user(db, member["user_id"])
-        if tour_id:
-            delete_tour(db, tour_id)
-        _remove_product_upload_dir(title)
+        # 巢狀 try/finally：前面任何一步丟例外，上傳目錄仍一定會被清
+        try:
+            tour_id = tour_id or _tour_id_by_title(db, title)
+            try:
+                delete_user(db, member["user_id"])
+            finally:
+                if tour_id:
+                    delete_tour(db, tour_id)
+        finally:
+            _remove_product_upload_dir(title)
 
 
 # ---------- 編輯 ----------
@@ -367,8 +390,16 @@ def _strip_volatile(d: dict) -> dict:
     return d
 
 
-def _make_round_trip_tour(db, make_tour, item: str) -> dict:
-    """依 tests/test_admin_products.py::_food_tour／_hotel_tour 的資料形狀建立 status = 2 的行程（以 dbfactory.insert）。"""
+def _make_round_trip_tour(db, make_tour, item: str, seed_shape: bool = False) -> dict:
+    """依 tests/test_admin_products.py::_food_tour／_hotel_tour 的資料形狀建立 status = 2 的行程（以 dbfactory.insert）。
+
+    seed_shape：模擬 db/seed/R__seed.sql 的 food／hotel 行程，同時有 tour_detail 列（make_tour 不允許，這裡自己 insert）。
+    travel／spot 的 tour_end_date 用非午夜（23:59:59），讓日期對照真的會被截斷時轉紅。
+    """
+    if item in ("travel", "spot"):
+        end = datetime.datetime(2031, 6, 30, 23, 59, 59, tzinfo=datetime.timezone.utc)
+        start = datetime.datetime(2031, 6, 28, 8, 30, 0, tzinfo=datetime.timezone.utc)
+        return make_tour(item=item, status=2, start_date=start, end_date=end)
     if item == "food":
         tour = make_tour(item="food", status=2, with_detail=False)
         rest = insert(db, "restaurant", tour_id=tour["tour_id"])
@@ -383,16 +414,23 @@ def _make_round_trip_tour(db, make_tour, item: str) -> dict:
         tag = _tag()
         for i in range(2):
             insert(db, "hotel_room", hotel_id=hotel["hotel_id"], title=f"p3房{i}-{tag}", capacity=2 + i, room_count=5 + i)
-    else:
-        tour = make_tour(item=item, status=2)
+    if seed_shape:
+        insert(db, "tour_detail", tour_id=tour["tour_id"])
     return tour
 
 
-@pytest.mark.parametrize("item", ["food", "hotel", "travel"])
-def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour, item):
-    """spec §13 第 3 點：開編輯頁、不改任何欄位直接儲存，前後兩次詳情 GET 相同、status 不變（food 含 3 筆菜單）。"""
+@pytest.mark.parametrize(
+    ("item", "seed_shape"),
+    [("food", False), ("hotel", False), ("food", True), ("hotel", True), ("travel", False), ("spot", False)],
+    ids=["food", "hotel", "food-seed-shape", "hotel-seed-shape", "travel", "spot"],
+)
+def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour, item, seed_shape):
+    """spec §13 第 3 點：開編輯頁、不改任何欄位直接儲存，前後兩次詳情 GET 相同、status 不變（food 含 3 筆菜單）。
+
+    seed-shape：food／hotel 同時有 tour_detail 列（seed 的 7 筆就是這個形狀），編輯不可送出非對應的子資料。
+    """
     pm = make_user(role="product_manager")
-    tour = _make_round_trip_tour(db, make_tour, item)
+    tour = _make_round_trip_tour(db, make_tour, item, seed_shape)
     before = _detail(pm, tour["tour_id"])
     if item == "food":
         assert [m["description"] for m in before["food"]["menu"]] == ["菜說明0", "菜說明1", "菜說明2"]
@@ -405,9 +443,15 @@ def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour,
         expect(page.get_by_test_id("admin-room-item")).to_have_count(2)
     else:
         expect(page.get_by_label("行程簡介", exact=True)).to_have_value(before["travel"]["itinerary"])
+    if seed_shape:
+        # 後端對有 tour_detail 的行程一律回 travel 區塊（形狀確認）；前端不可因此送 product_detail
+        assert before.get("travel") is not None
     with page.expect_response(_is_product_request("PATCH", f"/admin/product/{tour['tour_id']}")) as patch:
         page.get_by_role("button", name="儲存", exact=True).click()
     assert patch.value.status == 200, patch.value.text()
+    sent = patch.value.request.post_data_json
+    expected_child = {"travel": "product_detail", "spot": "product_detail", "food": "product_restaurant", "hotel": "product_hotel"}[item]
+    assert {"product_detail", "product_restaurant", "product_hotel"} & set(sent) == {expected_child}
     assert _strip_volatile(_detail(pm, tour["tour_id"])) == _strip_volatile(before)
     assert _status_of(db, tour["tour_id"]) == 2
 
@@ -425,6 +469,217 @@ def test_edit_form_shows_backend_400_message(page: Page, make_user, make_tour):
     message = patch.value.json()["message"]
     assert "天數" in message
     expect(page.locator(".swal2-popup")).to_contain_text(message)
+
+
+# ---------- 新增 food／hotel、新增表單的錯誤與分類 ----------
+
+
+def _capture_add_body(page: Page) -> dict:
+    """攔 POST /add 把原始 body 記下來再放行（response.request 對 multipart 取不到 body，route 的 request 取得到）。"""
+    captured: dict = {}
+
+    def handler(route):
+        captured["body"] = route.request.post_data_buffer
+        route.continue_()
+
+    page.route(re.compile(r".*/admin/product/add$"), handler)
+    return captured
+
+
+def _multipart_field(body: bytes, name: str) -> str:
+    """從 multipart body 取出某個文字欄位的值（檔案是二進位，decode 時略過壞位元組即可）。"""
+    assert body, "沒有攔到 /add 的 body"
+    raw = body.decode("utf-8", errors="replace")
+    m = re.search(rf'name="{re.escape(name)}"\r\n\r\n(.*?)\r\n--', raw, re.S)
+    assert m, f"multipart 沒有欄位 {name}"
+    return m.group(1)
+
+
+def _fill_food_section(page: Page, hours: str = "11:00~14:00") -> None:
+    page.get_by_label("每日預約上限", exact=True).fill("30")
+    page.get_by_label("餐廳介紹", exact=True).fill("p3 餐廳介紹")
+    page.get_by_label("餐廳網址", exact=True).fill("https://food.example.com/p3")
+    page.get_by_role("button", name="新增營業時間").click()
+    page.get_by_label("營業時間", exact=True).fill(hours)
+    page.get_by_role("button", name="新增菜單項目").click()
+    page.get_by_label("菜名", exact=True).fill("p3 招牌菜")
+    page.get_by_label("菜價", exact=True).fill("120")
+    page.get_by_label("菜單說明", exact=True).fill("p3 菜說明")
+
+
+def _fill_hotel_section(page: Page, tag: str) -> None:
+    page.get_by_label("設施說明", exact=True).fill("p3 設施")
+    page.get_by_role("button", name="新增房型").click()
+    page.get_by_label("房型名稱", exact=True).fill(f"p3房-{tag}")
+    page.get_by_label("可住人數", exact=True).fill("2")
+    page.get_by_label("房間數", exact=True).fill("5")
+    page.get_by_label("房型圖片說明", exact=True).fill("p3 房型圖說")
+    page.get_by_test_id("file-room-0").set_input_files(_png(f"p3-{tag}"))
+
+
+@pytest.mark.parametrize("item", ["hotel", "food"])
+def test_add_food_hotel_product(page: Page, db, make_user, upload_tag, item):
+    """新增 hotel：房型圖片選檔案時先 POST /product/images（201），再以回應網址組進 /add 的 product_hotel.rooms[0].image。"""
+    title = f"p3-{_tag()}-new{item}"
+    pm = make_user(role="product_manager")
+    today = datetime.date.today()
+    start, end = today + datetime.timedelta(days=10), today + datetime.timedelta(days=12)
+    order: list[tuple[str, str]] = []
+    page.on("response", lambda r: order.append((r.request.method, urlparse(r.url).path)))
+    captured = _capture_add_body(page)
+    tour_id = None
+    try:
+        _login(page, pm)
+        _open(page, "#/admin/manage/products/new")
+        expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+        _fill_product_form(page, title, start, end, item)
+        # 特色圖片欄位只有行程／景點的子表單用；新增時後端要求十張，所以 food／hotel 仍有十個檔案欄
+        if item == "hotel":
+            _fill_hotel_section(page, upload_tag)
+        else:
+            _fill_food_section(page)
+        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
+            page.get_by_role("button", name="儲存", exact=True).click()
+        assert add.value.status == 201, add.value.text()
+        tour_id = _tour_id_by_title(db, title)
+        assert tour_id is not None
+        kind = db.execute("SELECT type, item FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()
+        assert kind == ("backpacker", item)
+        if item == "hotel":
+            assert ("POST", "/api/v1/admin/product/images") in order
+            assert order.index(("POST", "/api/v1/admin/product/images")) < order.index(("POST", "/api/v1/admin/product/add"))
+            rooms = json.loads(_multipart_field(captured["body"], "product_hotel"))["rooms"]
+            assert len(rooms) == 1
+            url = rooms[0]["image"]
+            assert url.endswith(f"-{upload_tag}.png"), url
+            row = db.execute(
+                "SELECT r.title, r.capacity, r.room_count, r.image FROM hotel_room r JOIN hotel h USING (hotel_id) WHERE h.tour_id = %s",
+                (tour_id,),
+            ).fetchall()
+            assert row == [(f"p3房-{upload_tag}", 2, 5, url)]
+        else:
+            assert ("POST", "/api/v1/admin/product/images") not in order  # 沒有房型圖，不該上傳
+            menu = db.execute(
+                "SELECT m.name, m.price FROM restaurant_menu m JOIN restaurant r USING (restaurant_id) WHERE r.tour_id = %s",
+                (tour_id,),
+            ).fetchall()
+            assert menu == [("p3 招牌菜", 120)]
+            hours = db.execute(
+                "SELECT b.week, b.business_hours FROM restaurant_business b JOIN restaurant r USING (restaurant_id) WHERE r.tour_id = %s",
+                (tour_id,),
+            ).fetchall()
+            assert hours == [("Monday", "11:00~14:00")]
+    finally:
+        try:
+            tour_id = tour_id or _tour_id_by_title(db, title)
+            if tour_id:
+                delete_tour(db, tour_id)
+        finally:
+            _remove_product_upload_dir(title)
+
+
+def test_add_switching_item_does_not_upload_stale_room_file(page: Page, db, make_user, upload_tag):
+    """先選飯店、替房型選了檔案，再改成餐廳：殘留的房型檔不可被上傳。"""
+    title = f"p3-{_tag()}-switch"
+    pm = make_user(role="product_manager")
+    today = datetime.date.today()
+    start, end = today + datetime.timedelta(days=10), today + datetime.timedelta(days=12)
+    uploads = []
+    page.on("request", lambda r: uploads.append(r.url) if r.method == "POST" and r.url.endswith("/admin/product/images") else None)
+    tour_id = None
+    try:
+        _login(page, pm)
+        _open(page, "#/admin/manage/products/new")
+        expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+        _fill_product_form(page, title, start, end, "hotel")
+        _fill_hotel_section(page, upload_tag)
+        page.get_by_label("小分類", exact=True).select_option(value="food")
+        expect(page.get_by_test_id("admin-product-restaurant")).to_be_visible()
+        expect(page.get_by_test_id("admin-product-hotel")).to_have_count(0)
+        _fill_food_section(page)
+        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
+            page.get_by_role("button", name="儲存", exact=True).click()
+        assert add.value.status == 201, add.value.text()
+        tour_id = _tour_id_by_title(db, title)
+        assert db.execute("SELECT item FROM tour WHERE tour_id = %s", (tour_id,)).fetchone()[0] == "food"
+        assert uploads == []
+    finally:
+        try:
+            tour_id = tour_id or _tour_id_by_title(db, title)
+            if tour_id:
+                delete_tour(db, tour_id)
+        finally:
+            _remove_product_upload_dir(title)
+
+
+def test_add_form_shows_backend_400_message(page: Page, db, make_user, upload_tag):
+    """新增 food 的營業時間填 9:00~14:00（沒補零）：錯誤框顯示後端的訊息，沒有任何檔案被寫入。"""
+    title = f"p3-{_tag()}-bad400"
+    pm = make_user(role="product_manager")
+    today = datetime.date.today()
+    start, end = today + datetime.timedelta(days=10), today + datetime.timedelta(days=12)
+    before = set(uploaded_files())
+    try:
+        _login(page, pm)
+        _open(page, "#/admin/manage/products/new")
+        expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+        _fill_product_form(page, title, start, end, "food")
+        _fill_food_section(page, hours="9:00~14:00")
+        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
+            page.get_by_role("button", name="儲存", exact=True).click()
+        assert add.value.status == 400
+        message = add.value.json()["message"]
+        assert "營業時間" in message
+        expect(page.locator(".swal2-popup")).to_contain_text(message)
+        assert _tour_id_by_title(db, title) is None
+        assert set(uploaded_files()) == before  # 驗證失敗發生在上傳之前，沒有寫入任何檔案
+    finally:
+        _remove_product_upload_dir(title)
+
+
+def test_add_form_item_options_follow_type(page: Page, make_user):
+    """新增表單的小分類依大分類限制：旅遊團只能行程；自助旅行只能景點／餐廳／飯店（後端沒有交叉檢查，由前端擋）。"""
+    _login(page, make_user(role="product_manager"))
+    _open(page, "#/admin/manage/products/new")
+    expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+    type_select = page.get_by_label("大分類", exact=True)
+    item_options = page.get_by_label("小分類", exact=True).locator("option")
+    expect(type_select).to_have_value("tourgroup")  # 預設旅遊團
+    expect(item_options).to_have_text(["行程"])
+    type_select.select_option(value="backpacker")
+    expect(item_options).to_have_text(["景點", "餐廳", "飯店"])
+    expect(page.get_by_label("小分類", exact=True)).to_have_value("spot")  # 原本的 travel 不合法，自動換成第一個合法的
+    page.get_by_label("小分類", exact=True).select_option(value="hotel")
+    expect(page.get_by_test_id("admin-product-hotel")).to_be_visible()
+    type_select.select_option(value="tourgroup")
+    expect(item_options).to_have_text(["行程"])
+    expect(page.get_by_label("小分類", exact=True)).to_have_value("travel")
+    expect(page.get_by_test_id("admin-product-hotel")).to_have_count(0)  # 子表單跟著換
+    expect(page.get_by_test_id("admin-product-detail")).to_be_visible()
+
+
+def test_edit_submit_unexpected_error_shows_generic_box(page: Page, db, make_user, make_tour, upload_tag):
+    """非 axios 錯誤（上傳回應少了 url，前端自己丟 TypeError）不可靜默結束：顯示通用錯誤框，且沒有送 PATCH。"""
+    pm = make_user(role="product_manager")
+    tour = make_tour()
+    patches = []
+    page.on("request", lambda r: patches.append(r) if r.method == "PATCH" else None)
+    page.route(
+        "**/admin/product/images",
+        lambda route: route.fulfill(
+            status=201, content_type="application/json", body=json.dumps({"status": "success", "message": "上傳成功", "data": []})
+        ),
+    )
+    _login(page, pm)
+    _open_edit(page, tour["tour_id"], tour["title"])
+    page.get_by_test_id("file-product_cover_image").set_input_files(_png(upload_tag))
+    with page.expect_response(_is_product_request("POST", "/admin/product/images")):
+        page.get_by_role("button", name="儲存", exact=True).click()
+    expect(page.locator(".swal2-popup")).to_contain_text("儲存失敗")
+    assert patches == []
+    # 對照：錯誤框關掉後可以再按儲存（busy 已還原）
+    _confirm(page)
+    expect(page.get_by_role("button", name="儲存", exact=True)).to_be_enabled()
 
 
 # ---------- 刪除、上下架 ----------
@@ -470,6 +725,48 @@ def test_delete_blocked_product_shows_reason(page: Page, db, make_user, make_tou
     assert _tour_id_by_title(db, free["title"]) is None
     expect(_row(page, free["title"])).to_have_count(0)
     expect(_row(page, blocked["title"])).to_have_count(1)
+
+
+def test_delete_409_without_data_shows_message_only(page: Page, db, make_user, make_tour, make_order):
+    """防禦用的 409 不帶 data：Swal 顯示 message、沒有被擋清單；對照組：真正的 409 才有 admin-product-blocked。"""
+    pm = make_user(role="product_manager")
+    tag = _tag()
+    plain = make_tour(title=f"p3-{tag}-plain")
+    blocked = make_tour(title=f"p3-{tag}-blocked")
+    make_order(make_user(), blocked["tour_id"], payment_status=1)
+    message = "防禦用的衝突訊息（不帶 data）"
+    _login(page, pm)
+    _open_list(page)
+    _search(page, tag)
+    expect(page.get_by_test_id("admin-product-row")).to_have_count(2)
+
+    # 對照組：真正的 409 帶 data.blocked，清單出現
+    _row(page, blocked["title"]).get_by_role("checkbox").check()
+    with page.expect_response(_is_product_request("DELETE", "/admin/product")) as real:
+        page.get_by_role("button", name="刪除", exact=True).click()
+        _confirm(page)
+    assert real.value.status == 409
+    assert real.value.json()["data"]["blocked"]
+    expect(page.get_by_test_id("admin-product-blocked")).to_have_count(1)
+    _confirm(page)
+    expect(page.locator(".swal2-popup")).to_have_count(0)
+
+    # 實驗組：同一支 DELETE 被改寫成只帶 message 的 409
+    page.route(
+        "**/admin/product",
+        lambda route: route.fulfill(
+            status=409, content_type="application/json", body=json.dumps({"status": "failed", "message": message})
+        )
+        if route.request.method == "DELETE"
+        else route.fallback(),
+    )
+    with page.expect_response(_is_product_request("DELETE", "/admin/product")) as fake:
+        page.get_by_role("button", name="刪除", exact=True).click()
+        _confirm(page)
+    assert fake.value.status == 409 and "data" not in fake.value.json()
+    expect(page.locator(".swal2-popup")).to_contain_text(message)
+    expect(page.get_by_test_id("admin-product-blocked")).to_have_count(0)
+    assert _tour_id_by_title(db, blocked["title"]) and _tour_id_by_title(db, plain["title"])
 
 
 def test_batch_status_buttons(page: Page, db, make_user, make_tour):

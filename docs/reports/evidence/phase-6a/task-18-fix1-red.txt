@@ -1,0 +1,204 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 21 items
+
+e2e/test_admin_products.py::test_p6a_main_flow[chromium] PASSED          [  4%]
+e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image[chromium] PASSED [  9%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food] PASSED [ 14%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-hotel] PASSED [ 19%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food-seed-shape] FAILED [ 23%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-hotel-seed-shape] FAILED [ 28%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-travel] PASSED [ 33%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-spot] PASSED [ 38%]
+e2e/test_admin_products.py::test_edit_form_shows_backend_400_message[chromium] PASSED [ 42%]
+e2e/test_admin_products.py::test_add_food_hotel_product[chromium-hotel] PASSED [ 47%]
+e2e/test_admin_products.py::test_add_food_hotel_product[chromium-food] PASSED [ 52%]
+e2e/test_admin_products.py::test_add_switching_item_does_not_upload_stale_room_file[chromium] FAILED [ 57%]
+e2e/test_admin_products.py::test_add_form_shows_backend_400_message[chromium] PASSED [ 61%]
+e2e/test_admin_products.py::test_add_form_item_options_follow_type[chromium] FAILED [ 66%]
+e2e/test_admin_products.py::test_edit_submit_unexpected_error_shows_generic_box[chromium] FAILED [ 71%]
+e2e/test_admin_products.py::test_delete_blocked_product_shows_reason[chromium] PASSED [ 76%]
+e2e/test_admin_products.py::test_delete_409_without_data_shows_message_only[chromium] PASSED [ 80%]
+e2e/test_admin_products.py::test_batch_status_buttons[chromium] PASSED   [ 85%]
+e2e/test_admin_products.py::test_products_list_filters_and_paging[chromium] PASSED [ 90%]
+e2e/test_admin_products.py::test_product_manager_sees_products_write_controls[chromium] PASSED [ 95%]
+e2e/test_admin_products.py::test_support_sees_products_read_only[chromium] PASSED [100%]
+
+=================================== FAILURES ===================================
+_______ test_edit_without_changes_keeps_detail[chromium-food-seed-shape] _______
+e2e/test_admin_products.py:451: in test_edit_without_changes_keeps_detail
+    assert patch.value.status == 200, patch.value.text()
+E   AssertionError: {"status":"failed","message":"「小分類」與填寫的內容不符"}
+E   assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/product/8ced081d-c44f-42b6-9f81-5b3fbec70937' request=<Request url='http://localhost:3000/api/v1/admin/product/8ced081d-c44f-42b6-9f81-5b3fbec70937' method='PATCH'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/product/8ced081d-c44f-42b6-9f81-5b3fbec70937' request=<Request url='http://localhost:3000/api/v1/admin/product/8ced081d-c44f-42b6-9f81-5b3fbec70937' method='PATCH'>> = <playwright._impl._sync_base.EventInfo object at 0x79343b368f50>.value
+______ test_edit_without_changes_keeps_detail[chromium-hotel-seed-shape] _______
+e2e/test_admin_products.py:451: in test_edit_without_changes_keeps_detail
+    assert patch.value.status == 200, patch.value.text()
+E   AssertionError: {"status":"failed","message":"「小分類」與填寫的內容不符"}
+E   assert 400 == 200
+E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/product/735d2a9c-27b2-4961-9470-26c70cb31dc3' request=<Request url='http://localhost:3000/api/v1/admin/product/735d2a9c-27b2-4961-9470-26c70cb31dc3' method='PATCH'>>.status
+E    +    where <Response url='http://localhost:3000/api/v1/admin/product/735d2a9c-27b2-4961-9470-26c70cb31dc3' request=<Request url='http://localhost:3000/api/v1/admin/product/735d2a9c-27b2-4961-9470-26c70cb31dc3' method='PATCH'>> = <playwright._impl._sync_base.EventInfo object at 0x79343afda570>.value
+______ test_add_switching_item_does_not_upload_stale_room_file[chromium] _______
+e2e/test_admin_products.py:605: in test_add_switching_item_does_not_upload_stale_room_file
+    assert uploads == []
+E   AssertionError: assert ['http://loca...oduct/images'] == []
+E     
+E     Left contains one more item: 'http://localhost:3000/api/v1/admin/product/images'
+E     
+E     Full diff:
+E     - []
+E     + [
+E     +     'http://localhost:3000/api/v1/admin/product/images',
+E     + ]
+_______________ test_add_form_item_options_follow_type[chromium] _______________
+e2e/test_admin_products.py:648: in test_add_form_item_options_follow_type
+    expect(item_options).to_have_text(["行程"])
+E   AssertionError: Locator expected to have text '['行程']'
+E   Actual value: ['行程', '景點', '餐廳', '飯店'] 
+E   Call log:
+E     - Expect "to_have_text" get_by_label("小分類", exact=True).locator("option") with timeout 5000ms
+E     - waiting for get_by_label("小分類", exact=True).locator("option")
+E       14 × locator resolved to 4 elements
+________ test_edit_submit_unexpected_error_shows_generic_box[chromium] _________
+e2e/test_admin_products.py:678: in test_edit_submit_unexpected_error_shows_generic_box
+    expect(page.locator(".swal2-popup")).to_contain_text("儲存失敗")
+E   AssertionError: Locator expected to contain text '儲存失敗'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_contain_text" locator(".swal2-popup") with timeout 5000ms
+E     - waiting for locator(".swal2-popup")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+E           - link "儀表板":
+E             - /url: "#/admin/manage/dashboard"
+E         - listitem:
+E           - link "商品管理":
+E             - /url: "#/admin/manage/products"
+E   - banner:
+E     - link "回前台":
+E       - /url: "#/"
+E     - text: e2e-user 商品管理員
+E     - link "登出":
+E       - /url: "#"
+E   - main:
+E     - link "← 回商品列表":
+E       - /url: "#/admin/manage/products"
+E     - heading "編輯行程" [level=2]
+E     - heading "基本資料" [level=3]
+E     - text: 商品名稱
+E     - textbox "商品名稱": p3-8f14fd80
+E     - text: 大分類
+E     - combobox "大分類" [disabled]:
+E       - option "旅遊團" [selected]
+E       - option "自助旅行"
+E     - text: 小分類
+E     - combobox "小分類" [disabled]:
+E       - option "行程" [selected]
+E       - option "景點"
+E       - option "餐廳"
+E       - option "飯店"
+E     - text: 標語
+E     - textbox "標語": 測試標語
+E     - text: 價格
+E     - spinbutton "價格": "1000"
+E     - text: 天數
+E     - spinbutton "天數": "3"
+E     - text: 國家
+E     - textbox "國家": 測試國
+E     - text: 地區
+E     - textbox "地區": 測試區
+E     - text: 地址
+E     - textbox "地址": 測試地址
+E     - text: 地圖連結
+E     - textbox "地圖連結": https://maps.example.com/x
+E     - text: 行事曆連結
+E     - textbox "行事曆連結": https://calendar.example.com/x
+E     - text: 偏好一
+E     - spinbutton "偏好一": "1"
+E     - text: 偏好二
+E     - spinbutton "偏好二": "2"
+E     - text: 偏好三
+E     - spinbutton "偏好三": "3"
+E     - text: 開始日期
+E     - textbox "開始日期"
+E     - text: 結束日期
+E     - textbox "結束日期"
+E     - text: 商品描述
+E     - textbox "商品描述": 測試描述
+E     - text: 注意事項
+E     - textbox "注意事項"
+E     - heading "圖片" [level=3]
+E     - paragraph: 不選擇檔案就保留原圖；選擇檔案會先上傳，再以新網址儲存。
+E     - text: 封面圖片
+E     - textbox "封面圖片網址": https://img.example.com/cover.jpg
+E     - button "封面圖片檔案"
+E     - text: 圖片一
+E     - textbox "圖片一網址": https://img.example.com/1.jpg
+E     - button "圖片一檔案"
+E     - text: 圖片二
+E     - textbox "圖片二網址": https://img.example.com/2.jpg
+E     - button "圖片二檔案"
+E     - text: 圖片三
+E     - textbox "圖片三網址": https://img.example.com/3.jpg
+E     - button "圖片三檔案"
+E     - text: 圖片四
+E     - textbox "圖片四網址": https://img.example.com/4.jpg
+E     - button "圖片四檔案"
+E     - text: 圖片五
+E     - textbox "圖片五網址": https://img.example.com/5.jpg
+E     - button "圖片五檔案"
+E     - text: 圖片六
+E     - textbox "圖片六網址": https://img.example.com/6.jpg
+E     - button "圖片六檔案"
+E     - text: 特色圖片一
+E     - textbox "特色圖片一網址": https://img.example.com/f1.jpg
+E     - button "特色圖片一檔案"
+E     - text: 特色圖片二
+E     - textbox "特色圖片二網址": https://img.example.com/f2.jpg
+E     - button "特色圖片二檔案"
+E     - text: 特色圖片三
+E     - textbox "特色圖片三網址": https://img.example.com/f3.jpg
+E     - button "特色圖片三檔案"
+E     - text: 圖片一說明
+E     - textbox "圖片一說明": 圖1
+E     - text: 圖片二說明
+E     - textbox "圖片二說明": 圖2
+E     - text: 圖片三說明
+E     - textbox "圖片三說明": 圖3
+E     - text: 圖片四說明
+E     - textbox "圖片四說明": 圖4
+E     - text: 圖片五說明
+E     - textbox "圖片五說明": 圖5
+E     - text: 圖片六說明
+E     - textbox "圖片六說明": 圖6
+E     - heading "行程內容" [level=3]
+E     - text: 特色說明一
+E     - textbox "特色說明一": 特色1
+E     - text: 特色說明二
+E     - textbox "特色說明二": 特色2
+E     - text: 特色說明三
+E     - textbox "特色說明三": 特色3
+E     - text: 行程簡介
+E     - textbox "行程簡介": 測試行程規劃
+E     - button "儲存"
+E     - link "取消":
+E       - /url: "#/admin/manage/products"
+E   - img
+E   - img
+=========================== short test summary info ============================
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food-seed-shape]
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-hotel-seed-shape]
+FAILED e2e/test_admin_products.py::test_add_switching_item_does_not_upload_stale_room_file[chromium]
+FAILED e2e/test_admin_products.py::test_add_form_item_options_follow_type[chromium]
+FAILED e2e/test_admin_products.py::test_edit_submit_unexpected_error_shows_generic_box[chromium]
+======================== 5 failed, 16 passed in 40.88s =========================
