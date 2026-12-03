@@ -1,5 +1,5 @@
 # Phase 6a：後台核心（權限矩陣、會員與角色、訂單管理與取消、商品管理、後台前端）
-> 2026-12-03（**Step 5 已完成**：整條分支雙審的結論與 final fix round 見 §0「審查」列） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `fcf2ef5`；P6a 功能與 Task 19 的測試基準為 `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `250b65e`；Task 19 的測試基準為 `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試與程式相關的最後 commit `e729da1`〔final fix round 2 的紅燈測試〕，之後只有證據與文件 commit） · tag：待主對話合併後補 · GitHub Actions：待主對話合併後補（`phase-6a` 分支 run 與測試數，推送後補）
+> 2026-12-03（**Step 5 已完成**：整條分支雙審的結論與 final fix round 見 §0「審查」列） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `fcf2ef5`；P6a 功能與 Task 19 的測試基準為 `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `250b65e`；Task 19 的測試基準為 `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試相關的最後 commit `fb17c15`〔final fix round 2b 的測試修正〕；最後 commit 為本定稿 commit〔`docs: P6a 報告定稿——最終乾淨環境連跑 1667 passed`，SHA 以 `git log` 為準〕，之後只有證據與文件 commit） · tag：待主對話合併後補 · GitHub Actions：待主對話合併後補（`phase-6a` 分支 run 與測試數，推送後補）
 >
 > 本報告依 `docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（以下稱「spec」）與 `docs/reports/phase-5.md` 的格式撰寫，計畫見 `docs/superpowers/plans/2026-11-27-p6a-admin-core.md`（以下稱「計畫」）。引用一律以 commit hash、`檔案:行號`、evidence 檔名為出處；查不到的寫「未查證」。
 >
@@ -17,12 +17,12 @@ P6a 的目標：讓後台可以由「不同職務的工作人員」從前端實�
 
 | 項目 | 結果 |
 |---|---|
-| 測試數量 | **959 passed、0 xfailed、0 skipped（P5 結束，`phase-5.md` §0）→ 1631 passed、0 xfailed、0 skipped**（Task 19 實跑；`tests/` 1427＋`e2e/` 204，後兩個數字是 `uv run pytest --collect-only -q tests` 與 `… e2e` 的收集數，合計等於實跑數；截至總覽 `59f18ad`、backend `1dfe631`、frontend `93fe693`）。淨增 672 個測試（`tests/` 844 → 1427、`e2e/` 115 → 204）。**乾淨環境（`down -v`）連跑兩次：第 1 次 1631 passed、pytest 報告 362.07s；第 2 次（保留 volume）1631 passed、pytest 報告 357.74s（外層腳本牆鐘 365s）；皆 0 xfail／skip、exit 0**，原始輸出 [task-19-clean-ci.txt](evidence/phase-6a/task-19-clean-ci.txt) |
+| 測試數量 | **959 passed、0 xfailed、0 skipped（P5 結束，`phase-5.md` §0）→ 1667 passed、0 xfailed、0 skipped**（final fix 之後的 Task 19 重跑；`tests/` 1463＋`e2e/` 204，後兩個數字是 `uv run pytest --collect-only -q tests` 與 `… e2e` 的收集數，合計等於實跑數；受測版本：總覽 `64a0685`、backend `fcf2ef5`、frontend `250b65e`）。淨增 708 個測試（`tests/` 844 → 1463、`e2e/` 115 → 204）。**乾淨環境（`down -v`）連跑兩次：第 1 次 1667 passed、pytest 報告 355.54s（外層牆鐘 400s）；第 2 次（保留 volume）1667 passed、pytest 報告 378.62s（外層牆鐘 386s）；皆 0 xfail／skip、exit 0**，原始輸出 [task-19-clean-ci-final.txt](evidence/phase-6a/task-19-clean-ci-final.txt)。歷史：final fix 之前的第一次 Task 19（總覽 `59f18ad`、backend `1dfe631`、frontend `93fe693`）為 1631 passed（`tests/` 1427＋`e2e/` 204），兩次連跑，輸出 [task-19-clean-ci.txt](evidence/phase-6a/task-19-clean-ci.txt)，見 §3.3 |
 | xfail／skip | 皆為 0（P6a 沒有新增） |
 | 新增 migration | `V7__p6a_roles.sql`：`user.role` 的 `user_role_check` 約束（五個角色值，加約束前預檢）；`V8__p6a_no_discount_null.sql`：`orders.discount_type` 的 `'none'` 轉 NULL（§1.1、§1.4） |
 | 後端 | 單一權限來源 `utils/permissions.js`、`middlewares/requirePermission.js`，27 條既有後台路由由 `authRole('admin')` 改為權限守衛；新增 `GET /admin/orders`、`GET /admin/orders/:order_id`、`POST /admin/orders/:order_id/cancel`、`POST /user/orders/:order_id/cancel`、`POST /admin/product/images` 五支；換角色、解除綁定、取消訂單、商品上下架／編輯／刪除、結帳預鎖都改為有鎖順序的交易（`docs/lock-order.md` §12–§15）；商品後台 API 修掉 spec §6.1 的十二個錯誤 |
 | 前端 | 後台獨立版面（`AdminLayout.vue`）、依權限的選單與路由守衛、Header 的工作人員入口；後台商品（列表、新增、編輯、批次上下架、刪除、圖片上傳）、訂單（列表、詳情、退款、取消）、會員（列表、詳情、換角色）三塊都是可操作的畫面；會員在「我的訂單」取消待付款訂單；會員中心側欄改 `router.push` |
-| 審查 | Task 0–18 依計畫標記雙審（reviewer-opus＋reviewer-fable 平行、互不看對方結果），Task 3、19 單審；幾乎每個 Task 都有至少一輪修正（Task 14 共 8 輪，是鎖模式與結帳預鎖的取捨，見 §1.8、§1.14），逐 Task 的輪數見 §1.14。**整條分支雙審（Task 20 Step 5，reviewer-opus 與 reviewer-fable 平行、互不看對方結果）**：opus 為 Changes requested，唯一 Important 是 `keyword=%00` 在三支後台列表（members、orders 為 P6a 新增，product 為既有）實測皆回 500（PG 22021）；fable 為 Approved（0 Critical、0 Important），Minor 為 lock-order 行號與措辭、`middlewares/admin` 既有訊息含參數名、新增表單訊息、ROLLBACK 寫法、編輯不檢查標題重複、403 不重取 permissions、`Joi.uri` 不限 scheme、刪除行程不回收圖片；兩者無衝突。使用者裁決：keyword 現在修，其餘 Minor 同輪處理或列後續（B.2）。**final fix round**（總覽 `1c527e7` 紅、backend `29f1794`、frontend `250b65e`、總覽 docs commit；其雙審結論：reviewer-opus 實測 `/admin/product` 的 `country`、`region` 遇 NUL 仍回 500，另有 B.2 #13、#20 與行號基準的文件問題，因此有 round 2）：後台三支列表的 `keyword` 拒絕控制字元（回 400）、刪除未使用的 `AdminPlaceholderPage.vue`、lock-order 與契約行號更新；修後的 `tests` 1445 passed（`1c527e7` 新增 18 筆）。**final fix round 2**（總覽 `e729da1` 紅、backend `fcf2ef5`、總覽 docs commit）：`/admin/product` 的 `country`、`region` 也拒絕控制字元（回 400），並釘住 keyword 首尾 `%0a`／`%09` 先 trim 回 200；修後的 `tests` 1463 passed、`e2e` 204 passed；Task 19 的乾淨環境兩次連跑**將於 final fix round 之後重跑並更新**（本報告 §0、§3.3 的 1631 為 Task 19 當時的值） |
+| 審查 | Task 0–18 依計畫標記雙審（reviewer-opus＋reviewer-fable 平行、互不看對方結果），Task 3、19 單審；幾乎每個 Task 都有至少一輪修正（Task 14 共 8 輪，是鎖模式與結帳預鎖的取捨，見 §1.8、§1.14），逐 Task 的輪數見 §1.14。**整條分支雙審（Task 20 Step 5，reviewer-opus 與 reviewer-fable 平行、互不看對方結果）**：opus 為 Changes requested，唯一 Important 是 `keyword=%00` 在三支後台列表（members、orders 為 P6a 新增，product 為既有）實測皆回 500（PG 22021）；fable 為 Approved（0 Critical、0 Important），Minor 為 lock-order 行號與措辭、`middlewares/admin` 既有訊息含參數名、新增表單訊息、ROLLBACK 寫法、編輯不檢查標題重複、403 不重取 permissions、`Joi.uri` 不限 scheme、刪除行程不回收圖片；兩者無衝突。使用者裁決：keyword 現在修，其餘 Minor 同輪處理或列後續（B.2）。**final fix round**（總覽 `1c527e7` 紅、backend `29f1794`、frontend `250b65e`、總覽 docs commit；其雙審結論：reviewer-opus 實測 `/admin/product` 的 `country`、`region` 遇 NUL 仍回 500，另有 B.2 #13、#20 與行號基準的文件問題，因此有 round 2）：後台三支列表的 `keyword` 拒絕控制字元（回 400）、刪除未使用的 `AdminPlaceholderPage.vue`、lock-order 與契約行號更新；修後的 `tests` 1445 passed（`1c527e7` 新增 18 筆）。**final fix round 2**（總覽 `e729da1` 紅、backend `fcf2ef5`、總覽 docs commit）：`/admin/product` 的 `country`、`region` 也拒絕控制字元（回 400），並釘住 keyword 首尾 `%0a`／`%09` 先 trim 回 200；修後的 `tests` 1463 passed、`e2e` 204 passed。**round 2b**（總覽 `fb17c15` 測試修正：後台商品列表 `country`／`region` 正常值回 200；`64a0685` 文件：更正報告 B.2 #13／#20／#26 與測試數 1463）。**範圍複審**：final fix round 2 由 reviewer-opus 做範圍複審，結論 Approved。**final fix 之後的 Task 19**：乾淨環境（`down -v`）連跑兩次皆 1667 passed、exit 0（受測版本總覽 `64a0685`、backend `fcf2ef5`、frontend `250b65e`），見本表「測試數量」列與 §3.3 |
 | 已知限制 | P6b 範圍與 `p6b=True` 的矩陣格（現為 0 格）、P6a 後續事項（後端／前端的既有行為問題）、契約其餘段落的行號為 P1 當時的值，見附錄 B |
 
 **修了幾個 bug**：§1.8 的 spec §6.1 十二個商品後台錯誤（含 PATCH 每次編輯都下架）、§1.2 換角色的 admin 歸零與併發、§1.3 解除綁定會刪掉保留中的券、§1.4 無折扣兩種寫法、§1.5 會員訂單列表總數與資料分屬兩個查詢、§1.9 刪除商品沒有交易且與購物車、收藏的競爭回 500。審查另外抓到由 P6a 自己新寫的程式或文件引入的缺陷（換角色的死鎖、結帳預鎖造成的四方環、編輯商品的錯誤路徑連線洩漏、圖片檔名截斷的 O(n²)、後台編輯 seed 的 food／hotel 行程回 400 等，見 §1.14）。
@@ -229,14 +229,14 @@ Task 0（amend 1 次）、1（1）、2（2）、3（0，單審）、4（2）、5
 
 ## 2. 權限矩陣結果表
 
-來源：`docs/reports/evidence/phase-6a/matrix.xml`（`uv run pytest tests/test_permission_matrix.py --junitxml=…`，Task 19 在乾淨環境產生；227 passed，6.82s；`test_matrix` 155 格＝31 端點 × 5 角色，每格的 `status` property 是實際回應的狀態碼）。格內為該角色打該端點「探測請求」的實際狀態碼：**403＝被權限守衛擋下（且 DB 指紋不變）**；其餘＝通過守衛後 validator／controller 的結果（400 驗證、404 查無資料、200 唯讀），該格同時斷言不是 401／403 且等於 `ENDPOINTS` 的 `passed`。「無 token」欄：`test_matrix_requires_token[<端點>]` 31 個案例全數通過（斷言 `status_code == 401`；xml 沒有為這些案例記錄狀態碼，所以格內寫 `401` 的意思是「斷言 401 且通過」，不是另外量到的值）。`p6b=True` 的端點：**0 支**（見 §1.14 不確定點 1）；僅 `product.detail`（隨機 uuid 仍回 200 查詢成功）與 `coupons.get`（探測請求被 validator 以 400 擋下，訊息帶 ASCII 引號與參數名）屬「只能代表守衛」的弱斷言格，分別留 P6b 的行為修正時照漂移規則更新。
+來源：`docs/reports/evidence/phase-6a/matrix-final.xml`（`uv run pytest tests/test_permission_matrix.py --junitxml=…`，final fix 之後的 Task 19 產生；227 passed，6.58s；final fix 之前的第一次 `matrix.xml` 為 227 passed、6.82s，兩份的 155 格狀態碼與 31 個「無 token」案例逐格比對完全一致，表不變；`test_matrix` 155 格＝31 端點 × 5 角色，每格的 `status` property 是實際回應的狀態碼）。格內為該角色打該端點「探測請求」的實際狀態碼：**403＝被權限守衛擋下（且 DB 指紋不變）**；其餘＝通過守衛後 validator／controller 的結果（400 驗證、404 查無資料、200 唯讀），該格同時斷言不是 401／403 且等於 `ENDPOINTS` 的 `passed`。「無 token」欄：`test_matrix_requires_token[<端點>]` 31 個案例全數通過（斷言 `status_code == 401`；xml 沒有為這些案例記錄狀態碼，所以格內寫 `401` 的意思是「斷言 401 且通過」，不是另外量到的值）。`p6b=True` 的端點：**0 支**（見 §1.14 不確定點 1）；僅 `product.detail`（隨機 uuid 仍回 200 查詢成功）與 `coupons.get`（探測請求被 validator 以 400 擋下，訊息帶 ASCII 引號與參數名）屬「只能代表守衛」的弱斷言格，分別留 P6b 的行為修正時照漂移規則更新。
 
 產生這張表的指令（不 commit 的一段 `uv run python -I -`，在專案根目錄執行，從 stdin 讀程式；本報告的表就是它的輸出）：
 
 ```
 uv run python -I - <<'PY'
 import xml.etree.ElementTree as ET
-root = ET.parse("docs/reports/evidence/phase-6a/matrix.xml").getroot()
+root = ET.parse("docs/reports/evidence/phase-6a/matrix-final.xml").getroot()
 roles = ["admin", "product_manager", "marketing", "support", "User"]
 order, cell, tok = [], {}, {}
 for tc in root.iter("testcase"):
@@ -320,16 +320,18 @@ PY
 
 | 次數 | passed | xfailed | skipped | pytest 耗時 | 牆鐘 | exit code |
 |---|---|---|---|---|---|---|
-| 乾淨環境第 1 次（`down -v` 後；[task-19-clean-ci.txt](evidence/phase-6a/task-19-clean-ci.txt)；總覽 `59f18ad`、backend `1dfe631`、frontend `93fe693`） | **1631**（1427＋204） | 0 | 0 | 362.07s | 同 pytest（外層腳本記 362s） | 0 |
-| 乾淨環境第 2 次（保留 volume） | **1631** | 0 | 0 | 357.74s | 365s | 0 |
-| 前置預跑（現有 volume，`5c28383` 前後，ledger） | 1631 | 0 | 0 | 359s（ledger） | — | 0 |
+| **final fix 之後** 乾淨環境第 1 次（`down -v` 後；[task-19-clean-ci-final.txt](evidence/phase-6a/task-19-clean-ci-final.txt)；總覽 `64a0685`、backend `fcf2ef5`、frontend `250b65e`）；summary：`1667 passed in 355.54s (0:05:55)` | **1667**（1463＋204） | 0 | 0 | 355.54s | 400s | 0 |
+| **final fix 之後** 第 2 次（保留 volume）；summary：`1667 passed in 378.62s (0:06:18)` | **1667** | 0 | 0 | 378.62s | 386s | 0 |
+| 歷史：final fix 之前的第 1 次（`down -v` 後；[task-19-clean-ci.txt](evidence/phase-6a/task-19-clean-ci.txt)；總覽 `59f18ad`、backend `1dfe631`、frontend `93fe693`） | 1631（1427＋204） | 0 | 0 | 362.07s | 同 pytest（外層腳本記 362s） | 0 |
+| 歷史：final fix 之前的第 2 次（保留 volume） | 1631 | 0 | 0 | 357.74s | 365s | 0 |
+| 歷史：前置預跑（現有 volume，`5c28383` 前後，ledger） | 1631 | 0 | 0 | 359s（ledger） | — | 0 |
 | GitHub Actions `phase-6a` 分支 | 待主對話合併、推送後補 | — | — | — | — | — |
 
-「耗時」的量法：第 1 次的 362s 與 pytest 摘要的 362.07s 是同一個數字；第 2 次的 365s 是外層腳本量到的牆鐘時間，pytest 自己報的是 357.74s，兩者不同（`task-19-clean-ci.txt` 的 Task 20 補註）。Task 19 的乾淨環境 flyway 啟動紀錄（`Empty Schema` → V1…V8 → `Successfully applied 10 migrations … now at version v8`）也在該補註內。`matrix.xml` 的 `hostname` 是產生這份 junit 的主機名稱，照實保留。
+「耗時」的量法：final fix 之後兩次的「pytest 耗時」抄 pytest summary 行，「牆鐘」是外層腳本量到的時間（400s、386s），兩者不同。final 證據檔記錄：`down -v` 後 volume 與 `compose ps -a` 為空、volume 重建時間 2026-12-03T11:14:39Z、flyway 紀錄 `Empty Schema` → V1…V8 → `Successfully applied 10 migrations … now at version v8`，第 2 次為 `Schema "public" is up to date`（volume 時間不變）；兩次結束後 DB 無 `p3-` 行程與測試前綴使用者殘留、`uploads/products` 無 `p3*`。`userProfile` 頭像檔第 1 次後 5 個、第 2 次後 10 個（既有頭像測試不清理，見 B.2 #16）。final fix 之前第 1 次的 362s 與 pytest 摘要的 362.07s 是同一個數字，第 2 次的 365s 是外層牆鐘、pytest 報 357.74s（`task-19-clean-ci.txt` 的 Task 20 補註）。`matrix.xml` 的 `hostname` 是產生這份 junit 的主機名稱，照實保留。
 
-**Task 19 的數字以上為 `1dfe631`／`93fe693` 當時的值；final fix round（backend `29f1794`、frontend `250b65e`）與 round 2（backend `fcf2ef5`）之後將重跑乾淨環境兩次並更新此表。** final fix round 的本機執行：`tests` 1445 passed（`1c527e7` 前 1427，新增 `tests/test_admin_keyword_control_chars.py` 18 筆）。round 2 的本機執行（backend `fcf2ef5`）：`tests` 1463 passed（新增 18 筆：country／region 8 筆紅燈轉綠、keyword 首尾空白 trim 9 筆回歸、country／region 正常值回 200 一筆〔總覽 `fb17c15`〕）、`e2e` 204 passed。
+**final fix 之前的 Task 19（1631）保留為歷史；最終結果為 final fix 之後重跑的兩次連跑 1667 passed。** final fix round 的本機執行：`tests` 1445 passed（`1c527e7` 前 1427，新增 `tests/test_admin_keyword_control_chars.py` 18 筆）。round 2 的本機執行（backend `fcf2ef5`）：`tests` 1463 passed（新增 18 筆：country／region 8 筆紅燈轉綠、keyword 首尾空白 trim 9 筆回歸、country／region 正常值回 200 一筆〔總覽 `fb17c15`〕）、`e2e` 204 passed。
 
-測試數量變化：**959 → 1631**，淨增 672（`tests/` 844 → 1427 ＝ 新檔 557＋既有檔新增 26；`e2e/` 115 → 204 ＝ 新檔 83＋既有檔新增 6）。各 Task 結束時 ledger 記錄的 passed 數（僅供參考）：Task 2 fix round 1：1053、fix round 2：1055、Task 8：1103、Task 11：1153、Task 14：1231、Task 15：1354、Task 17：1427（`tests/`）、Task 18：e2e 204。
+測試數量變化：**959 → 1667**，淨增 708（`tests/` 844 → 1463、`e2e/` 115 → 204）。final fix 之前（Task 19 當時）為 959 → 1631，淨增 672（`tests/` 844 → 1427 ＝ 新檔 557＋既有檔新增 26；`e2e/` 115 → 204 ＝ 新檔 83＋既有檔新增 6）；final fix 兩輪再增 36 筆（`tests/` 1427 → 1463）。各 Task 結束時 ledger 記錄的 passed 數（僅供參考）：Task 2 fix round 1：1053、fix round 2：1055、Task 8：1103、Task 11：1153、Task 14：1231、Task 15：1354、Task 17：1427（`tests/`）、Task 18：e2e 204。
 
 ## 4. 操作指南
 
