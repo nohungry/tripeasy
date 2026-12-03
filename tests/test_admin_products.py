@@ -1337,18 +1337,16 @@ def test_post_add_rejects_with_same_rules(api, db, make_user, case):
 
 def _remove_upload_dir(product_name):
     """POST 成功會在 backend 容器寫 /usr/backend/uploads/products/<sanitizedName>（firebaseUpload.js:36 的規則）；精準刪掉這一個。
-    刪除前先用 test -d 確認目錄存在；不存在視為無事可做（回 False，不算失敗）：失敗案例的 400 本來就不會建目錄，
-    成功案例的圖片若是外部網址也不會建目錄，因此不存在不能當作錯誤。"""
+    同一次 exec 內先判斷再刪：目錄存在則刪除並回 True；目錄不存在回 False（不算失敗）。
+    exec 本身失敗（returncode != 0）會 assert 失敗，因此「不存在」與「執行失敗」分得開。"""
     path = "/usr/backend/uploads/products/" + re.sub(r"[^a-zA-Z0-9一-龥]", "_", product_name)
     assert path.startswith("/usr/backend/uploads/products/p3_"), path
-    exists = subprocess.run(["docker", "compose", "exec", "-T", "backend", "test", "-d", path],
-                            cwd=ROOT, capture_output=True, text=True, timeout=30)
-    if exists.returncode != 0:
-        return False
-    proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", "--", path],
+    script = 'if [ -d "$1" ]; then rm -rf -- "$1"; echo __REMOVED__; else echo __NO_DIR__; fi'
+    proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "sh", "-c", script, "_", path],
                           cwd=ROOT, capture_output=True, text=True, timeout=30)
     assert proc.returncode == 0, proc.stderr
-    return True
+    assert ("__REMOVED__" in proc.stdout) != ("__NO_DIR__" in proc.stdout), proc.stdout
+    return "__REMOVED__" in proc.stdout
 
 
 def test_post_add_accepts_room_title_100_chars(api, db, make_user):
@@ -1356,8 +1354,10 @@ def test_post_add_accepts_room_title_100_chars(api, db, make_user):
     h = _admin(make_user)
     room = {"title": "房" * 100, "capacity": 2, "room_count": 1, "image": "https://img.example.com/r.jpg", "image_desc": "說明"}
     fields = _post_fields("hotel", product_hotel=json.dumps({"facility_desc": "設施", "rooms": [room]}))
+    created = False
     try:
         r = _post(api, h, fields)
+        created = r.status_code == 201
         assert r.status_code == 201, r.text
         assert db.execute(
             "SELECT count(*) FROM hotel_room hr JOIN hotel h ON h.hotel_id = hr.hotel_id JOIN tour t ON t.tour_id = h.tour_id "
@@ -1365,7 +1365,9 @@ def test_post_add_accepts_room_title_100_chars(api, db, make_user):
     finally:
         for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
             delete_tour(db, str(tid))
-        _remove_upload_dir(fields["product_name"])
+        removed = _remove_upload_dir(fields["product_name"])
+        if created:  # 只有 201 才斷言，避免蓋掉原本的失敗
+            assert removed, "201 之後應該有上傳目錄可刪"
 
 
 def test_room_title_100_chars_can_be_added_to_cart(api, db, make_user, make_tour):

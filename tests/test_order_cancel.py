@@ -33,6 +33,17 @@ DENIED = "您沒有權限進行此操作"
 STAFF_ROLES = ["admin", "product_manager", "marketing", "support"]
 
 
+def _trade_limit_seconds():
+    """比照 backend utils/trade.js:7-10、:138-140：值不合法、為 0 或負數退回 600，其餘夾在 60–900。"""
+    try:
+        value = float(os.environ.get("NEWEBPAY_TRADE_LIMIT_SECONDS", ""))
+    except ValueError:
+        value = 0.0
+    if not (value > 0 and value != float("inf")):
+        value = 600.0
+    return int(min(max(value, 60), 900))
+
+
 def member_cancel(api, user, order_id):
     return api.post(f"{MEMBER}/{order_id}/cancel", headers=auth_header(user), timeout=10)
 
@@ -149,7 +160,7 @@ def test_cancel_after_attempt_deadline_then_notify_does_not_revive(api, db, make
     db.execute("UPDATE user_level SET travel_point = 100 WHERE user_id = %s", (user["user_id"],))
     _, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user)
     mon, amt, _ = start_payment(api, user, order_id)
-    past_deadline = int(os.environ.get("NEWEBPAY_TRADE_LIMIT_SECONDS", "600")) + 100
+    past_deadline = _trade_limit_seconds() + 100
     db.execute(
         "UPDATE payment SET created_at = now() - make_interval(secs => %s) WHERE order_id = %s",
         (past_deadline, order_id),
