@@ -1,0 +1,386 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+cachedir: .pytest_cache
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 388 items / 151 deselected / 237 selected
+
+tests/test_admin_products.py::test_upload_images_returns_urls FAILED     [  0%]
+tests/test_admin_products.py::test_upload_11_images_is_400 FAILED        [  0%]
+tests/test_admin_products.py::test_upload_10_images_is_201 FAILED        [  1%]
+tests/test_admin_products.py::test_upload_6mb_is_400 FAILED              [  1%]
+tests/test_admin_products.py::test_upload_non_image_is_400 FAILED        [  2%]
+tests/test_admin_products.py::test_upload_without_files_is_400 FAILED    [  2%]
+tests/test_admin_products.py::test_upload_wrong_field_name_is_400 FAILED [  2%]
+tests/test_admin_products.py::test_upload_filename_cannot_escape_images_dir FAILED [  3%]
+tests/test_admin_products.py::test_upload_images_denied_role_writes_nothing FAILED [  3%]
+tests/test_admin_products.py::test_add_product_extra_file_is_400 FAILED  [  4%]
+tests/test_permission_matrix.py::test_matrix[admin-members.list] PASSED  [  4%]
+tests/test_permission_matrix.py::test_matrix[admin-members.detail] PASSED [  5%]
+tests/test_permission_matrix.py::test_matrix[admin-members.search] PASSED [  5%]
+tests/test_permission_matrix.py::test_matrix[admin-members.roles] PASSED [  5%]
+tests/test_permission_matrix.py::test_matrix[admin-members.coupons] PASSED [  6%]
+tests/test_permission_matrix.py::test_matrix[admin-members.unbind] PASSED [  6%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.post] PASSED [  7%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.get] PASSED [  7%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.patch] PASSED [  8%]
+tests/test_permission_matrix.py::test_matrix[admin-changeinfo.delete] PASSED [  8%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.refund] PASSED [  8%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.list] PASSED   [  9%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.detail] PASSED [  9%]
+tests/test_permission_matrix.py::test_matrix[admin-orders.cancel] PASSED [ 10%]
+tests/test_permission_matrix.py::test_matrix[admin-product.add] PASSED   [ 10%]
+tests/test_permission_matrix.py::test_matrix[admin-product.images] FAILED [ 10%]
+tests/test_permission_matrix.py::test_matrix[admin-product.list] PASSED  [ 11%]
+tests/test_permission_matrix.py::test_matrix[admin-product.detail] PASSED [ 11%]
+tests/test_permission_matrix.py::test_matrix[admin-product.status] PASSED [ 12%]
+tests/test_permission_matrix.py::test_matrix[admin-product.patch] PASSED [ 12%]
+tests/test_permission_matrix.py::test_matrix[admin-product.delete] PASSED [ 13%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.get] PASSED [ 13%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.upsert] PASSED [ 13%]
+tests/test_permission_matrix.py::test_matrix[admin-promotions.delete] PASSED [ 14%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.get] PASSED   [ 14%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.detail] PASSED [ 15%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.post] PASSED  [ 15%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.update] PASSED [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.expiry] PASSED [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.delete] PASSED [ 16%]
+tests/test_permission_matrix.py::test_matrix[admin-coupons.assign] PASSED [ 17%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.list] PASSED [ 17%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.detail] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.search] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.roles] PASSED [ 18%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.coupons] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[product_manager-members.unbind] PASSED [ 19%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.post] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.get] PASSED [ 20%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.patch] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[product_manager-changeinfo.delete] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.refund] PASSED [ 21%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.list] PASSED [ 22%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.detail] PASSED [ 22%]
+tests/test_permission_matrix.py::test_matrix[product_manager-orders.cancel] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.add] PASSED [ 23%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.images] FAILED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.list] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.detail] PASSED [ 24%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.status] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.patch] PASSED [ 25%]
+tests/test_permission_matrix.py::test_matrix[product_manager-product.delete] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.get] PASSED [ 26%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.upsert] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-promotions.delete] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.get] PASSED [ 27%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.detail] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.post] PASSED [ 28%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.update] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.expiry] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.delete] PASSED [ 29%]
+tests/test_permission_matrix.py::test_matrix[product_manager-coupons.assign] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.list] PASSED [ 30%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.detail] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.search] PASSED [ 31%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.roles] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.coupons] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[marketing-members.unbind] PASSED [ 32%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.post] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.get] PASSED [ 33%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.patch] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[marketing-changeinfo.delete] PASSED [ 34%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.refund] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.list] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.detail] PASSED [ 35%]
+tests/test_permission_matrix.py::test_matrix[marketing-orders.cancel] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.add] PASSED [ 36%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.images] FAILED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.list] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.detail] PASSED [ 37%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.status] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.patch] PASSED [ 38%]
+tests/test_permission_matrix.py::test_matrix[marketing-product.delete] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.get] PASSED [ 39%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.upsert] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-promotions.delete] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.get] PASSED [ 40%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.detail] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.post] PASSED [ 41%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.update] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.expiry] PASSED [ 42%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.delete] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[marketing-coupons.assign] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[support-members.list] PASSED [ 43%]
+tests/test_permission_matrix.py::test_matrix[support-members.detail] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[support-members.search] PASSED [ 44%]
+tests/test_permission_matrix.py::test_matrix[support-members.roles] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[support-members.coupons] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[support-members.unbind] PASSED [ 45%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.post] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.get] PASSED [ 46%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.patch] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-changeinfo.delete] PASSED [ 47%]
+tests/test_permission_matrix.py::test_matrix[support-orders.refund] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-orders.list] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-orders.detail] PASSED [ 48%]
+tests/test_permission_matrix.py::test_matrix[support-orders.cancel] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-product.add] PASSED [ 49%]
+tests/test_permission_matrix.py::test_matrix[support-product.images] FAILED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-product.list] PASSED [ 50%]
+tests/test_permission_matrix.py::test_matrix[support-product.detail] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-product.status] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-product.patch] PASSED [ 51%]
+tests/test_permission_matrix.py::test_matrix[support-product.delete] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.get] PASSED [ 52%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.upsert] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-promotions.delete] PASSED [ 53%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.get] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.detail] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.post] PASSED [ 54%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.update] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.expiry] PASSED [ 55%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.delete] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[support-coupons.assign] PASSED [ 56%]
+tests/test_permission_matrix.py::test_matrix[User-members.list] PASSED   [ 56%]
+tests/test_permission_matrix.py::test_matrix[User-members.detail] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-members.search] PASSED [ 57%]
+tests/test_permission_matrix.py::test_matrix[User-members.roles] PASSED  [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-members.coupons] PASSED [ 58%]
+tests/test_permission_matrix.py::test_matrix[User-members.unbind] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.post] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.get] PASSED [ 59%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.patch] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-changeinfo.delete] PASSED [ 60%]
+tests/test_permission_matrix.py::test_matrix[User-orders.refund] PASSED  [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-orders.list] PASSED    [ 61%]
+tests/test_permission_matrix.py::test_matrix[User-orders.detail] PASSED  [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-orders.cancel] PASSED  [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-product.add] PASSED    [ 62%]
+tests/test_permission_matrix.py::test_matrix[User-product.images] FAILED [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-product.list] PASSED   [ 63%]
+tests/test_permission_matrix.py::test_matrix[User-product.detail] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-product.status] PASSED [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-product.patch] PASSED  [ 64%]
+tests/test_permission_matrix.py::test_matrix[User-product.delete] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.get] PASSED [ 65%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.upsert] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-promotions.delete] PASSED [ 66%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.get] PASSED    [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.detail] PASSED [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.post] PASSED   [ 67%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.update] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.expiry] PASSED [ 68%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.delete] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix[User-coupons.assign] PASSED [ 69%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.list] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.detail] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.search] PASSED [ 70%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.roles] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.coupons] PASSED [ 71%]
+tests/test_permission_matrix.py::test_matrix_requires_token[members.unbind] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.post] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.get] PASSED [ 72%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.patch] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[changeinfo.delete] PASSED [ 73%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.refund] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.list] PASSED [ 74%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.detail] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[orders.cancel] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.add] PASSED [ 75%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.images] FAILED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.list] PASSED [ 76%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.detail] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.status] PASSED [ 77%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.patch] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[product.delete] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.get] PASSED [ 78%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.upsert] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[promotions.delete] PASSED [ 79%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.get] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.detail] PASSED [ 80%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.post] PASSED [ 81%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.update] PASSED [ 81%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.expiry] PASSED [ 81%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.delete] PASSED [ 82%]
+tests/test_permission_matrix.py::test_matrix_requires_token[coupons.assign] PASSED [ 82%]
+tests/test_permission_matrix.py::test_matrix_covers_every_admin_route FAILED [ 83%]
+tests/test_permission_matrix.py::test_require_permission_without_perms_throws_at_startup PASSED [ 83%]
+tests/test_permission_matrix.py::test_upload_listing_ignores_compose_warnings_but_not_find_errors PASSED [ 83%]
+tests/test_permission_matrix.py::test_upload_listing_does_not_swallow_find_errors PASSED [ 84%]
+tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/add] PASSED [ 84%]
+tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/images] FAILED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-product_manager] PASSED [ 85%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-marketing] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/info-support] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-product_manager] PASSED [ 86%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-marketing] PASSED [ 87%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/info-support] PASSED [ 87%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-product_manager] PASSED [ 88%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-marketing] PASSED [ 88%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[PATCH-/api/v1/user/userinfo/avatar-support] PASSED [ 89%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-product_manager] PASSED [ 89%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-marketing] PASSED [ 89%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/userinfo/pointslevel-support] PASSED [ 90%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-product_manager] PASSED [ 90%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-marketing] PASSED [ 91%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/orders-support] PASSED [ 91%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-product_manager] PASSED [ 91%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-marketing] PASSED [ 92%]
+tests/test_permission_matrix.py::test_staff_roles_rejected_by_member_apis[GET-/api/v1/user/trade/cart/list-support] PASSED [ 92%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-members.roles] PASSED [ 93%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-members.roles] PASSED [ 93%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-members.roles] PASSED [ 94%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-members.roles] PASSED [ 94%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.refund] PASSED [ 94%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.refund] PASSED [ 95%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.refund] PASSED [ 95%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[product_manager-orders.cancel] PASSED [ 96%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-orders.cancel] PASSED [ 96%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-orders.cancel] PASSED [ 97%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.delete] PASSED [ 97%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.delete] PASSED [ 97%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.delete] PASSED [ 98%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[marketing-product.status] PASSED [ 98%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[support-product.status] PASSED [ 99%]
+tests/test_permission_matrix.py::test_denied_valid_request_changes_nothing[User-product.status] PASSED [ 99%]
+tests/test_permission_matrix.py::test_demoted_support_old_token_refund_is_403 PASSED [100%]
+
+=================================== FAILURES ===================================
+_______________________ test_upload_images_returns_urls ________________________
+tests/test_admin_products.py:1534: in test_upload_images_returns_urls
+    assert r.status_code == 201, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 201
+E    +  where 404 = <Response [404]>.status_code
+_________________________ test_upload_11_images_is_400 _________________________
+tests/test_admin_products.py:1555: in test_upload_11_images_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_________________________ test_upload_10_images_is_201 _________________________
+tests/test_admin_products.py:1565: in test_upload_10_images_is_201
+    assert r.status_code == 201, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 201
+E    +  where 404 = <Response [404]>.status_code
+____________________________ test_upload_6mb_is_400 ____________________________
+tests/test_admin_products.py:1576: in test_upload_6mb_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_________________________ test_upload_non_image_is_400 _________________________
+tests/test_admin_products.py:1583: in test_upload_non_image_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_______________________ test_upload_without_files_is_400 _______________________
+tests/test_admin_products.py:1590: in test_upload_without_files_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_upload_wrong_field_name_is_400 ______________________
+tests/test_admin_products.py:1600: in test_upload_wrong_field_name_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+________________ test_upload_filename_cannot_escape_images_dir _________________
+tests/test_admin_products.py:1610: in test_upload_filename_cannot_escape_images_dir
+    assert r.status_code == 201, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 201
+E    +  where 404 = <Response [404]>.status_code
+________________ test_upload_images_denied_role_writes_nothing _________________
+tests/test_admin_products.py:1626: in test_upload_images_denied_role_writes_nothing
+    assert r.status_code == 403, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+______________________ test_add_product_extra_file_is_400 ______________________
+tests/test_admin_products.py:1645: in test_add_product_extra_file_is_400
+    assert r.json()["message"] == "一次最多上傳 10 張圖片"
+E   AssertionError: assert '不支援的檔案欄位' == '一次最多上傳 10 張圖片'
+E     
+E     - 一次最多上傳 10 張圖片
+E     + 不支援的檔案欄位
+______________________ test_matrix[admin-product.images] _______________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == ep.passed, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+E    +  and   400 = Endpoint(id='product.images', method='POST', path='/product/images', perm='product:write', passed=400, json=None, params=None, p6b=False, files={'x': (None, '1')}).passed
+_________________ test_matrix[product_manager-product.images] __________________
+tests/test_permission_matrix.py:129: in test_matrix
+    assert r.status_code == ep.passed, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 400
+E    +  where 404 = <Response [404]>.status_code
+E    +  and   400 = Endpoint(id='product.images', method='POST', path='/product/images', perm='product:write', passed=400, json=None, params=None, p6b=False, files={'x': (None, '1')}).passed
+____________________ test_matrix[marketing-product.images] _____________________
+tests/test_permission_matrix.py:131: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix[support-product.images] ______________________
+tests/test_permission_matrix.py:131: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+_______________________ test_matrix[User-product.images] _______________________
+tests/test_permission_matrix.py:131: in test_matrix
+    assert r.status_code == 403, (r.status_code, r.text)
+E   AssertionError: (404, '{"status":"false","message":"找不到此網站"}')
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+__________________ test_matrix_requires_token[product.images] __________________
+tests/test_permission_matrix.py:139: in test_matrix_requires_token
+    assert r.status_code == 401, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 401
+E    +  where 404 = <Response [404]>.status_code
+_____________________ test_matrix_covers_every_admin_route _____________________
+tests/test_permission_matrix.py:172: in test_matrix_covers_every_admin_route
+    assert routes == matrix, (sorted(routes - matrix), sorted(matrix - routes))
+E   AssertionError: ([], [('POST', '/product/images')])
+E   assert {('DELETE', '...e-info'), ...} == {('DELETE', '...e-info'), ...}
+E     
+E     Extra items in the right set:
+E     ('POST', '/product/images')
+E     
+E     Full diff:
+E       {
+E           (...
+E     
+E     ...Full output truncated (124 lines hidden), use '-vv' to show
+____________ test_upload_guard_runs_before_multer[/product/images] _____________
+tests/test_permission_matrix.py:257: in test_upload_guard_runs_before_multer
+    assert r.status_code == 403, r.text
+E   AssertionError: {"status":"false","message":"找不到此網站"}
+E   assert 404 == 403
+E    +  where 404 = <Response [404]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_upload_images_returns_urls - Assert...
+FAILED tests/test_admin_products.py::test_upload_11_images_is_400 - Assertion...
+FAILED tests/test_admin_products.py::test_upload_10_images_is_201 - Assertion...
+FAILED tests/test_admin_products.py::test_upload_6mb_is_400 - AssertionError:...
+FAILED tests/test_admin_products.py::test_upload_non_image_is_400 - Assertion...
+FAILED tests/test_admin_products.py::test_upload_without_files_is_400 - Asser...
+FAILED tests/test_admin_products.py::test_upload_wrong_field_name_is_400 - As...
+FAILED tests/test_admin_products.py::test_upload_filename_cannot_escape_images_dir
+FAILED tests/test_admin_products.py::test_upload_images_denied_role_writes_nothing
+FAILED tests/test_admin_products.py::test_add_product_extra_file_is_400 - Ass...
+FAILED tests/test_permission_matrix.py::test_matrix[admin-product.images] - A...
+FAILED tests/test_permission_matrix.py::test_matrix[product_manager-product.images]
+FAILED tests/test_permission_matrix.py::test_matrix[marketing-product.images]
+FAILED tests/test_permission_matrix.py::test_matrix[support-product.images]
+FAILED tests/test_permission_matrix.py::test_matrix[User-product.images] - As...
+FAILED tests/test_permission_matrix.py::test_matrix_requires_token[product.images]
+FAILED tests/test_permission_matrix.py::test_matrix_covers_every_admin_route
+FAILED tests/test_permission_matrix.py::test_upload_guard_runs_before_multer[/product/images]
+================ 18 failed, 219 passed, 151 deselected in 6.50s ================

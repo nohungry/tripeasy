@@ -8,8 +8,9 @@ from concurrent.futures import ThreadPoolExecutor
 
 import psycopg
 import pytest
+import requests
 
-from conftest import ROOT, _db_params, auth_header, delete_tour, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
+from conftest import API_BASE, ROOT, _db_params, auth_header, delete_tour, remove_uploaded_file, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
 from dbfactory import insert
 
 ADMIN = "/api/v1/admin/product"
@@ -1507,3 +1508,143 @@ def test_patch_waits_on_hotel_room_lock_then_succeeds(api, db, make_user, make_t
         pool.shutdown(wait=False)
     assert r.status_code == 200, r.text
     assert db.execute("SELECT room_count FROM hotel_room WHERE hotel_room_id = %s", (rooms[0]["hotel_room_id"],)).fetchone()[0] == 11
+
+
+# ---- Task 17：圖片上傳 API（POST /product/images）與 /add 的檔案數量上限
+
+IMAGES = f"{ADMIN}/images"
+PNG_HEAD = b"\x89PNG\r\n\x1a\n"
+
+
+def _images_files(names_and_bodies, field="images", mimetype="image/png"):
+    return [(field, (name, body, mimetype)) for name, body in names_and_bodies]
+
+
+def _upload_images(api, headers, files):
+    return api.post(IMAGES, headers=headers, files=files, timeout=30)
+
+
+def test_upload_images_returns_urls(api, make_user):
+    h = _admin(make_user)
+    tag = _tag()
+    bodies = [(f"p3-{tag}-a.png", PNG_HEAD + b"first-" + tag.encode()), (f"p3-{tag}-b.png", PNG_HEAD + b"second-" + tag.encode())]
+    urls = []
+    try:
+        r = _upload_images(api, h, _images_files(bodies))
+        assert r.status_code == 201, r.text
+        body = r.json()
+        assert body["message"] == "上傳成功"
+        urls = [d["url"] for d in body["data"]]
+        assert len(urls) == 2 and all(set(d) == {"url"} for d in body["data"])
+        for url, (name, content) in zip(urls, bodies):  # 順序同上傳順序
+            assert url.startswith(f"{API_BASE}/uploads/products/images/"), url
+            assert name in url, url
+            got = requests.get(url, timeout=10)
+            assert got.status_code == 200
+            assert got.content == content
+    finally:
+        for url in urls:
+            remove_uploaded_file(url)
+
+
+def test_upload_11_images_is_400(api, make_user):
+    h = _admin(make_user)
+    tag = _tag()
+    files = _images_files([(f"p3-{tag}-{i}.png", PNG_HEAD + bytes([i])) for i in range(11)])
+    r = _upload_images(api, h, files)
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "一次最多上傳 10 張圖片"
+
+
+def test_upload_10_images_is_201(api, make_user):
+    h = _admin(make_user)
+    tag = _tag()
+    urls = []
+    try:
+        r = _upload_images(api, h, _images_files([(f"p3-{tag}-{i}.png", PNG_HEAD + bytes([i])) for i in range(10)]))
+        assert r.status_code == 201, r.text
+        urls = [d["url"] for d in r.json()["data"]]
+        assert len(urls) == 10
+    finally:
+        for url in urls:
+            remove_uploaded_file(url)
+
+
+def test_upload_6mb_is_400(api, make_user):
+    h = _admin(make_user)
+    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-big.png", PNG_HEAD + b"\0" * (6 * 1024 * 1024))]))
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "圖片太大，請小於 5MB"
+
+
+def test_upload_non_image_is_400(api, make_user):
+    h = _admin(make_user)
+    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-x.txt", b"hello")], mimetype="text/plain"))
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "只允許上傳圖片格式"
+
+
+def test_upload_without_files_is_400(api, make_user):
+    h = _admin(make_user)
+    r = _upload_images(api, h, {"x": (None, "1")})  # multipart 但沒有檔案
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "請選擇要上傳的圖片"
+    r = api.post(IMAGES, headers=h, json={})  # 不是 multipart
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "請選擇要上傳的圖片"
+
+
+def test_upload_wrong_field_name_is_400(api, make_user):
+    h = _admin(make_user)
+    r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-a.png", PNG_HEAD)], field="photos"))
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == "不支援的檔案欄位"
+
+
+def test_upload_filename_cannot_escape_images_dir(api, make_user):
+    h = _admin(make_user)
+    tag = _tag()
+    urls = []
+    try:
+        r = _upload_images(api, h, _images_files([(f"../../p3-{tag}-x.png", PNG_HEAD + b"x"), (f"a/../..\\p3-{tag}-y.png", PNG_HEAD + b"y")]))
+        assert r.status_code == 201, r.text
+        urls = [d["url"] for d in r.json()["data"]]
+        for url in urls:
+            assert url.startswith(f"{API_BASE}/uploads/products/images/"), url
+            path = url[len(API_BASE):]
+            assert ".." not in path.split("/")
+            assert requests.get(url, timeout=10).status_code == 200
+    finally:
+        for url in urls:
+            remove_uploaded_file(url)
+
+
+def test_upload_images_denied_role_writes_nothing(api, make_user):
+    """沒有 product:write 的角色送有效圖片：403，且沒有檔案被寫入（守衛在 multer 之前）。"""
+    r = _upload_images(api, auth_header(make_user(role="marketing")), _images_files([(f"p3-{_tag()}-a.png", PNG_HEAD)]))
+    try:
+        assert r.status_code == 403, r.text
+        assert r.json()["message"] == "您沒有權限進行此操作"
+    finally:
+        if r.status_code == 201:  # 守衛失效時才會走到：清掉寫入的檔案
+            for d in r.json()["data"]:
+                remove_uploaded_file(d["url"])
+
+
+def test_add_product_extra_file_is_400(api, db, make_user):
+    """回歸：/add 在十個欄位之外多送一個檔 → 400。files 上限（10）由 busboy 在第 11 個檔觸發 LIMIT_FILE_COUNT，與欄位 maxCount 無關。"""
+    h = _admin(make_user)
+    fields = _post_fields("travel")
+    images = ["product_cover_image", *[f"product_img{i}" for i in range(1, 7)], *[f"feature_img{i}" for i in range(1, 4)]]
+    files = [(k, (None, v)) for k, v in fields.items()]
+    files += [(k, (f"{k}.png", PNG_HEAD, "image/png")) for k in images]
+    files.append(("extra_img", ("extra.png", PNG_HEAD, "image/png")))
+    try:
+        r = api.post(f"{ADMIN}/add", headers=h, files=files, timeout=20)
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == "一次最多上傳 10 張圖片"
+    finally:
+        # 上限失效時 POST 會成功寫入 tour 與上傳目錄：一併清掉
+        for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
+            delete_tour(db, str(tid))
+        _remove_upload_dir(fields["product_name"])

@@ -49,6 +49,7 @@ ENDPOINTS: list[Endpoint] = [
     Endpoint("orders.detail", "GET", "/orders/{uuid}", "order:read", 404),  # 查無此訂單項目
     Endpoint("orders.cancel", "POST", "/orders/{uuid}/cancel", "order:cancel", 404),  # Task 12：查無此訂單項目
     Endpoint("product.add", "POST", "/product/add", "product:write", 400, files={"x": (None, "1")}),  # 請提供以下圖片: ...
+    Endpoint("product.images", "POST", "/product/images", "product:write", 400, files={"x": (None, "1")}),  # Task 17：請選擇要上傳的圖片
     Endpoint("product.list", "GET", "/product", "product:read", 200, params={"page": 1, "limit": 1}),
     Endpoint("product.detail", "GET", "/product/{uuid}", "product:read", 200),  # 隨機 uuid 仍回 200 查詢成功
     Endpoint("product.status", "PATCH", "/product/status", "product:write", 400, json={}),  # 欄位未填寫正確
@@ -236,13 +237,22 @@ def test_upload_listing_does_not_swallow_find_errors(monkeypatch):
         _uploaded_files()
 
 
-@pytest.mark.parametrize("path", ["/product/add"])  # Task 17 加 /product/images
+UPLOAD_GUARD_FILES = {
+    "/product/add": [
+        ("product_cover_image", ("a.txt", b"not an image", "text/plain")),
+        ("product_img1", ("big.png", BIG_PNG, "image/png")),
+    ],
+    "/product/images": [
+        ("images", ("a.txt", b"not an image", "text/plain")),
+        ("images", ("big.png", BIG_PNG, "image/png")),
+    ],
+}
+
+
+@pytest.mark.parametrize("path", list(UPLOAD_GUARD_FILES))
 def test_upload_guard_runs_before_multer(api, role_users, path):
     before = _uploaded_files()
-    files = {
-        "product_cover_image": ("a.txt", b"not an image", "text/plain"),
-        "product_img1": ("big.png", BIG_PNG, "image/png"),
-    }
+    files = UPLOAD_GUARD_FILES[path]
     r = api.post(f"{ADMIN}{path}", headers=auth_header(role_users["marketing"]), files=files)
     assert r.status_code == 403, r.text
     assert r.json()["message"] == DENIED_MSG

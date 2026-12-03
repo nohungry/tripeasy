@@ -5,6 +5,7 @@ import hmac
 import importlib.util
 import json
 import os
+import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -35,6 +36,22 @@ def load_build_seed():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+UPLOAD_ROOT_IN_CONTAINER = "/usr/backend/uploads/"
+
+
+def remove_uploaded_file(url: str) -> None:
+    """由上傳回應的 url 推出 backend 容器內的路徑並精準刪除這一個檔案（不用 sh -c、不用 glob）。"""
+    from urllib.parse import unquote, urlparse
+
+    rel = unquote(urlparse(url).path)
+    assert rel.startswith("/uploads/products/images/") and ".." not in rel.split("/"), rel
+    path = UPLOAD_ROOT_IN_CONTAINER + rel[len("/uploads/"):]
+    assert path.startswith(UPLOAD_ROOT_IN_CONTAINER + "products/images/"), path
+    proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "rm", "-f", "--", path],
+                          cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert proc.returncode == 0, proc.stderr
 
 
 class Api(requests.Session):
