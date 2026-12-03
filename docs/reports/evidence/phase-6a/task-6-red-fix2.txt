@@ -12,3 +12,7 @@ FAILED tests/test_admin_members.py::test_target_is_locked_in_same_ordered_pass
 
 ## 還原並重建後 10 次 test_target_is_locked_in_same_ordered_pass
      10 1 passed
+
+## Task 20 補註（2026-12-03T17:04:02+0800；只加註，上方原始輸出不改）
+- 第 3 行「（突變確認：roles.js 內含 "ORDER BY user_id FOR" 的行數 = 0）」放在「2b 重產（含 ctid 前提）正常程式 10 次」段底下，位置放錯：該行是下一段「突變：拿掉 ORDER BY user_id」的確認（拿掉 `ORDER BY user_id` 之後，`utils/roles.js` 內不再有含 `ORDER BY user_id FOR` 的行），不是正常程式的結果；正常程式那段的結果就是 `10 1 passed`。
+- 來源：reviewer-opus 對 Task 6 fix round 2b 的範圍複審意見（SDD ledger，不在 repo 內）。
