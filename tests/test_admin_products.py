@@ -5,6 +5,7 @@ import re
 import subprocess
 import uuid
 from concurrent.futures import ThreadPoolExecutor
+from urllib.parse import unquote
 
 import psycopg
 import pytest
@@ -12,6 +13,7 @@ import requests
 
 from conftest import API_BASE, ROOT, _db_params, auth_header, delete_tour, remove_uploaded_file, reversed_physical_order, wait_until_blocked_by, TEST_TOUR_PREFIX
 from dbfactory import insert
+from test_permission_matrix import _uploaded_files
 
 ADMIN = "/api/v1/admin/product"
 STATUS = f"{ADMIN}/status"
@@ -1531,6 +1533,28 @@ def _remove_uploaded(r):
             remove_uploaded_file(d["url"])
 
 
+KEY_RE = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}_\d{2}_\d{2}\.\d{3}Z-(\d+)-(.+)", re.S)
+
+
+def _assert_key(url, i, name):
+    """url 的最後一段必須是 <ISO 時間>-<序號>-<名稱>（safeKey 會把時間裡的 : 換成 _）；同時驗時間戳、序號與名稱。"""
+    last = unquote(url.rsplit("/", 1)[1])
+    m = KEY_RE.fullmatch(last)
+    assert m, (url, last)
+    assert int(m[1]) == i and m[2] == name, (url, i, name, last)
+
+
+def _raw_multipart(files):
+    """瀏覽器的送法：filename 是原始 UTF-8 bytes（requests 預設會改用 filename*=，不是瀏覽器的做法）。files: [(field, filename, mimetype, body)]。"""
+    out = b""
+    for field, filename, mimetype, body in files:
+        out += b'--XXB\r\nContent-Disposition: form-data; name="' + field.encode() + b'"; filename="' + filename.encode("utf-8")
+        out += b'"\r\nContent-Type: ' + mimetype.encode() + b"\r\n\r\n" + body + b"\r\n"
+    return out + b"--XXB--\r\n"
+
+
+RAW_HEADERS = {"Content-Type": "multipart/form-data; boundary=XXB"}
+
 def test_upload_images_returns_urls(api, make_user):
     h = _admin(make_user)
     tag = _tag()
@@ -1543,9 +1567,9 @@ def test_upload_images_returns_urls(api, make_user):
         assert body["message"] == "上傳成功"
         urls = [d["url"] for d in body["data"]]
         assert len(urls) == 2 and all(set(d) == {"url"} for d in body["data"])
-        for url, (name, content) in zip(urls, bodies):  # 順序同上傳順序
+        for i, (url, (name, content)) in enumerate(zip(urls, bodies)):  # 順序同上傳順序
             assert url.startswith(f"{API_BASE}/uploads/products/images/"), url
-            assert name in url, url
+            _assert_key(url, i, name)
             got = requests.get(url, timeout=10)
             assert got.status_code == 200
             assert got.content == content
@@ -1629,8 +1653,9 @@ def test_upload_filename_cannot_escape_images_dir(api, make_user):
         r = _upload_images(api, h, _images_files([(f"../../p3-{tag}-x.png", PNG_HEAD + b"x"), (f"a/../..\\p3-{tag}-y.png", PNG_HEAD + b"y")]))
         assert r.status_code == 201, r.text
         urls = [d["url"] for d in r.json()["data"]]
-        for url in urls:
+        for i, (url, name) in enumerate(zip(urls, [f"p3-{tag}-x.png", f"p3-{tag}-y.png"])):
             assert url.startswith(f"{API_BASE}/uploads/products/images/"), url
+            _assert_key(url, i, name)
             path = url[len(API_BASE):]
             assert ".." not in path.split("/")
             assert requests.get(url, timeout=10).status_code == 200
@@ -1640,12 +1665,173 @@ def test_upload_filename_cannot_escape_images_dir(api, make_user):
 
 def test_upload_images_denied_role_writes_nothing(api, make_user):
     """沒有 product:write 的角色送有效圖片：403，且沒有檔案被寫入（守衛在 multer 之前）。"""
+    before = _uploaded_files()
     r = _upload_images(api, auth_header(make_user(role="marketing")), _images_files([(f"p3-{_tag()}-a.png", PNG_HEAD)]))
     try:
         assert r.status_code == 403, r.text
         assert r.json()["message"] == "您沒有權限進行此操作"
+        assert _uploaded_files() == before
     finally:
         _remove_uploaded(r)  # 守衛失效時才會有檔案
+
+
+def test_upload_same_name_files_do_not_overwrite(api, make_user):
+    """同一請求內同名、內容不同的兩張圖：key 帶序號，兩個網址不同，各自取回自己的內容。"""
+    h = _admin(make_user)
+    name = f"p3-{_tag()}-same.png"
+    bodies = [PNG_HEAD + b"first", PNG_HEAD + b"second"]
+    r = None
+    try:
+        r = _upload_images(api, h, _images_files([(name, b) for b in bodies]))
+        assert r.status_code == 201, r.text
+        urls = [d["url"] for d in r.json()["data"]]
+        assert len(set(urls)) == 2, urls
+        for i, (url, content) in enumerate(zip(urls, bodies)):
+            _assert_key(url, i, name)
+            got = requests.get(url, timeout=10)
+            assert got.status_code == 200 and got.content == content
+    finally:
+        _remove_uploaded(r)
+
+
+def test_upload_just_under_5mb_is_201(api, make_user):
+    h = _admin(make_user)
+    body = PNG_HEAD + b"\0" * (5 * 1024 * 1024 - 1024 - len(PNG_HEAD))
+    r = None
+    try:
+        r = _upload_images(api, h, _images_files([(f"p3-{_tag()}-near5mb.png", body)]))
+        assert r.status_code == 201, r.text
+        got = requests.get(r.json()["data"][0]["url"], timeout=30)
+        assert got.status_code == 200 and got.content == body
+    finally:
+        _remove_uploaded(r)
+
+
+def test_upload_chinese_filename_is_kept(api, make_user):
+    """瀏覽器送 filename="風景.png"（原始 UTF-8 bytes）：multer 預設以 latin1 解碼，url 不可變成一串底線。"""
+    h = _admin(make_user)
+    name = f"p3-{_tag()}-風景.png"
+    body = PNG_HEAD + b"cn"
+    r = None
+    try:
+        r = api.post(IMAGES, headers={**h, **RAW_HEADERS}, data=_raw_multipart([("images", name, "image/png", body)]))
+        assert r.status_code == 201, r.text
+        url = r.json()["data"][0]["url"]
+        _assert_key(url, 0, name)
+        got = requests.get(url, timeout=10)
+        assert got.status_code == 200 and got.content == body
+    finally:
+        _remove_uploaded(r)
+
+
+@pytest.mark.parametrize("stem", ["L" * 260, "景" * 100], ids=["ascii-260", "cjk-300-bytes"])
+def test_upload_long_filename_is_truncated_not_500(api, make_user, stem):
+    """超長檔名：截斷檔名主體並保留副檔名，回 201，url 最後一段（UTF-8）不超過 255 bytes。"""
+    h = _admin(make_user)
+    r = None
+    try:
+        r = api.post(IMAGES, headers={**h, **RAW_HEADERS}, data=_raw_multipart([("images", f"p3-{_tag()}-{stem}.png", "image/png", PNG_HEAD + b"long")]))
+        assert r.status_code == 201, r.text
+        url = r.json()["data"][0]["url"]
+        last = unquote(url.rsplit("/", 1)[1])
+        assert len(last.encode("utf-8")) <= 255, len(last.encode("utf-8"))
+        assert last.endswith(".png") and KEY_RE.fullmatch(last), last
+        assert requests.get(url, timeout=10).status_code == 200
+    finally:
+        _remove_uploaded(r)
+
+
+MALFORMED_MESSAGE = "上傳資料格式不正確"
+
+
+@pytest.mark.parametrize("path", ["/images", "/add"])
+def test_multipart_without_boundary_is_400(api, make_user, path):
+    r = api.post(f"{ADMIN}{path}", headers={**_admin(make_user), "Content-Type": "multipart/form-data"}, data=b"abc")
+    assert r.status_code == 400, r.text
+    assert r.json()["message"] == MALFORMED_MESSAGE
+
+
+@pytest.mark.parametrize("path", ["/images", "/add"])
+def test_truncated_multipart_is_400(api, make_user, path):
+    """body 在檔案內容中途結束（沒有結尾的 boundary）。"""
+    field = "images" if path == "/images" else "product_cover_image"
+    body = _raw_multipart([(field, "p3-truncated.png", "image/png", PNG_HEAD + b"abc")])
+    body = body[: body.index(b"abc") + 3]
+    before = _uploaded_files()
+    r = api.post(f"{ADMIN}{path}", headers={**_admin(make_user), **RAW_HEADERS}, data=body)
+    try:
+        assert r.status_code == 400, r.text
+        assert r.json()["message"] == MALFORMED_MESSAGE
+        assert _uploaded_files() == before
+    finally:
+        _remove_uploaded(r)
+
+
+# controller 的單元層級測試：在 backend 容器內用假的 storage 與 res 直接呼叫 post_productImages
+CONTROLLER_HARNESS = r"""
+const storage = require('/usr/backend/src/utils/storage');
+const { post_productImages } = require('/usr/backend/src/controllers/product.js');
+(async () => {
+  const uploaded = [], removed = [];
+  storage.upload = async (buffer, key) => {
+    if (cfg.failAt === uploaded.length) throw new Error('disk full');
+    uploaded.push(key);
+    return 'http://x/uploads/' + key;
+  };
+  storage.remove = async (url) => {
+    removed.push(url);
+    if (cfg.removeFails) throw new Error('remove failed');
+  };
+  const req = { files: cfg.names.map((n) => ({ originalname: n, buffer: Buffer.from('x'), mimetype: 'image/png' })) };
+  const out = { status: null, nextError: null };
+  const res = { status(s) { out.status = s; return this; }, json(b) { out.body = b; } };
+  await post_productImages(req, res, (e) => { out.nextError = e && e.message; });
+  out.uploaded = uploaded;
+  out.removed = removed;
+  console.log(JSON.stringify(out));
+  process.exit(0);
+})();
+"""
+
+
+def _run_controller(**cfg):
+    script = f"const cfg = {json.dumps(cfg)};\n" + CONTROLLER_HARNESS
+    proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "node", "-e", script], cwd=ROOT, capture_output=True, text=True, timeout=60)
+    assert proc.returncode == 0, proc.stderr
+    return json.loads(proc.stdout.strip().splitlines()[-1])
+
+
+@pytest.mark.parametrize("remove_fails", [False, True], ids=["remove-ok", "remove-fails"])
+def test_post_product_images_removes_written_files_on_failure(remove_fails):
+    """第 3 張寫入失敗：前兩張已寫入的檔案逐一回收；回收本身失敗只記 log，不蓋掉原本的錯誤。"""
+    out = _run_controller(names=["a.png", "b.png", "c.png"], failAt=2, removeFails=remove_fails)
+    assert out["status"] is None
+    assert out["nextError"] == "disk full"
+    assert len(out["uploaded"]) == 2
+    assert out["removed"] == ["http://x/uploads/" + k for k in out["uploaded"]]
+
+
+@pytest.mark.parametrize(
+    "original, expected",
+    [
+        ("../../x.png", "x.png"),
+        ("a\\b\\c.png", "c.png"),
+        ("dir/sub/d.png", "d.png"),
+        ("e\x00\x1f\x7f.png", "e.png"),
+        ("a/..", "image"),
+        ("..", "image"),
+        ("\x01\x02", "image"),
+        ("", "image"),
+    ],
+)
+def test_post_product_images_sanitizes_original_name(original, expected):
+    """controller 自己取 basename、去掉 / \\ 與控制字元，空名稱給預設名稱（不依賴 busboy 的行為）。"""
+    out = _run_controller(names=[original])
+    assert out["status"] == 201, out
+    parts = out["uploaded"][0].split("/")
+    assert parts[:2] == ["products", "images"] and len(parts) == 3, out["uploaded"]
+    m = re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z-0-(.*)", parts[2], re.S)
+    assert m and m[1] == expected, (parts[2], expected)
 
 
 def test_add_product_extra_file_is_400(api, db, make_user):

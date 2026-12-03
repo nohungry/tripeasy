@@ -1,0 +1,151 @@
+....F......F.F.FFFFFFFFFFFFFFFFF...........                              [100%]
+=================================== FAILURES ===================================
+_______________________ test_upload_images_returns_urls ________________________
+tests/test_admin_products.py:1572: in test_upload_images_returns_urls
+    _assert_key(url, i, name)
+tests/test_admin_products.py:1543: in _assert_key
+    assert m, (url, last)
+E   AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_20_12.240Z-p3-5075a352-a.png', '2026-12-03T04_20_12.240Z-p3-5075a352-a.png')
+E   assert None
+________________ test_upload_filename_cannot_escape_images_dir _________________
+tests/test_admin_products.py:1658: in test_upload_filename_cannot_escape_images_dir
+    _assert_key(url, i, name)
+tests/test_admin_products.py:1543: in _assert_key
+    assert m, (url, last)
+E   AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_20_14.734Z-p3-bce25c7f-x.png', '2026-12-03T04_20_14.734Z-p3-bce25c7f-x.png')
+E   assert None
+_________________ test_upload_same_name_files_do_not_overwrite _________________
+tests/test_admin_products.py:1690: in test_upload_same_name_files_do_not_overwrite
+    _assert_key(url, i, name)
+tests/test_admin_products.py:1543: in _assert_key
+    assert m, (url, last)
+E   AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_20_15.628Z-p3-5eada509-same.png', '2026-12-03T04_20_15.628Z-p3-5eada509-same.png')
+E   assert None
+_____________________ test_upload_chinese_filename_is_kept _____________________
+tests/test_admin_products.py:1720: in test_upload_chinese_filename_is_kept
+    _assert_key(url, 0, name)
+tests/test_admin_products.py:1543: in _assert_key
+    assert m, (url, last)
+E   AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_20_16.345Z-p3-8aa59c5f-______.png', '2026-12-03T04_20_16.345Z-p3-8aa59c5f-______.png')
+E   assert None
+__________ test_upload_long_filename_is_truncated_not_500[ascii-260] ___________
+tests/test_admin_products.py:1734: in test_upload_long_filename_is_truncated_not_500
+    assert r.status_code == 201, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 201
+E    +  where 500 = <Response [500]>.status_code
+________ test_upload_long_filename_is_truncated_not_500[cjk-300-bytes] _________
+tests/test_admin_products.py:1734: in test_upload_long_filename_is_truncated_not_500
+    assert r.status_code == 201, r.text
+E   AssertionError: {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 201
+E    +  where 500 = <Response [500]>.status_code
+_______________ test_multipart_without_boundary_is_400[/images] ________________
+tests/test_admin_products.py:1750: in test_multipart_without_boundary_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"Multipart: Boundary not found"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_________________ test_multipart_without_boundary_is_400[/add] _________________
+tests/test_admin_products.py:1750: in test_multipart_without_boundary_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"Multipart: Boundary not found"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___________________ test_truncated_multipart_is_400[/images] ___________________
+tests/test_admin_products.py:1763: in test_truncated_multipart_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"Unexpected end of form"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____________________ test_truncated_multipart_is_400[/add] _____________________
+tests/test_admin_products.py:1763: in test_truncated_multipart_is_400
+    assert r.status_code == 400, r.text
+E   AssertionError: {"status":"error","message":"Unexpected end of form"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_____ test_post_product_images_removes_written_files_on_failure[remove-ok] _____
+tests/test_admin_products.py:1811: in test_post_product_images_removes_written_files_on_failure
+    assert out["removed"] == ["http://x/uploads/" + k for k in out["uploaded"]]
+E   AssertionError: assert [] == ['http://x/up...7.629Z-b.png']
+E     
+E     Right contains 2 more items, first extra item: 'http://x/uploads/products/images/2026-12-03T04:20:17.625Z-a.png'
+E     Use -v to get more diff
+___ test_post_product_images_removes_written_files_on_failure[remove-fails] ____
+tests/test_admin_products.py:1811: in test_post_product_images_removes_written_files_on_failure
+    assert out["removed"] == ["http://x/uploads/" + k for k in out["uploaded"]]
+E   AssertionError: assert [] == ['http://x/up...7.889Z-b.png']
+E     
+E     Right contains 2 more items, first extra item: 'http://x/uploads/products/images/2026-12-03T04:20:17.888Z-a.png'
+E     Use -v to get more diff
+_____ test_post_product_images_sanitizes_original_name[../../x.png-x.png] ______
+tests/test_admin_products.py:1832: in test_post_product_images_sanitizes_original_name
+    assert parts[:2] == ["products", "images"] and len(parts) == 3, out["uploaded"]
+E   AssertionError: ['products/images/2026-12-03T04:20:18.151Z-../../x.png']
+E   assert (['products', 'images'] == ['products', 'images']
+E     
+E     Use -v to get more diff and 5 == 3)
+E    +  where 5 = len(['products', 'images', '2026-12-03T04:20:18.151Z-..', '..', 'x.png'])
+_____ test_post_product_images_sanitizes_original_name[a\\b\\c.png-c.png] ______
+tests/test_admin_products.py:1834: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:20:18.414Z-a\\b\\c.png', 'c.png')
+E   assert (None)
+____ test_post_product_images_sanitizes_original_name[dir/sub/d.png-d.png] _____
+tests/test_admin_products.py:1832: in test_post_product_images_sanitizes_original_name
+    assert parts[:2] == ["products", "images"] and len(parts) == 3, out["uploaded"]
+E   AssertionError: ['products/images/2026-12-03T04:20:18.673Z-dir/sub/d.png']
+E   assert (['products', 'images'] == ['products', 'images']
+E     
+E     Use -v to get more diff and 5 == 3)
+E    +  where 5 = len(['products', 'images', '2026-12-03T04:20:18.673Z-dir', 'sub', 'd.png'])
+__ test_post_product_images_sanitizes_original_name[e\x00\x1f\x7f.png-e.png] ___
+tests/test_admin_products.py:1834: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:20:18.937Z-e\x00\x1f\x7f.png', 'e.png')
+E   assert (None)
+_________ test_post_product_images_sanitizes_original_name[a/..-image] _________
+tests/test_admin_products.py:1832: in test_post_product_images_sanitizes_original_name
+    assert parts[:2] == ["products", "images"] and len(parts) == 3, out["uploaded"]
+E   AssertionError: ['products/images/2026-12-03T04:20:19.204Z-a/..']
+E   assert (['products', 'images'] == ['products', 'images']
+E     
+E     Use -v to get more diff and 4 == 3)
+E    +  where 4 = len(['products', 'images', '2026-12-03T04:20:19.204Z-a', '..'])
+__________ test_post_product_images_sanitizes_original_name[..-image] __________
+tests/test_admin_products.py:1834: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:20:19.464Z-..', 'image')
+E   assert (None)
+_______ test_post_product_images_sanitizes_original_name[\x01\x02-image] _______
+tests/test_admin_products.py:1834: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:20:19.735Z-\x01\x02', 'image')
+E   assert (None)
+___________ test_post_product_images_sanitizes_original_name[-image] ___________
+tests/test_admin_products.py:1834: in test_post_product_images_sanitizes_original_name
+    assert m and m[1] == expected, (parts[2], expected)
+E   AssertionError: ('2026-12-03T04:20:20.001Z-', 'image')
+E   assert (None)
+=========================== short test summary info ============================
+FAILED tests/test_admin_products.py::test_upload_images_returns_urls - Assert...
+FAILED tests/test_admin_products.py::test_upload_filename_cannot_escape_images_dir
+FAILED tests/test_admin_products.py::test_upload_same_name_files_do_not_overwrite
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[ascii-260]
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[cjk-300-bytes]
+FAILED tests/test_admin_products.py::test_multipart_without_boundary_is_400[/images]
+FAILED tests/test_admin_products.py::test_multipart_without_boundary_is_400[/add]
+FAILED tests/test_admin_products.py::test_truncated_multipart_is_400[/images]
+FAILED tests/test_admin_products.py::test_truncated_multipart_is_400[/add] - ...
+FAILED tests/test_admin_products.py::test_post_product_images_removes_written_files_on_failure[remove-ok]
+FAILED tests/test_admin_products.py::test_post_product_images_removes_written_files_on_failure[remove-fails]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[../../x.png-x.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\\b\\c.png-c.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[dir/sub/d.png-d.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[e\x00\x1f\x7f.png-e.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a/..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\x01\x02-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[-image]
+20 failed, 23 passed, 364 deselected in 9.73s
