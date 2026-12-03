@@ -55,7 +55,7 @@
 | 取消訂單訊息 | 成功 200 `訂單已取消`；查無或非本人 404 `查無此訂單項目`；狀態不符 409 `只有待付款的訂單可以取消`；逾時 409 `訂單已逾時`；付款進行中 409 `付款處理中，請稍後再試` |
 | 解除綁定訊息 | 成功 200 `解除綁定成功`（沿用）；已使用或保留中 409 `只能解除未使用的優惠券` |
 | 商品訊息 | 上架 200 `上架成功`、下架 200 `下架成功`；編輯 200 `更新成功`；刪除 200 `刪除成功`、被擋 409 `行程已被訂單、購物車、評論或秘境分享引用，請改用下架`；查無 404 `查無此項目`；房型不屬於該飯店 404 `查無此房型`；改既有房型名稱 400 `既有房型的名稱不可修改`；改類型 400 `「大分類」與「小分類」不可修改`；子資料與小分類不符 400 `「小分類」與填寫的內容不符` |
-| 圖片上傳 | `POST /api/v1/admin/product/images`，欄位 `images`，最多 10 張、每張 5MB；成功 201 `上傳成功`、`dbdata = [{ url }]`；沒有檔案 400 `請選擇要上傳的圖片`；超過張數 400 `一次最多上傳 10 張圖片`；過大 400 `圖片太大，請小於 5MB`（沿用）；非圖片 400 `只允許上傳圖片格式`（沿用）；儲存 key `products/images/<ISO 時間>-<原檔名>` |
+| 圖片上傳 | `POST /api/v1/admin/product/images`，欄位 `images`，最多 10 張、每張 5MB；成功 201 `上傳成功`、`dbdata = [{ url }]`；沒有檔案 400 `請選擇要上傳的圖片`；超過張數 400 `一次最多上傳 10 張圖片`；過大 400 `圖片太大，請小於 5MB`（沿用）；非圖片 400 `只允許上傳圖片格式`（沿用）；儲存 key `products/images/<ISO 時間>-<序號>-<原檔名>（序號為本次請求從 0 起算的索引，原檔名經 controller 清理、超長截斷）` |
 | 刪除競爭 | `POST /user/trade/cart/:tour_id` 遇 23503（`cart_item_tour_id_fkey`）→ 404 `查無此旅遊項目`；`POST /user/collection/info/:tour_id` 遇 23503（`favorite_tour_id_fkey`，Task 0 確認名稱）→ 404 `查無此旅遊項目`（沿用該端點既有的「行程不存在」訊息，spec §13 第 5 點） |
 | 前端路由 | `/admin/manage/dashboard`（`dashboard`）、`products`（`adminProducts`，`product:read`）、`products/new`（`adminProductNew`，`product:write`）、`products/:tour_id/edit`（`adminProductEdit`，`product:write`）、`orders`（`adminOrders`，`order:read`）、`orders/:order_id`（`adminOrderDetail`，`order:read`）、`members`（`adminMembers`，`member:read`）、`members/:user_id`（`adminMemberDetail`，`member:read`）；`website`、`service` 為 `meta.roles: ['admin']` 且不在選單；`role` 改 redirect 到 `adminMembers` |
 | 前端 testid | `admin-menu-<dashboard|products|orders|members>`、`admin-current-role`、`header-admin-link`、`admin-product-row`、`admin-order-row`、`admin-member-row`、`admin-order-detail`、`order-cancel-button` |
@@ -478,7 +478,7 @@
 
 **Interfaces:**
 - Produces（`productImagesUpload()`）：`upload.array('images', 10)` 同一個 multer 設定（memoryStorage、5MB、`image/*`）；計畫只釘可觀察的結果：第 11 張 → 400 `一次最多上傳 10 張圖片`（對應哪個 multer 錯誤碼由實作者查原始碼對照）；沒有檔案 → 400 `請選擇要上傳的圖片`。
-- Produces（`post_productImages`）：逐張 `storage.upload(file.buffer, 'products/images/<ISO>-<originalname>', file.mimetype)`（`utils/storage`），201 `上傳成功`、`dbdata = [{ url }]`（順序同上傳順序）。
+- Produces（`post_productImages`）：逐張 `storage.upload(file.buffer, 'products/images/<ISO>-<i>-<originalname>'（i 為本次請求的序號，從 0 起算；originalname 經 controller 清理）, file.mimetype)`（`utils/storage`），201 `上傳成功`、`dbdata = [{ url }]`（順序同上傳順序）。
 
 - [ ] **Step 1: 寫紅燈測試**：`test_upload_images_returns_urls`（兩張 PNG → 201、兩個網址 `GET` 都 200 且內容相同）；`test_upload_11_images_is_400`；`test_upload_6mb_is_400`；`test_upload_non_image_is_400`；`test_upload_without_files_is_400`；`test_add_product_extra_file_is_400`（回歸測試：`/add` 在 10 個欄位之外多送一個檔 → 400；第 11 點是設定與註解一致；`fields` 各 `maxCount: 1` 時 `files` 上限能否單獨觸發，由實作者對照 multer 原始碼確認，能觸發就補一支「11 個檔 → 400」的測試，不能就在 ledger 照實記錄、由審查確認 `files: 10` 與註解相符）。矩陣：加 `product.images`（探測不帶檔案，`passed=400`），上傳守衛測試加此路徑。
 - [ ] **Step 2: 跑紅燈**：`uv run pytest tests/test_admin_products.py tests/test_permission_matrix.py -k "upload or images or matrix" -v --tb=short`。預期紅：`/product/images` 不存在（`/:tour_id` 以外的 POST 回 404）、矩陣涵蓋測試與 `product.images` 列；`test_add_product_extra_file_is_400` 為回歸測試。存 `task-17-red.txt`，commit 總覽 `test: 商品圖片上傳 API、上傳數量上限 🔴`。

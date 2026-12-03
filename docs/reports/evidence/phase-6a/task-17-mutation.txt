@@ -140,3 +140,93 @@ tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","
 tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","message":"請選擇要上傳的圖片"}')
 tests/test_permission_matrix.py:131: AssertionError: (400, '{"status":"failed","message":"請選擇要上傳的圖片"}')
 tests/test_permission_matrix.py:257: AssertionError: {"status":"failed","message":"只允許上傳圖片格式"}
+
+===== Fix round 1 =====
+(每項突變後以 docker compose up -d --build --wait backend 重建，跑 -k "upload or images or extra_file or truncated or boundary or sanitizes"，--tb=line；每次還原 git checkout -- src。)
+
+## F1 拿掉 key 的序號
+tests/test_admin_products.py:1543: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_27_22.600Z-p3-8af83ec0-a.png', '2026-12-03T04_27_22.600Z-p3-8af83ec0-a.png')
+tests/test_admin_products.py:1543: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_27_24.837Z-p3-8f2ca7b9-x.png', '2026-12-03T04_27_24.837Z-p3-8f2ca7b9-x.png')
+tests/test_admin_products.py:1543: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_27_25.520Z-p3-c97c2a31-same.png', '2026-12-03T04_27_25.520Z-p3-c97c2a31-same.png')
+tests/test_admin_products.py:1543: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_27_26.113Z-p3-5c31f5a2-%E9%A2%A8%E6%99%AF.png', '2026-12-03T04_27_26.113Z-p3-5c31f5a2-風景.png')
+tests/test_admin_products.py:1738: AssertionError: 2026-12-03T04_27_26.298Z-p3-84eaecb4-LLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLLL.png
+tests/test_admin_products.py:1738: AssertionError: 2026-12-03T04_27_26.472Z-p3-9bbcc581-景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景景.png
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:28.086Z-x.png', 'x.png')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:28.290Z-c.png', 'c.png')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:28.489Z-d.png', 'd.png')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:28.708Z-e.png', 'e.png')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:28.906Z-image', 'image')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:29.135Z-image', 'image')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:29.349Z-image', 'image')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:27:29.537Z-image', 'image')
+FAILED tests/test_admin_products.py::test_upload_images_returns_urls - Assert...
+FAILED tests/test_admin_products.py::test_upload_filename_cannot_escape_images_dir
+FAILED tests/test_admin_products.py::test_upload_same_name_files_do_not_overwrite
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[ascii-260]
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[cjk-300-bytes]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[../../x.png-x.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\\b\\c.png-c.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[dir/sub/d.png-d.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[e\x00\x1f\x7f.png-e.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a/..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\x01\x02-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[-image]
+14 failed, 29 passed, 364 deselected in 8.59s
+
+## F2 格式錯誤不轉 400（走 next(err) → 500）
+tests/test_admin_products.py:1750: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_admin_products.py:1750: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_admin_products.py:1763: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_admin_products.py:1763: AssertionError: {"status":"error","message":"伺服器錯誤"}
+FAILED tests/test_admin_products.py::test_multipart_without_boundary_is_400[/images]
+FAILED tests/test_admin_products.py::test_multipart_without_boundary_is_400[/add]
+FAILED tests/test_admin_products.py::test_truncated_multipart_is_400[/images]
+FAILED tests/test_admin_products.py::test_truncated_multipart_is_400[/add] - ...
+4 failed, 39 passed, 364 deselected in 8.90s
+
+## F3 拿掉失敗時的回收
+tests/test_admin_products.py:1811: AssertionError: assert [] == ['http://x/up...780Z-1-b.png']
+tests/test_admin_products.py:1811: AssertionError: assert [] == ['http://x/up...987Z-1-b.png']
+FAILED tests/test_admin_products.py::test_post_product_images_removes_written_files_on_failure[remove-ok]
+FAILED tests/test_admin_products.py::test_post_product_images_removes_written_files_on_failure[remove-fails]
+2 failed, 41 passed, 364 deselected in 9.07s
+
+## F4 不清理 originalname（直接用原名）
+tests/test_admin_products.py:1544: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_28_31.444Z-0-p3-d40e1013-______.png', 0, 'p3-d40e1013-風景.png', '2026-12-03T04_28_31.444Z-0-p3-d40e1013-______.png')
+tests/test_admin_products.py:1832: AssertionError: ['products/images/2026-12-03T04:28:33.376Z-0-../../x.png']
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:28:33.581Z-0-a\\b\\c.png', 'c.png')
+tests/test_admin_products.py:1832: AssertionError: ['products/images/2026-12-03T04:28:33.779Z-0-dir/sub/d.png']
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:28:33.993Z-0-e\x00\x1f\x7f.png', 'e.png')
+tests/test_admin_products.py:1832: AssertionError: ['products/images/2026-12-03T04:28:34.209Z-0-a/..']
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:28:34.419Z-0-..', 'image')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:28:34.624Z-0-\x01\x02', 'image')
+tests/test_admin_products.py:1834: AssertionError: ('2026-12-03T04:28:34.839Z-0-', 'image')
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[../../x.png-x.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a\\b\\c.png-c.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[dir/sub/d.png-d.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[e\x00\x1f\x7f.png-e.png]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[a/..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[..-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[\x01\x02-image]
+FAILED tests/test_admin_products.py::test_post_product_images_sanitizes_original_name[-image]
+9 failed, 34 passed, 364 deselected in 8.92s
+
+## F5 不還原 UTF-8（拿掉 latin1 解碼）
+tests/test_admin_products.py:1544: AssertionError: ('http://localhost:3000/uploads/products/images/2026-12-03T04_28_51.010Z-0-p3-dd92c3ce-______.png', 0, 'p3-dd92c3ce-風景.png', '2026-12-03T04_28_51.010Z-0-p3-dd92c3ce-______.png')
+FAILED tests/test_admin_products.py::test_upload_chinese_filename_is_kept - A...
+1 failed, 42 passed, 364 deselected in 9.00s
+
+## F6 不限制檔名長度
+tests/test_admin_products.py:1734: AssertionError: {"status":"error","message":"伺服器錯誤"}
+tests/test_admin_products.py:1734: AssertionError: {"status":"error","message":"伺服器錯誤"}
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[ascii-260]
+FAILED tests/test_admin_products.py::test_upload_long_filename_is_truncated_not_500[cjk-300-bytes]
+2 failed, 41 passed, 364 deselected in 8.64s
+
+## F7 fileSize 上限降到 4MB（5MB-1KB 正向測試）
+tests/test_admin_products.py:1703: AssertionError: {"status":"failed","message":"圖片太大，請小於 5MB"}
+FAILED tests/test_admin_products.py::test_upload_just_under_5mb_is_201 - Asse...
+1 failed, 42 passed, 364 deselected in 8.85s

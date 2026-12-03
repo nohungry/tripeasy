@@ -1,0 +1,5 @@
+Task 17 fix round 1 綠燈（backend e37b587、總覽 bb02f86 + conftest 清理 fixture）
+uv run pytest tests -q            -> 1412 passed in 107.55s
+uv run pytest e2e -q              -> 181 passed in 207.35s
+-k "upload or images or extra_file or truncated or boundary or sanitizes" -> 43 passed
+跑完後 /usr/backend/uploads：seed、userProfile（products/ 不存在）；find -name 'p3*' 無結果
