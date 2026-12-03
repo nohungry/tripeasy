@@ -6,6 +6,7 @@
 斷言「不存在」前先等載入完成才會出現的錨點；篩選清空後要斷言該次請求是 200 且不帶空字串參數。
 """
 
+import contextlib
 import datetime
 import json
 import os
@@ -560,8 +561,16 @@ def test_add_food_hotel_product(page: Page, db, make_user, upload_tag, item):
             _fill_hotel_section(page, upload_tag)
         else:
             _fill_food_section(page)
-        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
+        # 房型圖的 201 回應在點擊當下就用 expect_response 取得、當場讀出本文（換頁之後回應本文可能已不可讀）
+        img_wait = (
+            page.expect_response(_is_product_request("POST", "/admin/product/images"))
+            if item == "hotel" else contextlib.nullcontext()
+        )
+        img_status, img_body = None, None
+        with img_wait as img, page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
             page.get_by_role("button", name="儲存", exact=True).click()
+            if item == "hotel":
+                img_status, img_body = img.value.status, img.value.json()
         assert add.value.status == 201, add.value.text()
         tour_id = _tour_id_by_title(db, title)
         assert tour_id is not None
@@ -576,8 +585,8 @@ def test_add_food_hotel_product(page: Page, db, make_user, upload_tag, item):
             assert url.endswith(f"-{upload_tag}.png"), url
             # 房型圖網址就是 /product/images 的 201 回應（不是別處來的字串）
             assert len(images) == 1
-            assert images[0].status == 201, images[0].text()
-            assert images[0].json()["data"][0]["url"] == url
+            assert img_status == 201, img_body
+            assert img_body["data"][0]["url"] == url
             row = db.execute(
                 "SELECT r.title, r.capacity, r.room_count, r.image FROM hotel_room r JOIN hotel h USING (hotel_id) WHERE h.tour_id = %s",
                 (tour_id,),
@@ -659,9 +668,12 @@ def test_add_switching_item_back_and_forth_does_not_upload_old_room_file(page: P
         page.get_by_label("小分類", exact=True).select_option(value="hotel")
         expect(page.get_by_test_id("file-room-0")).to_have_count(1)
         assert page.get_by_test_id("file-room-0").evaluate("el => el.files.length") == 0  # 畫面上沒有選檔
-        with page.expect_response(_is_product_request("POST", "/admin/product/add")):
+        with page.expect_response(_is_product_request("POST", "/admin/product/add")) as add:
             page.get_by_role("button", name="儲存", exact=True).click()
         assert uploads == []  # 畫面沒有檔案，就不能上傳舊檔
+        # 房型圖沒有檔案也沒有網址：後端以 400 拒絕（不是靜默成功）
+        assert add.value.status == 400, add.value.text()
+        assert add.value.json()["message"] == "「image」不可為空"
         rooms = json.loads(_multipart_field(captured["body"], "product_hotel"))["rooms"]
         assert [r.get("image") or "" for r in rooms] == [""]
     finally:

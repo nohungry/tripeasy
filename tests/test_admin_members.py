@@ -127,7 +127,7 @@ def test_members_keyword_underscore_is_literal(api, db, make_user):
 
 
 def test_members_keyword_backslash_is_literal(api, db, make_user):
-    """回歸測試：實作已跳脫反斜線（未跳脫時結尾的 \\ 會讓 LIKE 報錯成 500）；鑑別力由突變 (b) 證明。"""
+    """回歸測試：實作已跳脫反斜線（未跳脫時 \\ 會被 LIKE 當成跳脫字元，實際行為是 200 查無資料，不是 500）；鑑別力由突變 (b) 證明。"""
     admin = make_user(role="admin")
     tag = uuid.uuid4().hex[:8]
     a, b = make_user(), make_user()

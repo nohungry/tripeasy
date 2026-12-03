@@ -1,4 +1,5 @@
 """P6a Task 12：手動取消待付款訂單（會員 POST /user/orders/:id/cancel、後台 POST /admin/orders/:id/cancel）。"""
+import os
 import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
@@ -143,13 +144,15 @@ def test_cancel_in_progress_is_409(api, db, make_user, make_tour, who):
 
 @pytest.mark.parametrize("who", ["member", "admin"])
 def test_cancel_after_attempt_deadline_then_notify_does_not_revive(api, db, make_user, make_tour, who):
-    """付款嘗試已超過交易時限（600 秒）就不算付款處理中：取消成功；之後的付款成功通知只記錄、不復活訂單。"""
+    """付款嘗試已超過交易時限（NEWEBPAY_TRADE_LIMIT_SECONDS，預設 600 秒）就不算付款處理中：取消成功；之後的付款成功通知只記錄、不復活訂單。"""
     user = make_user()
     db.execute("UPDATE user_level SET travel_point = 100 WHERE user_id = %s", (user["user_id"],))
     _, order_id = ready_order(api, db, make_user, make_tour, {"type": "point", "used_point": 50}, user=user)
     mon, amt, _ = start_payment(api, user, order_id)
+    past_deadline = int(os.environ.get("NEWEBPAY_TRADE_LIMIT_SECONDS", "600")) + 100
     db.execute(
-        "UPDATE payment SET created_at = now() - make_interval(secs => %s) WHERE order_id = %s", (700, order_id)
+        "UPDATE payment SET created_at = now() - make_interval(secs => %s) WHERE order_id = %s",
+        (past_deadline, order_id),
     )
     if who == "member":
         r = member_cancel(api, user, order_id)
@@ -173,7 +176,7 @@ def test_cancel_after_attempt_deadline_then_notify_does_not_revive(api, db, make
         (mon,),
     ).fetchone()
     assert (status, result_time_set) == (0, True)
-    assert info.startswith("訂單狀態 2 收到成功通知：notify="), info
+    assert info == f"訂單狀態 2 收到成功通知：notify={amt}", info
 
 
 # ---- 取消後釋放保留（spec §8 第 5 點）

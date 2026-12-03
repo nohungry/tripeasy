@@ -301,7 +301,11 @@ def test_status_waits_for_key_share_holder(api, db, make_user, make_tour):
 
 
 def test_status_locks_tours_in_id_order(api, db, make_user, make_tour):
-    """依 tour_id 遞增順序上鎖：請求卡在較大的 tour 時，較小的 tour 已被鎖住（拿掉 ORDER BY tour_id 必紅）。"""
+    """依 tour_id 遞增順序上鎖：請求卡在較大的 tour 時，較小的 tour 已被鎖住（拿掉 ORDER BY tour_id 必紅）。
+
+    鑑別力依賴 Seq Scan 計畫：沒有 ORDER BY 時要靠 Seq Scan 依實體位置（ctid）先掃到較大的 tour 才會卡住；
+    若計畫改走 index scan（依 tour_id 順序），拿掉 ORDER BY 也不會紅。
+    """
     h = _admin(make_user)
     # 前提：d（較大 id）的實體位置（ctid）在 c（較小 id）之前，沒有 ORDER BY 時 Seq Scan 會先掃到 d 而卡住
     for _ in range(60):
@@ -1325,18 +1329,26 @@ def test_post_add_rejects_with_same_rules(api, db, make_user, case):
         assert r.json()["message"] == expected
         assert db.execute("SELECT count(*) FROM tour WHERE title = %s", (fields["product_name"],)).fetchone()[0] == 0
     finally:
-        # 規則失效時 POST 會寫入 tour（測試失敗也不留殘留）；規則失效而寫入時的上傳目錄由 _remove_upload_dir 清（見成功案例）
+        # 規則失效時 POST 會寫入 tour 與上傳目錄（測試失敗也不留殘留）；正常情況（400）目錄不存在，_remove_upload_dir 直接略過
         for (tid,) in db.execute("SELECT tour_id FROM tour WHERE title = %s", (fields["product_name"],)).fetchall():
             delete_tour(db, str(tid))
+        _remove_upload_dir(fields["product_name"])
 
 
 def _remove_upload_dir(product_name):
-    """POST 成功會在 backend 容器寫 /usr/backend/uploads/products/<sanitizedName>（firebaseUpload.js:36 的規則）；精準刪掉這一個。"""
+    """POST 成功會在 backend 容器寫 /usr/backend/uploads/products/<sanitizedName>（firebaseUpload.js:36 的規則）；精準刪掉這一個。
+    刪除前先用 test -d 確認目錄存在；不存在視為無事可做（回 False，不算失敗）：失敗案例的 400 本來就不會建目錄，
+    成功案例的圖片若是外部網址也不會建目錄，因此不存在不能當作錯誤。"""
     path = "/usr/backend/uploads/products/" + re.sub(r"[^a-zA-Z0-9一-龥]", "_", product_name)
     assert path.startswith("/usr/backend/uploads/products/p3_"), path
+    exists = subprocess.run(["docker", "compose", "exec", "-T", "backend", "test", "-d", path],
+                            cwd=ROOT, capture_output=True, text=True, timeout=30)
+    if exists.returncode != 0:
+        return False
     proc = subprocess.run(["docker", "compose", "exec", "-T", "backend", "rm", "-rf", "--", path],
                           cwd=ROOT, capture_output=True, text=True, timeout=30)
     assert proc.returncode == 0, proc.stderr
+    return True
 
 
 def test_post_add_accepts_room_title_100_chars(api, db, make_user):
