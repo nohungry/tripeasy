@@ -1,0 +1,60 @@
+..................FFFFFFFF.........                                      [100%]
+=================================== FAILURES ===================================
+_ test_admin_product_country_region_control_char_is_400[%00-country-\u570b\u5bb6] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: country=%00：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_admin_product_country_region_control_char_is_400[%00-region-\u5730\u5340] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: region=%00：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_admin_product_country_region_control_char_is_400[a%00b-country-\u570b\u5bb6] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: country=a%00b：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_admin_product_country_region_control_char_is_400[a%00b-region-\u5730\u5340] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: region=a%00b：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+_ test_admin_product_country_region_control_char_is_400[%1f-country-\u570b\u5bb6] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: country=%1f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_admin_product_country_region_control_char_is_400[%1f-region-\u5730\u5340] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: region=%1f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_admin_product_country_region_control_char_is_400[%7f-country-\u570b\u5bb6] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: country=%7f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+_ test_admin_product_country_region_control_char_is_400[%7f-region-\u5730\u5340] _
+tests/test_admin_keyword_control_chars.py:39: in test_admin_product_country_region_control_char_is_400
+    assert r.status_code == 400, f"{field}={val}：{r.status_code} {r.text[:200]}"
+E   AssertionError: region=%7f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%00-country-\u570b\u5bb6]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%00-region-\u5730\u5340]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[a%00b-country-\u570b\u5bb6]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[a%00b-region-\u5730\u5340]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%1f-country-\u570b\u5bb6]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%1f-region-\u5730\u5340]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%7f-country-\u570b\u5bb6]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_product_country_region_control_char_is_400[%7f-region-\u5730\u5340]
+8 failed, 27 passed in 1.34s
