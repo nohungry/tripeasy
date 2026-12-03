@@ -1,0 +1,73 @@
+# Task 19 乾淨環境連跑兩次 (2026-12-03T16:26:55+08:00)
+HEAD 總覽=59f18ad backend=1dfe631 frontend=93fe693
+## down -v 之後 volume 狀態（過濾 tripeasy|pgdata|uploads|node_modules）
+(無相符 volume；容器 docker compose ps 為空)
+
+## Run 1 (乾淨環境)
+summary: ======================= 1631 passed in 362.07s (0:06:02) =======================
+耗時 362s (0:06:02)；exit code 0；xfailed=0 skipped=0
+### 殘留檢查
+/usr/backend/uploads:
+seed
+userProfile
+
+/usr/backend/uploads/seed:
+avatar.svg
+badge.svg
+feature.svg
+hidden.svg
+tour.svg
+
+/usr/backend/uploads/userProfile:
+2026-12-03T08_28_34.339Z-a.png
+2026-12-03T08_29_06.620Z-avatar.png
+2026-12-03T08_29_06.654Z-evil____.png
+2026-12-03T08_29_06.686Z-x.html
+2026-12-03T08_31_54.751Z-avatar.png
+uploads/products 下 p3* 數:
+0
+products 目錄不存在
+userProfile 檔案數:
+5
+DB tour title 以 p3- 開頭: 0
+DB user 測試前綴 email (p0-/e2e-/factory-…): 0
+DB 總 user=6 總 tour=23
+
+## Run 2 (保留 volume)
+summary: ======================= 1631 passed in 357.74s (0:05:57) =======================
+耗時 365s；exit code 0
+xfail/skip 字樣行數: 0
+### 殘留檢查
+/usr/backend/uploads:
+seed
+userProfile
+
+/usr/backend/uploads/seed:
+avatar.svg
+badge.svg
+feature.svg
+hidden.svg
+tour.svg
+
+/usr/backend/uploads/userProfile:
+2026-12-03T08_28_34.339Z-a.png
+2026-12-03T08_29_06.620Z-avatar.png
+2026-12-03T08_29_06.654Z-evil____.png
+2026-12-03T08_29_06.686Z-x.html
+2026-12-03T08_31_54.751Z-avatar.png
+2026-12-03T08_35_07.984Z-a.png
+2026-12-03T08_35_41.066Z-avatar.png
+2026-12-03T08_35_41.099Z-evil____.png
+2026-12-03T08_35_41.131Z-x.html
+2026-12-03T08_38_27.358Z-avatar.png
+uploads/products 下 p3* 數:
+0
+products 目錄不存在
+userProfile 檔案數:
+10
+DB tour title 以 p3- 開頭: 0
+DB user 測試前綴 email (p0-/e2e-/factory-…): 0
+DB 總 user=6 總 tour=23
+
+## 矩陣 junit
+tests/test_permission_matrix.py：227 passed（6.82s）；test_matrix 155 格皆有 status property（200:17 404:18 400:36 403:84），其餘 72 個非格子測試無此 property。
