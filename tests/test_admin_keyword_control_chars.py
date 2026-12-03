@@ -47,3 +47,21 @@ def test_admin_list_keyword_edge_whitespace_is_trimmed_ok(api, make_user, path, 
     admin = make_user(role="admin")
     r = api.get(f"{path}?keyword={kw}", headers=auth_header(admin))
     assert r.status_code == 200, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+
+
+# 正向案例：正常的國家與地區值要回 200（pattern 日後寫得過寬、把所有值都拒絕時會被抓到）。seed 唯讀。
+def test_admin_product_country_region_normal_values_ok(api, make_user, db):
+    row = db.execute(
+        "SELECT country, region FROM tour WHERE country IS NOT NULL AND region IS NOT NULL ORDER BY tour_id LIMIT 1"
+    ).fetchone()
+    assert row, "seed 應有帶國家與地區的行程"
+    country, region = row
+    admin = make_user(role="admin")
+    # 中文值：seed 沒有日本的中文資料，只驗證不被擋（200、空結果）
+    r = api.get("/api/v1/admin/product", params={"country": "日本"}, headers=auth_header(admin))
+    assert r.status_code == 200, r.text
+    # seed 實際存在的值：要查得到
+    for params in ({"country": country}, {"region": region}, {"country": country, "region": region}):
+        r = api.get("/api/v1/admin/product", params=params, headers=auth_header(admin))
+        assert r.status_code == 200, f"{params}：{r.text}"
+        assert r.json()["data"]["total"] >= 1, f"{params}：{r.text}"
