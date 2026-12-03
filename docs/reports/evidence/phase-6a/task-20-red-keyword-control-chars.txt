@@ -1,0 +1,109 @@
+FFFFFFFFFFFFFFF...                                                       [100%]
+=================================== FAILURES ===================================
+____ test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/members] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/members keyword=%00：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/orders] _____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/orders keyword=%00：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/product] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/product keyword=%00：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/members] ___
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/members keyword=a%00b：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/orders] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/orders keyword=a%00b：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/product] ___
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/product keyword=a%00b：500 {"status":"error","message":"伺服器錯誤"}
+E   assert 500 == 400
+E    +  where 500 = <Response [500]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/members] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/members keyword=%1f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/orders] _____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/orders keyword=%1f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/product] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/product keyword=%1f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/members] ___
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/members keyword=a%0ab：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/orders] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/orders keyword=a%0ab：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+___ test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/product] ___
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/product keyword=a%0ab：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/members] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/members keyword=%7f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/orders] _____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/orders keyword=%7f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+____ test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/product] ____
+tests/test_admin_keyword_control_chars.py:22: in test_admin_list_keyword_control_char_is_400
+    assert r.status_code == 400, f"{path} keyword={kw}：{r.status_code} {r.text[:200]}"
+E   AssertionError: /api/v1/admin/product keyword=%7f：200 {"status":"success","message":"查詢成功","data":{"data":[],"total":0}}
+E   assert 200 == 400
+E    +  where 200 = <Response [200]>.status_code
+=========================== short test summary info ============================
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%00-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%00b-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%1f-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[a%0ab-/api/v1/admin/product]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/members]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/orders]
+FAILED tests/test_admin_keyword_control_chars.py::test_admin_list_keyword_control_char_is_400[%7f-/api/v1/admin/product]
+15 failed, 3 passed in 1.18s
