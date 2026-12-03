@@ -1,0 +1,249 @@
+============================= test session starts ==============================
+platform linux -- Python 3.13.14, pytest-8.3.3, pluggy-1.7.0 -- .venv/bin/python
+rootdir: .
+configfile: pyproject.toml
+plugins: base-url-2.1.0, playwright-0.5.2
+collecting ... collected 9 items
+
+e2e/test_admin_products.py::test_p6a_main_flow[chromium] FAILED          [ 11%]
+e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image[chromium] FAILED [ 22%]
+e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium] FAILED [ 33%]
+e2e/test_admin_products.py::test_edit_form_shows_backend_400_message[chromium] FAILED [ 44%]
+e2e/test_admin_products.py::test_delete_blocked_product_shows_reason[chromium] FAILED [ 55%]
+e2e/test_admin_products.py::test_batch_status_buttons[chromium] FAILED   [ 66%]
+e2e/test_admin_products.py::test_products_list_filters_and_paging[chromium] FAILED [ 77%]
+e2e/test_admin_products.py::test_product_manager_sees_products_write_controls[chromium] FAILED [ 88%]
+e2e/test_admin_products.py::test_support_sees_products_read_only[chromium] FAILED [100%]
+
+=================================== FAILURES ===================================
+_________________________ test_p6a_main_flow[chromium] _________________________
+e2e/test_admin_products.py:282: in test_p6a_main_flow
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_________ test_edit_product_keeps_status_and_replaces_image[chromium] __________
+e2e/test_admin_products.py:334: in test_edit_product_keeps_status_and_replaces_image
+    _open_edit(page, tour["tour_id"], tour["title"])
+e2e/test_admin_products.py:322: in _open_edit
+    with page.expect_response(_is_product_request("GET", f"/admin/product/{tour_id}")) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_______________ test_edit_without_changes_keeps_detail[chromium] _______________
+e2e/test_admin_products.py:381: in test_edit_without_changes_keeps_detail
+    _open_edit(page, tour["tour_id"], tour["title"])
+e2e/test_admin_products.py:322: in _open_edit
+    with page.expect_response(_is_product_request("GET", f"/admin/product/{tour_id}")) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+______________ test_edit_form_shows_backend_400_message[chromium] ______________
+e2e/test_admin_products.py:395: in test_edit_form_shows_backend_400_message
+    _open_edit(page, tour["tour_id"], tour["title"])
+e2e/test_admin_products.py:322: in _open_edit
+    with page.expect_response(_is_product_request("GET", f"/admin/product/{tour_id}")) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+______________ test_delete_blocked_product_shows_reason[chromium] ______________
+e2e/test_admin_products.py:415: in test_delete_blocked_product_shows_reason
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_____________________ test_batch_status_buttons[chromium] ______________________
+e2e/test_admin_products.py:455: in test_batch_status_buttons
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_______________ test_products_list_filters_and_paging[chromium] ________________
+e2e/test_admin_products.py:490: in test_products_list_filters_and_paging
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+_________ test_product_manager_sees_products_write_controls[chromium] __________
+e2e/test_admin_products.py:545: in test_product_manager_sees_products_write_controls
+    row = _open_list_with_row(page, make_user(role="product_manager"), tour)
+e2e/test_admin_products.py:535: in _open_list_with_row
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+________________ test_support_sees_products_read_only[chromium] ________________
+e2e/test_admin_products.py:556: in test_support_sees_products_read_only
+    row = _open_list_with_row(page, make_user(role="support"), tour)
+e2e/test_admin_products.py:535: in _open_list_with_row
+    _open_list(page)
+e2e/test_admin_products.py:117: in _open_list
+    with page.expect_response(_is_list_request) as info:
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:89: in __exit__
+    self._event.value
+.venv/lib/python3.13/site-packages/playwright/_impl/_sync_base.py:54: in value
+    raise exception
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:387: in finish
+    raise e from None
+.venv/lib/python3.13/site-packages/playwright/_impl/channel_owner.py:352: in finish
+    result = await zone.run_async(lambda: awaitable)
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/zones.py:58: in run_async
+    return await func()
+.venv/lib/python3.13/site-packages/playwright/_impl/page.py:817: in result
+    result = await wait
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:201: in wait_for_promise
+    raise rewrite_error_message(
+.venv/lib/python3.13/site-packages/playwright/_impl/waiter.py:184: in wait_for_promise
+    result = await race([promise, *self._failures])
+.venv/lib/python3.13/site-packages/playwright/_impl/utils/tasks.py:131: in race
+    return winner.result()
+E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
+=========================== short test summary info ============================
+FAILED e2e/test_admin_products.py::test_p6a_main_flow[chromium] - playwright....
+FAILED e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image[chromium]
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium]
+FAILED e2e/test_admin_products.py::test_edit_form_shows_backend_400_message[chromium]
+FAILED e2e/test_admin_products.py::test_delete_blocked_product_shows_reason[chromium]
+FAILED e2e/test_admin_products.py::test_batch_status_buttons[chromium] - play...
+FAILED e2e/test_admin_products.py::test_products_list_filters_and_paging[chromium]
+FAILED e2e/test_admin_products.py::test_product_manager_sees_products_write_controls[chromium]
+FAILED e2e/test_admin_products.py::test_support_sees_products_read_only[chromium]
+========================= 9 failed in 94.05s (0:01:34) =========================

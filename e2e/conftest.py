@@ -34,6 +34,13 @@ Api = _tests_conftest.Api
 live_promotion = _tests_conftest.live_promotion
 purge_leftovers = _tests_conftest.purge_leftovers
 delete_user = _tests_conftest.delete_user
+delete_tour = _tests_conftest.delete_tour
+insert = _tests_conftest.insert
+remove_uploaded_file = _tests_conftest.remove_uploaded_file
+uploaded_files = _tests_conftest.uploaded_files
+UPLOAD_ROOT_IN_CONTAINER = _tests_conftest.UPLOAD_ROOT_IN_CONTAINER
+# session 結束時用 rmdir 清掉空的 products／products/images（非空會失敗，不動任何檔案）
+_rmdir_empty_product_upload_dirs = _tests_conftest._rmdir_empty_product_upload_dirs
 auth_header = _tests_conftest.auth_header
 login_token = _tests_conftest.login_token
 TEST_PASSWORD = _tests_conftest.TEST_PASSWORD
