@@ -436,7 +436,8 @@ def test_delete_blocked_product_shows_reason(page: Page, db, make_user, make_tou
 
     # 對照：只選沒被引用的那筆，刪除成功
     expect(_row(page, free["title"])).to_have_count(1)
-    _row(page, free["title"]).get_by_role("checkbox").check()
+    _row(page, blocked["title"]).get_by_role("checkbox").uncheck()  # 409 後選取仍保留，先取消被擋的那筆
+    expect(_row(page, free["title"]).get_by_role("checkbox")).to_be_checked()
     with page.expect_response(_is_product_request("DELETE", "/admin/product")) as ok:
         page.get_by_role("button", name="刪除", exact=True).click()
         _confirm(page)

@@ -124,10 +124,11 @@ def test_member_opening_products_goes_home(page: Page, make_user):
     "role,target",
     [("product_manager", "products")],
 )
-def test_staff_with_permission_opens_placeholder(page: Page, make_user, role, target):
+def test_staff_with_permission_opens_products_page(page: Page, make_user, role, target):
     _login(page, make_user(role=role))
     _open(page, f"#/admin/manage/{target}")
-    expect(page.get_by_text("建置中")).to_be_visible()
+    expect(page.get_by_role("heading", name="商品管理")).to_be_visible()
+    expect(page.get_by_text("建置中")).to_have_count(0)
     expect(page).to_have_url(re.compile(rf"/#/admin/manage/{target}$"))
 
 
