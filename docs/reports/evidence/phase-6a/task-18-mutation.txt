@@ -1,29 +1,39 @@
+##### Task 18 突變（行號為 fix round 1 之後的現行行號；M1-M6、M3b 在現行程式上重跑，斷言行與原版相同）
+
 === M1 編輯送出時帶了 status（formToPatchBody 加 product_status）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image
-e2e/test_admin_products.py:343: in test_edit_product_keeps_status_and_replaces_image
+e2e/test_admin_products.py:367: in test_edit_product_keeps_status_and_replaces_image
 E   AssertionError: assert 400 == 200
-E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/product/54e5ae4f-ea9b-4b03-8c6f-714ef9b642b4' request=<Request url='http://localhost:3000/api/v1/admin/product/54e5ae4f-ea9b-4b03-8c6f-714ef9b642b4' method='PATCH'>>.status
-E    +    where <Response url='http://localhost:3000/api/v1/admin/product/54e5ae4f-ea9b-4b03-8c6f-714ef9b642b4' request=<Request url='http://localhost:3000/api/v1/admin/product/54e5ae4f-ea9b-4b03-8c6f-714ef9b642b4' method='PATCH'>> = <playwright._impl._sync_base.EventInfo object at 0x7f861d17e850>.value
-1 failed in 1.95s
+FAILED e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image[chromium]
+1 failed in 1.50s
 
-=== M2 換圖時沒先呼叫 upload 就直接 PATCH（拿掉 uploadAll）
+=== M2 換圖時沒先呼叫 upload 就直接 PATCH（拿掉編輯分支的 uploadAll）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image
-e2e/test_admin_products.py:338: in test_edit_product_keeps_status_and_replaces_image
+e2e/test_admin_products.py:362: in test_edit_product_keeps_status_and_replaces_image
 E   playwright._impl._errors.TimeoutError: Page.expect_response: Timeout 10000ms exceeded while waiting for event "response"
-1 failed in 11.51s
+FAILED e2e/test_admin_products.py::test_edit_product_keeps_status_and_replaces_image[chromium]
+1 failed in 11.28s
 
 === M3 空篩選照送（status／keyword／create_date 送空字串）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_products_list_filters_and_paging
-e2e/test_admin_products.py:491: in test_products_list_filters_and_paging
-e2e/test_admin_products.py:119: in _open_list
+e2e/test_admin_products.py:818: in test_products_list_filters_and_paging
+e2e/test_admin_products.py:124: in _open_list
 E   AssertionError: assert 400 == 200
-E    +  where 400 = <Response url='http://localhost:3000/api/v1/admin/product?page=1&limit=20&status=&keyword=&create_date=' request=<Request url='http://localhost:3000/api/v1/admin/product?page=1&limit=20&status=&keyword=&create_date=' method='GET'>>.status
-E    +    where <Response url='http://localhost:3000/api/v1/admin/product?page=1&limit=20&status=&keyword=&create_date=' request=<Request url='http://localhost:3000/api/v1/admin/product?page=1&limit=20&status=&keyword=&create_date=' method='GET'>> = <playwright._impl._sync_base.EventInfo object at 0x7e64feb5d550>.value
-1 failed in 1.30s
+FAILED e2e/test_admin_products.py::test_products_list_filters_and_paging[chromium]
+1 failed in 1.16s
+
+=== M3b 空篩選照送（只讓 status、keyword 送空字串，create_date 維持不送，後端回 200；補 M3 只被 400 擋下、沒驗到 query key 斷言的缺口）
+--- 執行：uv run pytest e2e/test_admin_products.py::test_products_list_filters_and_paging
+e2e/test_admin_products.py:821: in test_products_list_filters_and_paging
+E   AssertionError: assert (['4fa2df36'] == ['4fa2df36']
+E     
+E     Use -v to get more diff and 'status' not in {'keyword': ['4fa2df36'], 'limit': ['20'], 'page': ['1'], 'status': ['']})
+FAILED e2e/test_admin_products.py::test_products_list_filters_and_paging[chromium]
+1 failed in 1.24s
 
 === M4 刪除 409 沒顯示原因（只顯示 message，不列 blocked）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_delete_blocked_product_shows_reason
-e2e/test_admin_products.py:425: in test_delete_blocked_product_shows_reason
+e2e/test_admin_products.py:710: in test_delete_blocked_product_shows_reason
 E   AssertionError: Locator expected to be visible
 E   Actual value: None
 E   Error: element(s) not found 
@@ -36,11 +46,11 @@ E   - dialog "無法刪除":
 E     - heading "無法刪除" [level=2]
 E     - text: 行程已被訂單、購物車、評論或秘境分享引用，請改用下架
 E     - button "OK"
-1 failed in 6.32s
+FAILED e2e/test_admin_products.py::test_delete_blocked_product_shows_reason[chromium]
 
 === M5 權限按鈕不檢查 can（canWrite 改成 isStaff || can）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_support_sees_products_read_only
-e2e/test_admin_products.py:559: in test_support_sees_products_read_only
+e2e/test_admin_products.py:886: in test_support_sees_products_read_only
 E   AssertionError: Locator expected to have count '0'
 E   Actual value: 1 
 E   Call log:
@@ -48,31 +58,133 @@ E     - Expect "to_have_count" get_by_role("link", name="新增行程", exact=Tr
 E     - waiting for get_by_role("link", name="新增行程", exact=True)
 E       14 × locator resolved to 1 element
 E          - unexpected value "1"
-1 failed in 6.13s
+FAILED e2e/test_admin_products.py::test_support_sees_products_read_only[chromium]
+1 failed in 5.99s
 
 === M6 欄位對照少一欄（菜單描述送 null）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail
-e2e/test_admin_products.py:386: in test_edit_without_changes_keeps_detail
+e2e/test_admin_products.py:460: in test_edit_without_changes_keeps_detail
 E   AssertionError: assert {'food': {'de...er.jpg', ...}} == {'food': {'de...er.jpg', ...}}
 E     
 E     Omitting 1 identical items, use -vv to show
 E     Differing items:
-E     {'food': {'description': '測試官網介紹', 'link_url': 'https://restaurant.example.com', 'max_people_per_day': 4, 'menu': [{'d...e': 50}, {'description': None, 'name': 'p3菜1', 'price': 51}, {'description': None, 'name': 'p3菜2', 'price': 52}], ...}} != {'food': {'description': '測試官網介紹', 'link_url': 'https://restaurant.example.com', 'max_people_per_day': 4, 'menu': [{'d...50}, {'description': '菜說明1', 'name': 'p3菜1', 'price': 51}, {'description': '菜說明2', 'name': 'p3菜2', 'price': 52}], ...}}
+E     {'food': {'description': '測試官網介紹', 'link_url': 'https://restaurant.example.com', 'max_people_per_day': 4, 'menu': [{'d...e': 50}, {'description': None, 'name': 'p3菜1', 'price': 51}, {'description': None, 'name': 'p3菜2', 'price': 52}], ...}} != {'food': {'description': '測試官網介紹', 'link_url': 'ht
 E     Use -v to get more diff
-1 failed in 1.22s
-
-=== M3b 空篩選照送（只讓 status、keyword 送空字串，create_date 維持不送，後端回 200；補 M3 只被 400 擋下、沒驗到 query key 斷言的缺口）
---- 執行：uv run pytest e2e/test_admin_products.py::test_products_list_filters_and_paging
-e2e/test_admin_products.py:519: in test_products_list_filters_and_paging
-E   AssertionError: assert (['88be1cc5'] == ['88be1cc5']
+e2e/test_admin_products.py:460: in test_edit_without_changes_keeps_detail
+E   AssertionError: assert {'food': {'de...y': '測試行程規劃'}} == {'food': {'de...y': '測試行程規劃'}}
 E     
-E     Use -v to get more diff and 'status' not in {'keyword': ['88be1cc5'], 'limit': ['20'], 'page': ['1'], 'status': ['']})
-1 failed in 1.41s
+E     Omitting 2 identical items, use -vv to show
+E     Differing items:
+E     {'food': {'description': '測試官網介紹', 'link_url': 'https://restaurant.example.com', 'max_people_per_day': 4, 'menu': [{'d...e': 50}, {'description': None, 'name': 'p3菜1', 'price': 51}, {'description': None, 'name': 'p3菜2', 'price': 52}], ...}} != {'food': {'description': '測試官網介紹', 'link_url': 'ht
+E     Use -v to get more diff
 
-=== M6（參數化 food／hotel／travel 之後重跑）欄位對照少一欄（菜單描述送 null）
+##### Fix round 1 突變（A2 轉紅的案例：travel、spot；其餘案例維持綠）
+
+=== A1 編輯送出改回依 hasDetail／hasRestaurant／hasHotel（不看小分類）
 --- 執行：uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail
-e2e/test_admin_products.py:411: in test_edit_without_changes_keeps_detail
-E   AssertionError: assert {'food': {'de...er.jpg', ...}} == {'food': {'de...er.jpg', ...}}
-FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food]
-1 failed, 2 passed in 2.13s
+e2e/test_admin_products.py:456: in test_edit_without_changes_keeps_detail
+E   AssertionError: {"status":"failed","message":"「小分類」與填寫的內容不符"}
+E   assert 400 == 200
+e2e/test_admin_products.py:456: in test_edit_without_changes_keeps_detail
+E   AssertionError: {"status":"failed","message":"「小分類」與填寫的內容不符"}
+E   assert 400 == 200
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-food-seed-shape]
+FAILED e2e/test_admin_products.py::test_edit_without_changes_keeps_detail[chromium-hotel-seed-shape]
+2 failed, 4 passed in 3.07s
 
+=== A2 dateOut 一律送 YYYY-MM-DD
+--- 執行：uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail
+e2e/test_admin_products.py:460: in test_edit_without_changes_keeps_detail
+E   AssertionError: assert {'tour_produc...y': '測試行程規劃'}} == {'tour_produc...y': '測試行程規劃'}}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'tour_product': {'address': '測試地址', 'calendar_url': 'https://calendar.example.com/x', 'country': '測試國', 'cover_image': 'https://img.example.com/cover.jpg', ...}} != {'tour_product': {'address': '測試地址', 'calendar_url': 'https://calendar.example.com/x', 'country': '測試國', 'cover_image': 'https:/
+E     Use -v to get more diff
+e2e/test_admin_products.py:460: in test_edit_without_changes_keeps_detail
+E   AssertionError: assert {'tour_produc...y': '測試行程規劃'}} == {'tour_produc...y': '測試行程規劃'}}
+E     
+E     Omitting 1 identical items, use -vv to show
+E     Differing items:
+E     {'tour_product': {'address': '測試地址', 'calendar_url': 'https://calendar.example.com/x', 'country': '測試國', 'cover_image': 'https://img.example.com/cover.jpg', ...}} != {'tour_product': {'address': '測試地址', 'calendar_url': 'https://calendar.example.com/x', 'country': '測試國', 'cover_image': 'https:/
+E     Use -v to get more diff
+
+=== A3 子表單顯示改回依 hasDetail（showDetail 不看小分類）
+--- 執行：uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail
+e2e/test_admin_products.py:448: in test_edit_without_changes_keeps_detail
+E   AssertionError: Locator expected to have count '0'
+E   Actual value: 1 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("admin-product-detail") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-product-detail")
+E       14 × locator resolved to 1 element
+E          - unexpected value "1"
+e2e/test_admin_products.py:448: in test_edit_without_changes_keeps_detail
+E   AssertionError: Locator expected to have count '0'
+E   Actual value: 1 
+E   Call log:
+E     - Expect "to_have_count" get_by_test_id("admin-product-detail") with timeout 5000ms
+E     - waiting for get_by_test_id("admin-product-detail")
+
+=== R3 刪除 409 直接讀 body.data.blocked
+--- 執行：uv run pytest e2e/test_admin_products.py::test_delete_409_without_data_shows_message_only
+e2e/test_admin_products.py:772: in test_delete_409_without_data_shows_message_only
+E   AssertionError: Locator expected to contain text '防禦用的衝突訊息（不帶 data）'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_contain_text" locator(".swal2-popup") with timeout 5000ms
+E     - waiting for locator(".swal2-popup")
+E       3 × locator resolved to <div tabindex="-1" role="dialog" aria-modal="true" aria-live="assertive" aria-labelledby="swal2-title" aria-describedby="swal2-html-container" class="swal2-popup swal2-modal swal2-icon-warning swal2-hide">…</div>
+E         - unexpected value "×!確定刪除 1 個行程？刪除後無法復原確定No返回"
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+
+=== R5 列表搜尋不帶 keyword
+--- 執行：uv run pytest e2e/test_admin_products.py::test_p6a_main_flow
+e2e/test_admin_products.py:319: in test_p6a_main_flow
+E   KeyError: 'keyword'
+FAILED e2e/test_admin_products.py::test_p6a_main_flow[chromium] - KeyError: '...
+1 failed in 3.58s
+
+=== F1 切換小分類後殘留房型檔仍上傳
+--- 執行：uv run pytest e2e/test_admin_products.py::test_add_switching_item_does_not_upload_stale_room_file
+e2e/test_admin_products.py:610: in test_add_switching_item_does_not_upload_stale_room_file
+E   AssertionError: assert ['http://loca...oduct/images'] == []
+E     
+E     Left contains one more item: 'http://localhost:3000/api/v1/admin/product/images'
+E     Use -v to get more diff
+FAILED e2e/test_admin_products.py::test_add_switching_item_does_not_upload_stale_room_file[chromium]
+1 failed in 2.06s
+
+=== F2 submit catch 靜默結束
+--- 執行：uv run pytest e2e/test_admin_products.py::test_edit_submit_unexpected_error_shows_generic_box
+e2e/test_admin_products.py:683: in test_edit_submit_unexpected_error_shows_generic_box
+E   AssertionError: Locator expected to contain text '儲存失敗'
+E   Actual value: None
+E   Error: element(s) not found 
+E   Call log:
+E     - Expect "to_contain_text" locator(".swal2-popup") with timeout 5000ms
+E     - waiting for locator(".swal2-popup")
+E   
+E   Aria snapshot:
+E   - complementary:
+E     - heading "TripEasy 後台" [level=1]
+E     - navigation:
+E       - list:
+E         - listitem:
+
+=== F3 新增表單小分類不依大分類限制
+--- 執行：uv run pytest e2e/test_admin_products.py::test_add_form_item_options_follow_type
+e2e/test_admin_products.py:653: in test_add_form_item_options_follow_type
+E   AssertionError: Locator expected to have text '['行程']'
+E   Actual value: ['行程', '景點', '餐廳', '飯店'] 
+E   Call log:
+E     - Expect "to_have_text" get_by_label("小分類", exact=True).locator("option") with timeout 5000ms
+E     - waiting for get_by_label("小分類", exact=True).locator("option")
+E       14 × locator resolved to 4 elements
+FAILED e2e/test_admin_products.py::test_add_form_item_options_follow_type[chromium]
+1 failed in 5.82s

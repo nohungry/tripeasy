@@ -443,6 +443,11 @@ def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour,
         expect(page.get_by_test_id("admin-room-item")).to_have_count(2)
     else:
         expect(page.get_by_label("行程簡介", exact=True)).to_have_value(before["travel"]["itinerary"])
+    # 顯示也依小分類：food／hotel（含 seed 形狀）沒有行程內容區塊與特色圖片欄，travel／spot 有
+    has_detail_ui = 1 if item in ("travel", "spot") else 0
+    expect(page.get_by_test_id("admin-product-detail")).to_have_count(has_detail_ui)
+    expect(page.get_by_test_id("file-feature_img1")).to_have_count(has_detail_ui)
+    expect(page.get_by_test_id("file-product_cover_image")).to_have_count(1)  # 對照：一般圖片欄一直都在
     if seed_shape:
         # 後端對有 tour_detail 的行程一律回 travel 區塊（形狀確認）；前端不可因此送 product_detail
         assert before.get("travel") is not None
