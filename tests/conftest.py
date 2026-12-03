@@ -54,6 +54,15 @@ def remove_uploaded_file(url: str) -> None:
     assert proc.returncode == 0, proc.stderr
 
 
+@pytest.fixture(scope="session", autouse=True)
+def _rmdir_empty_product_upload_dirs():
+    """上傳測試的 mkdir -p 會留下空的 products/images 與 products；session 結束時只用 rmdir 清掉空目錄（非空會失敗，不動任何檔案）。"""
+    yield
+    subprocess.run(["docker", "compose", "exec", "-T", "backend", "rmdir", "--",
+                    UPLOAD_ROOT_IN_CONTAINER + "products/images", UPLOAD_ROOT_IN_CONTAINER + "products"],
+                   cwd=ROOT, capture_output=True, text=True, timeout=30)
+
+
 class Api(requests.Session):
     """路徑以 / 開頭時自動接上 base，並一律帶 timeout（避免卡住的請求讓測試無限等待）。"""
 
