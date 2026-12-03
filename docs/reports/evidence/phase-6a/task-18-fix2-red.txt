@@ -1,0 +1,12 @@
+.....F.                                                                  [100%]
+=================================== FAILURES ===================================
+_ test_add_switching_item_back_and_forth_does_not_upload_old_room_file[chromium] _
+e2e/test_admin_products.py:664: in test_add_switching_item_back_and_forth_does_not_upload_old_room_file
+    assert uploads == []  # 畫面沒有檔案，就不能上傳舊檔
+E   AssertionError: assert ['http://loca...oduct/images'] == []
+E     
+E     Left contains one more item: 'http://localhost:3000/api/v1/admin/product/images'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED e2e/test_admin_products.py::test_add_switching_item_back_and_forth_does_not_upload_old_room_file[chromium]
+1 failed, 6 passed, 16 deselected in 10.18s

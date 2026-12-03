@@ -390,16 +390,17 @@ def _strip_volatile(d: dict) -> dict:
     return d
 
 
-def _make_round_trip_tour(db, make_tour, item: str, seed_shape: bool = False) -> dict:
+def _make_round_trip_tour(db, make_tour, item: str, seed_shape: bool = False, with_detail: bool = True) -> dict:
     """依 tests/test_admin_products.py::_food_tour／_hotel_tour 的資料形狀建立 status = 2 的行程（以 dbfactory.insert）。
 
     seed_shape：模擬 db/seed/R__seed.sql 的 food／hotel 行程，同時有 tour_detail 列（make_tour 不允許，這裡自己 insert）。
+    with_detail=False（只對 travel／spot 有意義）：行程沒有 tour_detail 列（seed 沒有這種形狀，seed 的 travel／spot 都有）。
     travel／spot 的 tour_end_date 用非午夜（23:59:59），讓日期對照真的會被截斷時轉紅。
     """
     if item in ("travel", "spot"):
         end = datetime.datetime(2031, 6, 30, 23, 59, 59, tzinfo=datetime.timezone.utc)
         start = datetime.datetime(2031, 6, 28, 8, 30, 0, tzinfo=datetime.timezone.utc)
-        return make_tour(item=item, status=2, start_date=start, end_date=end)
+        return make_tour(item=item, status=2, start_date=start, end_date=end, with_detail=with_detail)
     if item == "food":
         tour = make_tour(item="food", status=2, with_detail=False)
         rest = insert(db, "restaurant", tour_id=tour["tour_id"])
@@ -420,17 +421,26 @@ def _make_round_trip_tour(db, make_tour, item: str, seed_shape: bool = False) ->
 
 
 @pytest.mark.parametrize(
-    ("item", "seed_shape"),
-    [("food", False), ("hotel", False), ("food", True), ("hotel", True), ("travel", False), ("spot", False)],
-    ids=["food", "hotel", "food-seed-shape", "hotel-seed-shape", "travel", "spot"],
+    ("item", "seed_shape", "with_detail"),
+    [
+        ("food", False, True),
+        ("hotel", False, True),
+        ("food", True, True),
+        ("hotel", True, True),
+        ("travel", False, True),
+        ("spot", False, True),
+        ("travel", False, False),
+    ],
+    ids=["food", "hotel", "food-seed-shape", "hotel-seed-shape", "travel", "spot", "travel-no-detail"],
 )
-def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour, item, seed_shape):
+def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour, item, seed_shape, with_detail):
     """spec §13 第 3 點：開編輯頁、不改任何欄位直接儲存，前後兩次詳情 GET 相同、status 不變（food 含 3 筆菜單）。
 
     seed-shape：food／hotel 同時有 tour_detail 列（seed 的 7 筆就是這個形狀），編輯不可送出非對應的子資料。
+    travel-no-detail：travel 行程沒有 tour_detail 列（seed 沒有這種形狀）：不可送 product_detail（後端會 404），也不顯示行程內容區塊。
     """
     pm = make_user(role="product_manager")
-    tour = _make_round_trip_tour(db, make_tour, item, seed_shape)
+    tour = _make_round_trip_tour(db, make_tour, item, seed_shape, with_detail)
     before = _detail(pm, tour["tour_id"])
     if item == "food":
         assert [m["description"] for m in before["food"]["menu"]] == ["菜說明0", "菜說明1", "菜說明2"]
@@ -441,10 +451,14 @@ def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour,
         expect(page.get_by_test_id("admin-menu-item")).to_have_count(3)
     elif item == "hotel":
         expect(page.get_by_test_id("admin-room-item")).to_have_count(2)
-    else:
+    elif with_detail:
         expect(page.get_by_label("行程簡介", exact=True)).to_have_value(before["travel"]["itinerary"])
-    # 顯示也依小分類：food／hotel（含 seed 形狀）沒有行程內容區塊與特色圖片欄，travel／spot 有
-    has_detail_ui = 1 if item in ("travel", "spot") else 0
+    else:
+        assert before.get("travel") is None  # 形狀確認：沒有 tour_detail 就沒有 travel 區塊
+        expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+        expect(page.get_by_label("商品名稱", exact=True)).to_have_value(tour["title"])
+    # 顯示也依小分類且詳情要有該區塊：food／hotel（含 seed 形狀）與沒有 tour_detail 的 travel 沒有行程內容區塊與特色圖片欄，其餘 travel／spot 有
+    has_detail_ui = 1 if item in ("travel", "spot") and with_detail else 0
     expect(page.get_by_test_id("admin-product-detail")).to_have_count(has_detail_ui)
     expect(page.get_by_test_id("file-feature_img1")).to_have_count(has_detail_ui)
     expect(page.get_by_test_id("file-product_cover_image")).to_have_count(1)  # 對照：一般圖片欄一直都在
@@ -456,7 +470,8 @@ def test_edit_without_changes_keeps_detail(page: Page, db, make_user, make_tour,
     assert patch.value.status == 200, patch.value.text()
     sent = patch.value.request.post_data_json
     expected_child = {"travel": "product_detail", "spot": "product_detail", "food": "product_restaurant", "hotel": "product_hotel"}[item]
-    assert {"product_detail", "product_restaurant", "product_hotel"} & set(sent) == {expected_child}
+    expected_keys = {expected_child} if with_detail else set()
+    assert {"product_detail", "product_restaurant", "product_hotel"} & set(sent) == expected_keys
     assert _strip_volatile(_detail(pm, tour["tour_id"])) == _strip_volatile(before)
     assert _status_of(db, tour["tour_id"]) == 2
 
@@ -519,7 +534,7 @@ def _fill_hotel_section(page: Page, tag: str) -> None:
     page.get_by_label("可住人數", exact=True).fill("2")
     page.get_by_label("房間數", exact=True).fill("5")
     page.get_by_label("房型圖片說明", exact=True).fill("p3 房型圖說")
-    page.get_by_test_id("file-room-0").set_input_files(_png(f"p3-{tag}"))
+    page.get_by_test_id("file-room-0").set_input_files(_png(f"{tag}"))
 
 
 @pytest.mark.parametrize("item", ["hotel", "food"])
@@ -532,6 +547,8 @@ def test_add_food_hotel_product(page: Page, db, make_user, upload_tag, item):
     order: list[tuple[str, str]] = []
     page.on("response", lambda r: order.append((r.request.method, urlparse(r.url).path)))
     captured = _capture_add_body(page)
+    images: list = []  # 每次 /product/images 的回應
+    page.on("response", lambda r: images.append(r) if _is_product_request("POST", "/admin/product/images")(r) else None)
     tour_id = None
     try:
         _login(page, pm)
@@ -557,6 +574,10 @@ def test_add_food_hotel_product(page: Page, db, make_user, upload_tag, item):
             assert len(rooms) == 1
             url = rooms[0]["image"]
             assert url.endswith(f"-{upload_tag}.png"), url
+            # 房型圖網址就是 /product/images 的 201 回應（不是別處來的字串）
+            assert len(images) == 1
+            assert images[0].status == 201, images[0].text()
+            assert images[0].json()["data"][0]["url"] == url
             row = db.execute(
                 "SELECT r.title, r.capacity, r.room_count, r.image FROM hotel_room r JOIN hotel h USING (hotel_id) WHERE h.tour_id = %s",
                 (tour_id,),
@@ -617,7 +638,42 @@ def test_add_switching_item_does_not_upload_stale_room_file(page: Page, db, make
             _remove_product_upload_dir(title)
 
 
-def test_add_form_shows_backend_400_message(page: Page, db, make_user, upload_tag):
+def test_add_switching_item_back_and_forth_does_not_upload_old_room_file(page: Page, db, make_user, upload_tag):
+    """hotel 選了房型檔 -> food -> 回到 hotel：房型列不再帶著舊檔（畫面沒有檔案），送出時不會上傳舊檔。"""
+    title = f"p3-{_tag()}-roundtrip"
+    pm = make_user(role="product_manager")
+    today = datetime.date.today()
+    start, end = today + datetime.timedelta(days=10), today + datetime.timedelta(days=12)
+    uploads = []
+    page.on("request", lambda r: uploads.append(r.url) if r.method == "POST" and r.url.endswith("/admin/product/images") else None)
+    captured = _capture_add_body(page)
+    tour_id = None
+    try:
+        _login(page, pm)
+        _open(page, "#/admin/manage/products/new")
+        expect(page.get_by_test_id("admin-product-form")).to_be_visible()
+        _fill_product_form(page, title, start, end, "hotel")
+        _fill_hotel_section(page, upload_tag)
+        page.get_by_label("小分類", exact=True).select_option(value="food")
+        expect(page.get_by_test_id("admin-product-hotel")).to_have_count(0)
+        page.get_by_label("小分類", exact=True).select_option(value="hotel")
+        expect(page.get_by_test_id("file-room-0")).to_have_count(1)
+        assert page.get_by_test_id("file-room-0").evaluate("el => el.files.length") == 0  # 畫面上沒有選檔
+        with page.expect_response(_is_product_request("POST", "/admin/product/add")):
+            page.get_by_role("button", name="儲存", exact=True).click()
+        assert uploads == []  # 畫面沒有檔案，就不能上傳舊檔
+        rooms = json.loads(_multipart_field(captured["body"], "product_hotel"))["rooms"]
+        assert [r.get("image") or "" for r in rooms] == [""]
+    finally:
+        try:
+            tour_id = tour_id or _tour_id_by_title(db, title)
+            if tour_id:
+                delete_tour(db, tour_id)
+        finally:
+            _remove_product_upload_dir(title)
+
+
+def test_add_form_shows_backend_400_message(page: Page, db, make_user):
     """新增 food 的營業時間填 9:00~14:00（沒補零）：錯誤框顯示後端的訊息，沒有任何檔案被寫入。"""
     title = f"p3-{_tag()}-bad400"
     pm = make_user(role="product_manager")
@@ -639,7 +695,13 @@ def test_add_form_shows_backend_400_message(page: Page, db, make_user, upload_ta
         assert _tour_id_by_title(db, title) is None
         assert set(uploaded_files()) == before  # 驗證失敗發生在上傳之前，沒有寫入任何檔案
     finally:
-        _remove_product_upload_dir(title)
+        # 失敗路徑（後端意外放行）也不留下行程
+        try:
+            tour_id = _tour_id_by_title(db, title)
+            if tour_id:
+                delete_tour(db, tour_id)
+        finally:
+            _remove_product_upload_dir(title)
 
 
 def test_add_form_item_options_follow_type(page: Page, make_user):
