@@ -534,7 +534,7 @@ def _fill_hotel_section(page: Page, tag: str) -> None:
     page.get_by_label("可住人數", exact=True).fill("2")
     page.get_by_label("房間數", exact=True).fill("5")
     page.get_by_label("房型圖片說明", exact=True).fill("p3 房型圖說")
-    page.get_by_test_id("file-room-0").set_input_files(_png(f"{tag}"))
+    page.get_by_test_id("file-room-0").set_input_files(_png(tag))
 
 
 @pytest.mark.parametrize("item", ["hotel", "food"])
