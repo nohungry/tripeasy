@@ -1,0 +1,16 @@
+Task 20 final fix round 2：country／region 控制字元的突變（backend fcf2ef5 的 product_Validator.js，總覽 tests/test_admin_keyword_control_chars.py）
+做法：把 getTourSearch 的 country（或 region）那一行的 .pattern(NO_CONTROL_CHARS) 拿掉，docker compose restart backend，跑該檔，之後還原再跑一次。
+
+== 還原（fcf2ef5）：35 passed
+== 拿掉 country 的 pattern：4 failed、31 passed
+FAILED test_admin_product_country_region_control_char_is_400[%00-country-國家]
+FAILED test_admin_product_country_region_control_char_is_400[a%00b-country-國家]
+FAILED test_admin_product_country_region_control_char_is_400[%1f-country-國家]
+FAILED test_admin_product_country_region_control_char_is_400[%7f-country-國家]
+== 拿掉 region 的 pattern：4 failed、31 passed
+FAILED test_admin_product_country_region_control_char_is_400[%00-region-地區]
+FAILED test_admin_product_country_region_control_char_is_400[a%00b-region-地區]
+FAILED test_admin_product_country_region_control_char_is_400[%1f-region-地區]
+FAILED test_admin_product_country_region_control_char_is_400[%7f-region-地區]
+== 還原後：35 passed
+說明：紅燈（task-20-red-country-region-control-chars.txt）時 %00／a%00b 回 500、%1f／%7f 回 200；修後四種都回 400。
