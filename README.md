@@ -35,6 +35,7 @@ scripts/ci.sh        # 啟動全部服務並跑測試
 | P3 商品 | `phase-3` | `phase-3` | [phase-3.md](docs/reports/phase-3.md) |
 | P4 交易 | `phase-4` | `phase-4` | [phase-4.md](docs/reports/phase-4.md) |
 | P5 會員中心 | `phase-5` | `phase-5` | [phase-5.md](docs/reports/phase-5.md) |
+| P6a 後台核心 | `phase-6a` | `phase-6a` | [phase-6a.md](docs/reports/phase-6a.md) |
 
 ## 文件
 

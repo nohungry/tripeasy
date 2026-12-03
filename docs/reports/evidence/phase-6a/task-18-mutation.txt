@@ -535,4 +535,4 @@ FAILED e2e/test_admin_products.py::test_add_switching_item_back_and_forth_does_n
 1 failed in 2.32s
 
 ##### Task 20 補註（2026-12-03T17:04:02+0800；只加註，上方原始輸出不改）
-- N1b：reviewer-opus 在 Task 18 fix round 2 的範圍複審時，自行做了另一個 hasChild 突變（只看小分類 item、不看詳情是否有該區塊），結果為紅，失敗位置回報為 `e2e/test_admin_products.py:470`。這次突變的原始輸出沒有保存，這裡只有複審意見的轉述（SDD ledger，不在 repo 內），行號取自當時的檔案；上方的 N1 是 implementer 只看 childKind 的突變（紅在 `:462`），兩者不同，N1b 不能由 N1 代替。可重現方式：把 `frontend/src/` 內判斷 hasChild 的地方改成只看 item，跑 `uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail` 應有 `travel-no-detail` 一格轉紅。
+- N1b：reviewer-opus 在 Task 18 fix round 2 的範圍複審時，自行做了另一個 hasChild 突變（只看小分類 item、不看詳情是否有該區塊），結果為紅，失敗位置回報為 `e2e/test_admin_products.py:470`。這次突變的原始輸出沒有保存，這裡只有複審意見的轉述（SDD ledger，不在 repo 內），行號取自當時的檔案；上方的 N1 是 implementer 只看 childKind 的突變（紅在 `:462`），兩者不同，N1b 不能由 N1 代替。重現方式（預期，本輪未重跑，因為 Task 20 不改 frontend）：把 `frontend/src/` 內判斷 hasChild 的地方改成只看 item，跑 `uv run pytest e2e/test_admin_products.py::test_edit_without_changes_keeps_detail`，預期 `travel-no-detail` 一格轉紅。
