@@ -1,5 +1,5 @@
 # Phase 6a：後台核心（權限矩陣、會員與角色、訂單管理與取消、商品管理、後台前端）
-> 2026-12-03（**Step 5 已完成**：整條分支雙審的結論與 final fix round 見 §0「審查」列） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `fcf2ef5`；P6a 功能與 Task 19 的測試基準為 `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `250b65e`；Task 19 的測試基準為 `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試相關的最後 commit `fb17c15`〔final fix round 2b 的測試修正〕；其後只有證據與文件 commit，最後為報告定稿 commit〔SHA 以 `git log` 為準〕） · tag：待主對話合併後補 · GitHub Actions：待主對話合併後補（`phase-6a` 分支 run 與測試數，推送後補）
+> 2026-12-03（**Step 5 已完成**：整條分支雙審的結論與 final fix round 見 §0「審查」列） · backend 分支 `phase-6a`（起點 `2271138`＝tag `phase-5`＝與 `main` 的 merge-base；最後 commit `fcf2ef5`；P6a 功能與 Task 19 的測試基準為 `1dfe631`） · frontend 分支 `phase-6a`（起點 `56c3a54`＝與 `dev` 的 merge-base；最後 commit `250b65e`；Task 19 的測試基準為 `93fe693`） · 總覽 分支 `phase-6a`（起點 `473cfbe`＝與 `main` 的 merge-base；測試相關的最後 commit `fb17c15`〔final fix round 2b 的測試修正〕；其後只有證據與文件 commit，最後為報告定稿 commit〔SHA 以 `git log` 為準〕） · 合併（2026-12-04，三個 repo 皆 fast-forward 並已推上遠端）：backend `main` 到 `fcf2ef5`、frontend `dev` 到 `250b65e`、總覽 `main` 到 `d248e7b` · tag：三個 repo 皆為 lightweight tag `phase-6a`，各自指向上述合併後的 commit · GitHub Actions（總覽 repo，workflow `ci`，2026-12-04）：`phase-6a` 分支 run 47247865601 success（1667 passed）、`main` run 47248940657 success（1667 passed）、tag `phase-6a` run 47248988934 success（1667 passed）
 >
 > 本報告依 `docs/superpowers/specs/2026-11-27-p6a-admin-core-design.md`（以下稱「spec」）與 `docs/reports/phase-5.md` 的格式撰寫，計畫見 `docs/superpowers/plans/2026-11-27-p6a-admin-core.md`（以下稱「計畫」）。引用一律以 commit hash、`檔案:行號`、evidence 檔名為出處；查不到的寫「未查證」。
 >
@@ -325,7 +325,9 @@ PY
 | 歷史：final fix 之前的第 1 次（`down -v` 後；[task-19-clean-ci.txt](evidence/phase-6a/task-19-clean-ci.txt)；總覽 `59f18ad`、backend `1dfe631`、frontend `93fe693`） | 1631（1427＋204） | 0 | 0 | 362.07s | 同 pytest（外層腳本記 362s） | 0 |
 | 歷史：final fix 之前的第 2 次（保留 volume） | 1631 | 0 | 0 | 357.74s | 365s | 0 |
 | 歷史：前置預跑（現有 volume，`5c28383` 前後，ledger） | 1631 | 0 | 0 | 359s（ledger） | — | 0 |
-| GitHub Actions `phase-6a` 分支 | 待主對話合併、推送後補 | — | — | — | — | — |
+| GitHub Actions `phase-6a` 分支 run 47247865601；summary：`1667 passed in 304.92s` | **1667** | 0 | 0 | 304.92s | — | success |
+| GitHub Actions `main` run 47248940657（合併後）；summary：`1667 passed in 256.40s` | **1667** | 0 | 0 | 256.40s | — | success |
+| GitHub Actions tag `phase-6a` run 47248988934；summary：`1667 passed in 251.94s` | **1667** | 0 | 0 | 251.94s | — | success |
 
 「耗時」的量法：final fix 之後兩次的「pytest 耗時」抄 pytest summary 行，「牆鐘」是外層腳本量到的時間（400s、386s），兩者不同。final 證據檔記錄：`down -v` 後 volume 與 `compose ps -a` 為空、volume 重建時間 2026-12-03T11:14:39Z、flyway 紀錄 `Empty Schema` → V1…V8 → `Successfully applied 10 migrations … now at version v8`，第 2 次為 `Schema "public" is up to date`（volume 時間不變）；兩次結束後 DB 無 `p3-` 行程與測試前綴使用者殘留、`uploads/products` 無 `p3*`。`userProfile` 頭像檔第 1 次後 5 個、第 2 次後 10 個（既有頭像測試不清理，見 B.2 #16）。final fix 之前第 1 次的 362s 與 pytest 摘要的 362.07s 是同一個數字，第 2 次的 365s 是外層牆鐘、pytest 報 357.74s（`task-19-clean-ci.txt` 的 Task 20 補註）。`matrix.xml`、`matrix-final.xml` 的 `hostname` 是產生這兩份 junit 的主機名稱，照實保留。
 
