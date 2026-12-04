@@ -441,7 +441,11 @@ seed 帳號（密碼 `Tripeasy123`）：會員 `alice@example.com`（`User`）�
 
 **未核對**：§1 A 組、§2 B 組、§3 C 組其他 view（`user_favorite`、`user_orders`、`user_order_item`）與 §4 其餘段落的「使用位置」「讀取位置」引用（數百條，涵蓋 `controllers/product.js`、`checkout.js`、`cart.js`、`home.js` 等），它們是 P1 起草、經 P2–P5 局部更新的值；例如 `server.js` 在 P6a 沒有改動，契約內引用的 `server.js:87`、`:90`、`:111` 在 P6a 之前就已與程式不符（現為 `:97`、`:100`、`:123`，已改）。可用 `docs/lock-order.md` 的核對方法（blame → backend commit → hunk 換算；對 P1 當時的 backend commit 逐條還原，且必須逐條目視，因為換算會在 P1 當時就已錯的引用上給出錯的值）機械重核，建議另開一個整理 Task。
 
-#### B.5 待主對話裁決
+#### B.5 主對話與使用者裁決（2026-12-03）
 
-1. **Step 2 的實際涵蓋範圍**：契約只核對了 B.4「已核對」所列的段落；其餘（數百條）引用未核對，是否另開整理 Task。
-2. 測試檔的延後項目中，兩個前置 commit 都沒有處理、本輪也不動的項目：Task 1 的 `_insert_user` 固定信箱可加 uuid 後綴；Task 3 的 status 測試只抓「解碼 token 拿 role」、Google 只測新會員（既有工作人員以 Google 登入未測）；Task 13 的 `test_member_center.py:247-250` force click 段鑑別力低；Task 4 的 `red-fix1.txt` 留舊測試名；Task 1 的 `permissionsOf` 等無直接測試（B.2 #14）。要不要在 Step 5 之前由 implementer 補，還是列為後續。
+1. **契約全面核對（原 Step 2 的涵蓋範圍）**：契約只核對了 B.4「已核對」所列的段落，其餘（數百條）引用未核對。使用者裁決：列為後續事項，不在 P6a 處理。理由：改測試就要重跑乾淨環境，代價高、效益小。
+2. **測試檔的 5 項延後項目**：Task 1 的 `_insert_user` 固定信箱可加 uuid 後綴；Task 3 的 status 測試只抓「解碼 token 拿 role」、Google 只測新會員（既有工作人員以 Google 登入未測）；Task 13 的 `test_member_center.py:247-250` force click 段鑑別力低；Task 4 的 `red-fix1.txt` 留舊測試名；Task 1 的 `permissionsOf` 等無直接測試（B.2 #14）。使用者裁決：列為後續事項，不在 P6a 處理，理由同第 1 項。
+3. **`keyword=%00`**：已在 final fix round 實測並修正，見 B.2 #13。
+4. **`matrix.xml`、`matrix-final.xml` 的 `hostname`**：照實保留（見 §3.3）。
+5. **只出現在 ledger 的數字**：已標「ledger」（例如 §3.3 的前置預跑 359s）。
+6. **§0「審查」列**：已補（整條分支雙審的結論與 final fix round）。
