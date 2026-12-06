@@ -15,6 +15,12 @@ ROOT = Path(__file__).resolve().parents[2]
 MARK = "ey" + "J"
 
 
+def clean_env(**extra) -> dict:
+    """子行程的環境：只帶必要的變數，不繼承父行程（可能已被 load_dotenv 灌入 .env 的值）。"""
+    base = {k: os.environ[k] for k in ("PATH", "HOME", "LANG", "LC_ALL", "TMPDIR", "SYSTEMROOT") if k in os.environ}
+    return {**base, **extra}
+
+
 def fake_jwt() -> str:
     return MARK + "hbGciOiJIUzI1NiJ9" + "." + "a1b2c3d4e5f6g7h8i9j0k1l2" + "." + "m3n4o5p6q7r8s9t0u1v2w3x4"
 
@@ -66,7 +72,7 @@ def run_inner(tmp_path, kind, args, conftest=CONFTEST):
     (tmp_path / "pytest.ini").write_text("[pytest]\n")
     (tmp_path / "conftest.py").write_text(conftest)
     (tmp_path / "test_inner.py").write_text(textwrap.dedent(TEST_BODY))
-    env = {**os.environ, "FAKE_TOKEN": fake_jwt(), "HEADERS_KIND": kind}
+    env = clean_env(FAKE_TOKEN=fake_jwt(), HEADERS_KIND=kind)
     proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *args, "test_inner.py"],
                           cwd=tmp_path, env=env, capture_output=True, text=True)
     return proc.returncode, proc.stdout + proc.stderr
@@ -85,7 +91,7 @@ def check_failed_but_clean(rc, out):
 def test_failure_output_has_no_jwt(tmp_path, kind, args):
     rc, out = run_inner(tmp_path, kind, args)
     check_failed_but_clean(rc, out)
-    assert "Bearer ***" in out or "***" in out
+    assert "Bearer ***" in out  # 兩種 headers 在報告裡都是 Bearer ***，不是別的遮蔽形式
 
 
 def test_masked_headers_alone_hides_token_without_hook(tmp_path):
@@ -101,8 +107,8 @@ def test_control_plain_dict_without_hook_does_leak(tmp_path):
     assert out.count(MARK) > 0
 
 
-def test_masked_headers_still_a_working_dict():
-    sys.path.insert(0, str(ROOT / "tests"))
+def test_masked_headers_still_a_working_dict(monkeypatch):
+    monkeypatch.syspath_prepend(str(ROOT / "tests"))
     from secret_mask import MaskedHeaders
 
     h = MaskedHeaders({"Authorization": "Bearer " + fake_jwt()})
@@ -123,7 +129,7 @@ def test_captured_output_and_longrepr_sections_scrubbed(tmp_path):
     (tmp_path / "test_inner.py").write_text(
         "import os\n\n\ndef test_prints_token():\n    print('debug', os.environ['FAKE_TOKEN'])\n    assert False\n"
     )
-    env = {**os.environ, "FAKE_TOKEN": fake_jwt()}
+    env = clean_env(FAKE_TOKEN=fake_jwt())
     proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "test_inner.py"],
                           cwd=tmp_path, env=env, capture_output=True, text=True)
     out = proc.stdout + proc.stderr
@@ -138,11 +144,71 @@ def test_real_auth_header_returns_masked_headers(monkeypatch):
 
     spec = importlib.util.spec_from_file_location("tests_conftest_probe", ROOT / "tests" / "conftest.py")
     module = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, str(ROOT / "tests"))
+    monkeypatch.syspath_prepend(str(ROOT / "tests"))
+    import dotenv
+
+    monkeypatch.setattr(dotenv, "load_dotenv", lambda *a, **k: False)  # 不要把真實 .env 灌進 os.environ
+    monkeypatch.delenv("JWT_SECRET", raising=False)
     spec.loader.exec_module(module)
+    assert "JWT_SECRET" not in os.environ
     monkeypatch.setattr(module, "login_token", lambda user: fake_jwt())
     h = module.auth_header({"user_id": "u", "role": "user"})
     assert type(h).__name__ == "MaskedHeaders" and isinstance(h, dict)
     assert h["Authorization"] == "Bearer " + fake_jwt()
     assert MARK not in repr(h) and repr(h) == "{'Authorization': 'Bearer ***'}"
     assert callable(module.pytest_runtest_makereport)
+
+
+# ---- 通過的測試也不能洩漏（-rA／-rP 會印出通過測試的 Captured stdout） ----
+
+@pytest.mark.parametrize("flag", ["-rA", "-rP"])
+def test_passing_test_captured_output_scrubbed_with_report_flags(tmp_path, flag):
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    (tmp_path / "conftest.py").write_text(CONFTEST)
+    (tmp_path / "test_inner.py").write_text(
+        "import os\n\n\ndef test_prints_token():\n    print('debug', os.environ['FAKE_TOKEN'])\n"
+    )
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", flag, "test_inner.py"],
+                          cwd=tmp_path, env=clean_env(FAKE_TOKEN=fake_jwt()), capture_output=True, text=True)
+    out = proc.stdout + proc.stderr
+    leaks = out.count(MARK)
+    assert proc.returncode == 0 and "1 passed" in out and "Captured stdout call" in out
+    assert leaks == 0
+
+
+# ---- saferepr 截斷成「頭...尾」的 JWT：尾段也要遮掉 ----
+
+LONG_BODY = "".join(chr(65 + (i * 7) % 26) + chr(97 + (i * 11) % 26) + str(i % 10) for i in range(150))  # 450 字元
+
+
+def long_jwt() -> str:
+    return MARK + "hbGciOiJIUzI1NiJ9" + "." + LONG_BODY + "." + "sig" + LONG_BODY[:40]
+
+
+TRUNC_TEST_BODY = """
+import os
+
+
+def f(d):
+    return 401
+
+
+def test_truncated_repr():
+    T = os.environ["FAKE_TOKEN"]
+    assert f({"token": T}) == 200
+"""
+
+
+@pytest.mark.parametrize("args", [[], ["--tb=short"]])
+def test_truncated_jwt_tail_is_scrubbed(tmp_path, args):
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    (tmp_path / "conftest.py").write_text(CONFTEST)
+    (tmp_path / "test_inner.py").write_text(TRUNC_TEST_BODY)
+    token = long_jwt()
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *args, "test_inner.py"],
+                          cwd=tmp_path, env=clean_env(FAKE_TOKEN=token), capture_output=True, text=True)
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1 and "assert 401 == 200" in out
+    windows = {token[k:k + 12] for k in range(len(token) - 12)}
+    leaked = sum(1 for w in windows if w in out)  # 只計數，不印出內容
+    assert leaked == 0, f"輸出殘留 {leaked} 個 token 片段"

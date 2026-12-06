@@ -47,7 +47,12 @@ def scan_line(line: str):
     return hits
 
 
+# saferepr 會把過長的 repr 截成「頭...尾」；JWT 命中頭段後，緊接著的省略號與尾段也一起遮掉。
+# 不放進 RULES["jwt"]：掃描器要的是 JWT 本身，不是它後面的內容。（jwt 的 regex 可能已吃掉 1～2 個點，所以用 {1,3}）
+_JWT_WITH_ELLIPSIS_TAIL = re.compile(RULES["jwt"].pattern + rf"(?:\.{{1,3}}[{B64}.]+)?")
+
+
 def scrub(text: str) -> str:
-    """把 Bearer token 與 JWT 樣式字串換成 ***（含截斷的）。"""
+    """把 Bearer token 與 JWT 樣式字串換成 ***（含截斷的，連同截斷後的尾段）。"""
     text = RULES["bearer"].sub("Bearer ***", text)
-    return RULES["jwt"].sub("***", text)
+    return _JWT_WITH_ELLIPSIS_TAIL.sub("***", text)

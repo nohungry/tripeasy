@@ -62,7 +62,7 @@ def scrub_longrepr(longrepr):
 def pytest_runtest_makereport(item, call):
     outcome = yield
     report = outcome.get_result()
-    if not report.failed:
-        return
-    report.longrepr = scrub_longrepr(report.longrepr)
+    # sections（Captured stdout 等）不論成敗都遮蔽：-rA／-rP 會印出通過測試的 stdout
     report.sections = [(title, scrub(content)) for title, content in report.sections]
+    if report.failed:
+        report.longrepr = scrub_longrepr(report.longrepr)
