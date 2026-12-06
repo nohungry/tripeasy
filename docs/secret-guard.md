@@ -8,15 +8,21 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 1. **源頭遮蔽**：`tests/conftest.py` 的 `auth_header()` 回傳 `MaskedHeaders`（`tests/secret_mask.py`，dict 子類別），
    repr 把 `Bearer <token>` 顯示成 `Bearer ***`；requests 照常使用，實際送出的值不變。
 2. **報告安全網**：`pytest_runtest_makereport` hook（`tests/conftest.py` 與 `e2e/conftest.py` 都有註冊）在測試失敗時，
-   把失敗報告與 captured output 裡所有 JWT 樣式字串（含截斷的）與 `Bearer <token>` 換成 `***`。
+   把失敗報告的訊息、traceback、funcargs／locals 與所有 captured output（含通過測試的 sections，`-rA`／`-rP` 會印出）裡的
+   JWT 樣式字串（含被 pytest 截成「頭...尾」的，連尾段）與 `Bearer <token>` 換成 `***`。
    `{**auth_header(u), ...}` 這類會轉成普通 dict 的寫法由這一層擋住。
+   涵蓋範圍僅限上述欄位；collect error、skip reason、junitxml 輸出不在其中。
 3. **commit／push 掃描**：`scripts/check_secrets.py`（標準庫）。`.githooks/pre-commit` 掃暫存區新增的行與檔名；
-   `.githooks/pre-push` 逐 commit 掃這次新推出的範圍。偵測 JWT、`Bearer` token、私鑰、SendGrid、Google `GOCSPX-`，
-   以及 `.env`、`.env.*`（`*.example` 除外）、`*.pem`、`*.key` 檔名。命中時只印前幾個字元並 exit 1。
+   `.githooks/pre-push` 逐 commit 掃這次新推出的範圍。偵測 JWT、`Bearer` token、私鑰、SendGrid、Google `GOCSPX-`（只認這些樣式，不是任意 secret），
+   以及 `.env`、`.env.*`（`*.example` 除外）、`*.pem`、`*.key` 檔名。命中時只印前幾個字元並 exit 1。merge commit 掃它相對第一個 parent 的變更。
    規則集中在 `scripts/secret_patterns.py`，第 2 層與第 3 層共用同一份 regex。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
-   擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`，以及把 `core.hooksPath`
-   改成非 `.githooks` 的值或取消。這層只看指令結構，不掃描內容。
+   擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
+   以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section core`。
+   這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
+
+**guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
+`GIT_CONFIG_*` 環境變數、`eval`／反引號、alias 等都擋不住。真正的防線是第 1～3 層與人工審查。
 
 ## 新 clone 必做
 
@@ -25,6 +31,11 @@ git config core.hooksPath .githooks
 ```
 
 `core.hooksPath` 存在本機的 `.git/config`，不會隨 clone 帶過來；沒設定的話第 3 層不會執行。
+
+## 紅燈證據怎麼存
+
+存證據檔時不要搭配 `-s`（關掉 capture）或 `--log-cli-level`：這兩個會讓輸出繞過 pytest 的 report，
+不經過第 2 層的遮蔽，直接寫到終端。commit 前仍會被第 3 層掃，但別依賴它。
 
 ## 手動掃描
 
@@ -43,3 +54,11 @@ git ls-files -z | xargs -0 python3 scripts/check_secrets.py   # 全部 tracked �
 ## 已經外洩的 secret
 
 從 git 歷史移除不等於安全：公開過的 token 一律視為已外洩，要換掉（本專案是換 `.env` 的 `JWT_SECRET` 並重建服務）。
+
+## pre-push 遇到歷史外洩
+
+pre-push 只掃「這次新推出」的範圍：新分支用 `--not --remotes`（排除所有 remote-tracking ref），
+已存在的分支用 `<remote sha>..<local sha>`。若遠端 sha 本機沒有，會印出「請先 git fetch」並退回新分支的邏輯。
+遠端上既有的歷史外洩（例如 `09a331a`、`3676d74`）不在範圍內，不會擋 push；但要換掉對應的 secret。
+若自己的新 commit 命中：把 token 從檔案移除，用 `git commit --amend` 或 rebase 改掉該 commit，不要只在後面補一個刪除的 commit
+（掃描是逐 commit 的，後面刪掉也一樣會擋）。
