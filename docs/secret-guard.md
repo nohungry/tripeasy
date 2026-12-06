@@ -27,12 +27,14 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
    這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
-   一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
+   一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）在 shlex 解析成功時視為單一 token，不算指令，不會被擋；
    但 `bash -c '...'` 的引號內容會當成指令檢查。
    guard 不去除 `#` 註解，註解與指令一視同仁。heredoc 內文只在「找得到與標記完全相符的結束行，且同一行 `<<` 之前沒有 `#`」時才略過，
-   任一條件不成立就一個字都不刪，整段照常檢查。shlex 解析失敗（引號不成對等）時改用原始指令的字串判斷
-   （指令含 `git`，且含 `--no-v` 開頭的長旗標、`hooksPath`、`--config-env`、`remove-section`／`rename-section`，或含 `commit` 且有含 `n` 的短旗標就擋）；
-   指令同時含 `#` 與引號時，也會對（刪掉 heredoc 內文後的）字串再做一次同樣的判斷，因為註解裡的撇號可能讓引號配對錯位。
+   任一條件不成立就一個字都不刪，整段照常檢查。
+   shlex 解析失敗（引號不成對等，多半是註解內有撇號）時，先對原始指令做字串判斷
+   （含 `git`，且含 `--no-v` 開頭的長旗標、`hooksPath`、`--config-env`、`remove-section`／`rename-section`，或含 `commit` 且有含 `n` 的短旗標就擋），
+   字串判斷沒擋到時，只要含 `git` 且含 `commit`、`push` 或 `config` 任一個字就直接擋，訊息提示「指令無法解析（多半是註解內有撇號），請移除註解或撇號後重試」。
+   這條路徑下，引號內的內容也會被當成字串檢查。
 
 **guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
 `GIT_CONFIG_*` 環境變數、`eval`／反引號、alias 等都擋不住。真正的防線是第 1～3 層與人工審查。
@@ -43,9 +45,16 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 已知誤擋（註解）：guard 不去除註解，`#` 之後提到繞過字樣一樣會被擋，
 例如 `git status # 不要 git commit -n`、`ls # git commit -n`；拿掉註解或拆成兩個指令即可。
 
+已知誤擋（註解內有撇號導致無法解析）：註解內只有單一個撇號時 shlex 解析失敗，只要指令含 `git` 與 `commit`、`push` 或 `config`，就會直接擋下，
+例如 `git config --get core.hooksPath # it's ok`、`git commit -m x # it's wip`；拿掉註解或撇號即可。
+
 已知限制（以下皆實測仍會放行）：
 - 引號或算術展開中的 `<<`，且後面剛好有一行與標記相同的行時，會被當成 heredoc，中間的行被略過而漏判。
   例如 `echo "<<X"`、`echo $((1<<X))`、`echo "a << b"` 後面接 `git commit -n -m y`，再接單獨一行 `X`（或 `b`）。
+- 註解內的撇號剛好成對時，後面的指令會被當成引號內容：例如 `echo a ;# it's` 換行接 `git commit -n -m x # it's`，
+  或 `echo a # it's` 換行接 `git commit -n;` 再換行接 `# don't`，guard 放行，但 bash 會執行中間那行真正的 `git commit -n`。
+- heredoc 標記含 `.`，且後面剛好有同名的短結束行時，會被當成 heredoc 而略過中間的行：
+  例如 `cat <<E.F` 換行 `E.F` 換行 `git commit -n -m x` 換行 `E`（標記只取到 `E`，bash 實際的結束標記是 `E.F`）。
 - `eval '...'`、alias、`sh` 讀 stdin 等間接執行不檢查。
 
 ## 新 clone 必做

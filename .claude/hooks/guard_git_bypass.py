@@ -2,7 +2,7 @@
 """Claude Code PreToolUse hook：擋下繞過 git hooks 的 Bash 指令（只用標準庫）。
 
 stdin 是 hook 的 JSON（tool_name、tool_input.command）；要阻擋時 exit 2 並把原因寫到 stderr，
-Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook 只看「指令的結構」，不掃描內容。
+Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook 主要看「指令的結構」，不掃描內容；只有 shlex 解析失敗時才退回字串判斷。
 
 阻擋：
   git commit / git push 帶 --no-verify（含可唯一辨識的縮寫）
@@ -13,7 +13,8 @@ Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook
 每一段指令中「任何位置」的 git token 都會檢查（涵蓋 if/then/do、timeout、nice、sudo、xargs、env 等前綴）；
 bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。不去除註解（註解內提到繞過字樣會被擋，已知誤擋）；
 heredoc 內文只在「找得到完全相符的結束行，且同一行 << 之前沒有 #」時才不檢查，否則照常檢查。
-shlex 解析失敗時改用原始指令的字串判斷（含 git 即適用）。判斷過程出錯時 fail-closed（exit 2）。
+shlex 解析失敗時（多半是註解內有撇號）先用原始指令的字串判斷，再來只要含 git 且含 commit、push 或 config 就直接擋。
+判斷過程出錯時 fail-closed（exit 2）。
 這只是減速帶，不是安全邊界：直接改 .git/config 或檔案不在它的範圍內。
 """
 import json
@@ -227,17 +228,15 @@ def check_command(command: str, depth=0):
     try:
         tokens = tokenize(command)
     except ValueError:
-        # 解析失敗（引號不成對等）：退回字串判斷，用原始指令（不去註解、不刪 heredoc）
-        return raw_check(command)
-    reason = check_tokens(tokens, depth)
-    if reason:
-        return reason
-    # 引號與 # 同時出現：註解裡的撇號可能讓 shlex 把後面真正的指令當成引號內容（例如 `echo a ;# it's` 換行接
-    # `git commit -n`，bash 把前半當註解、後面的行照常執行）。再對 heredoc 處理後的字串做一次字串判斷，只會多擋。
-    stripped = strip_heredocs(command)
-    if "#" in stripped and ("'" in stripped or '"' in stripped):
-        return raw_check(stripped)
-    return None
+        # 解析失敗（引號不成對等，多半是註解內有撇號）：用原始指令（不去註解、不刪 heredoc）做字串判斷；
+        # 字串判斷沒擋到時，只要含 git 與 commit／push／config 任一個字就直接擋（只會多擋）
+        reason = raw_check(command)
+        if reason:
+            return reason
+        if "git" in command and any(w in command for w in ("commit", "push", "config")):
+            return "指令無法解析（多半是註解內有撇號），請移除註解或撇號後重試"
+        return None
+    return check_tokens(tokens, depth)
 
 
 def main() -> int:
