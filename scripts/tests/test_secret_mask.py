@@ -212,3 +212,67 @@ def test_truncated_jwt_tail_is_scrubbed(tmp_path, args):
     windows = {token[k:k + 12] for k in range(len(token) - 12)}
     leaked = sum(1 for w in windows if w in out)  # 只計數，不印出內容
     assert leaked == 0, f"輸出殘留 {leaked} 個 token 片段"
+
+
+# ---- 截斷後頭段不足 20 字元或完全消失：只剩「頭...尾」的尾段，也不能外洩 ----
+
+def pad_jwt() -> str:
+    """236 字元的假 token（與 saferepr 截斷的邊界案例相同長度）。"""
+    head, sig = MARK + "hbGciOiJIUzI1NiJ9", "sig" + LONG_BODY[:40]
+    body = LONG_BODY[: 236 - len(head) - len(sig) - 2]
+    token = head + "." + body + "." + sig
+    assert len(token) == 236
+    return token
+
+
+TAIL_CASES = {
+    "list": 'assert f(["p" * PAD, T, T]) == 200',
+    "dict": 'assert f({"token": T, "pad": "p" * PAD}) == 200',
+}
+
+
+@pytest.mark.parametrize("args", [[], ["--tb=short"], ["-l"]])
+@pytest.mark.parametrize("pad", [0, 60, 104, 150])
+@pytest.mark.parametrize("case", sorted(TAIL_CASES))
+def test_truncated_tail_without_full_head_is_scrubbed(tmp_path, case, pad, args):
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    (tmp_path / "conftest.py").write_text(CONFTEST)
+    stmt = TAIL_CASES[case].replace("PAD", str(pad))
+    (tmp_path / "test_inner.py").write_text(
+        f"import os\n\n\ndef f(x):\n    return 401\n\n\ndef test_it():\n    T = os.environ['FAKE_TOKEN']\n    {stmt}\n")
+    token = pad_jwt()
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", *args, "test_inner.py"],
+                          cwd=tmp_path, env=clean_env(FAKE_TOKEN=token), capture_output=True, text=True)
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1 and "assert 401 == 200" in out
+    windows = {token[k:k + 12] for k in range(len(token) - 12)}
+    leaked = sum(1 for w in windows if w in out)  # 只計數，不印出內容
+    assert leaked == 0, f"輸出殘留 {leaked} 個 token 片段"
+
+
+@pytest.mark.parametrize("text", [
+    "foo...bar.py",
+    "1.2.3...4.5",
+    "*** tests/x.py:12",
+    "see ***.py",
+    "Wait for it... and then continue.",
+    "loading... done. Next: step.two.three",
+    "tests/test_a.py::test_x...FAILED",
+    "version 1.2.3...1.2.4",
+    "assert [1, 2, 3, ...] == []",
+    "see docs.example.com...more.info.here",
+    "ey" + "J...",  # 沒有尾段的孤立 eyJ（不構成 token）
+])
+def test_scrub_keeps_ordinary_text(text):
+    import secret_patterns as sp
+
+    assert sp.scrub(text) == text
+
+
+def test_scrub_masks_ellipsis_tail_and_short_head():
+    import secret_patterns as sp
+
+    tail = "A1b2C3d4E5f6G7h8I9j0" + "." + "K1l2M3n4O5p6Q7r8S9t0" + "." + "sigABCDEFGH12345"
+    assert sp.scrub(f"'xx...{tail}'") == "'xx***'"
+    assert sp.scrub(f"'{MARK}hbGci...{tail}'") == "'***'"
+    assert sp.scrub(f"{{'token': ...{tail}}}") == "{'token': ***}"

@@ -9,7 +9,9 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    repr 把 `Bearer <token>` 顯示成 `Bearer ***`；requests 照常使用，實際送出的值不變。
 2. **報告安全網**：`pytest_runtest_makereport` hook（`tests/conftest.py` 與 `e2e/conftest.py` 都有註冊）在測試失敗時，
    把失敗報告的訊息、traceback、funcargs／locals 與經過 pytest report 的 captured output sections（含通過測試的，`-rA`／`-rP` 會印出；`-s` 時不經過 report）裡的
-   JWT 樣式字串（含被 pytest 截成「頭...尾」的，連尾段）與 `Bearer <token>` 換成 `***`。
+   JWT 樣式字串與 `Bearer <token>` 換成 `***`。被 pytest 截成「頭...尾」的也處理：頭段達 20 字元的連尾段一起遮；頭段不足或完全消失時，遮掉 `...` 後面緊接、24 字元以上且同時含數字與大寫字母的 base64url 長串（可含 `.` 分段），並遮掉殘留的短 `eyJ` 頭段（5 字元以上）。
+   已知限制：這是啟發式的形狀判斷，不是保證。尾段短於 24 字元、不含數字或大寫字母的殘段，或 `assert a == b` 這類摘要行裡被截到只剩十來個字元的片段，可能不會被遮；
+   所以第 3 層的掃描仍是必要的後盾，commit 前務必讓它跑。
    `{**auth_header(u), ...}` 這類會轉成普通 dict 的寫法由這一層擋住。
    涵蓋範圍僅限上述欄位；collect error、skip reason、junitxml 輸出不在其中。
 3. **commit／push 掃描**：`scripts/check_secrets.py`（標準庫）。`.githooks/pre-commit` 掃暫存區新增的行與檔名；

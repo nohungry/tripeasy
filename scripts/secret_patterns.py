@@ -52,7 +52,16 @@ def scan_line(line: str):
 _JWT_WITH_ELLIPSIS_TAIL = re.compile(RULES["jwt"].pattern + rf"(?:\.{{1,3}}[{B64}.]+)?")
 
 
+# 頭段已被截掉或不足 20 字元時，saferepr 的結果只剩「...<尾段>」：省略號後面緊接 24 字元以上的 base64url 長串
+# （可含 . 分段），且同時含數字與大寫字母（隨機 base64 幾乎必然，一般識別字、路徑、英文句子不會）就整段遮掉。
+_ELLIPSIS_TAIL = re.compile(rf"\.\.\.(?=[{B64}.]{{24}})(?=[{B64}.]*[0-9])(?=[{B64}.]*[A-Z])[{B64}]+(?:\.[{B64}]+)*")
+# 殘留的短 eyJ 頭段（5～16 字元，沒達到 jwt 規則的 20 字元門檻）：後面接省略號或已遮蔽的尾段時遮掉
+_SHORT_JWT_HEAD = re.compile(rf"(?<![{B64}])eyJ[{B64}]{{5,16}}(?:\.\.\.|\*\*\*)")
+
+
 def scrub(text: str) -> str:
-    """把 Bearer token 與 JWT 樣式字串換成 ***（含截斷的，連同截斷後的尾段）。"""
+    """把 Bearer token 與 JWT 樣式字串換成 ***（含截斷的，連同截斷後的尾段與殘留的短頭段）。"""
     text = RULES["bearer"].sub("Bearer ***", text)
-    return _JWT_WITH_ELLIPSIS_TAIL.sub("***", text)
+    text = _JWT_WITH_ELLIPSIS_TAIL.sub("***", text)
+    text = _ELLIPSIS_TAIL.sub("***", text)
+    return _SHORT_JWT_HEAD.sub("***", text)
