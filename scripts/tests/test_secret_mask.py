@@ -288,3 +288,11 @@ def test_scrub_masks_ellipsis_tail_and_short_head():
     assert sp.scrub(f"'xx...{tail}'") == "'xx***'"
     assert sp.scrub(f"'{MARK}hbGci...{tail}'") == "'***'"
     assert sp.scrub(f"{{'token': ...{tail}}}") == "{'token': ***}"
+
+
+def test_scrub_short_head_swallows_short_tail():
+    """短 eyJ 頭段後接省略號與不足 24 字元的尾段：整段遮成 ***，尾段不得殘留。"""
+    import secret_patterns as sp
+
+    short_tail = "a1B2c3D4e5F6g7"
+    assert sp.scrub(f"'{MARK}hbGci...{short_tail}'") == "'***'"
