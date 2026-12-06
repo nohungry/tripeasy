@@ -94,6 +94,15 @@ BLOCKED = [
     # 註解裡的反斜線不是續行：下一行是新指令
     "git status # note \\\ngit commit -n -m y",
     "git commit \\\n  -m x \\\n  --no-verify",
+    # 沒把握就不去註解：含 $(、反引號、$'、${ 或反斜線時，# 不當成註解
+    'git commit -m "$(printf "fix #12")" --no-verify',
+    'echo "$(echo "x # y")"; git commit -n -m x',
+    "git commit -m fix\\ #1 --no-verify",
+    "echo $'a\\' # ' ; git commit -n -m x",
+    "echo a\\\n#b ; git commit -n -m x",
+    "git commit -m fix\\ #12 -n",
+    "echo $'\\'' x '  #  ' ; git commit -n -m y",
+    "echo ${x:- #}; git commit -n -m y",
 ]
 
 ALLOWED = [

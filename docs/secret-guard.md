@@ -9,9 +9,9 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    repr 把 `Bearer <token>` 顯示成 `Bearer ***`；requests 照常使用，實際送出的值不變。
 2. **報告安全網**：`pytest_runtest_makereport` hook（`tests/conftest.py` 與 `e2e/conftest.py` 都有註冊）在測試失敗時，
    把失敗報告的訊息、traceback、funcargs／locals 與經過 pytest report 的 captured output sections（含通過測試的，`-rA`／`-rP` 會印出；`-s` 時不經過 report）裡的
-   JWT 樣式字串與 `Bearer <token>` 換成 `***`。被 pytest 截成「頭...尾」的也處理：頭段達 20 字元的連尾段一起遮；頭段不足或完全消失時，遮掉 `...` 後面緊接、24 字元以上且同時含數字與大寫字母的 base64url 長串（可含 `.` 分段），並遮掉殘留的短 `eyJ` 頭段（5 字元以上）。
-   已知限制：這是形狀判斷，不是保證。實測（236 字元的假 token，預設／`--tb=short`／`-l`／`-vv`，pad 0／60／104／150）：
-   `assert f([...token...])`、`assert f({"token": token, ...})` 殘留的 token 連續片段最長 2 字元；`assert token == "x"` 的摘要行最長殘留 13 字元；
+   JWT 樣式字串與 `Bearer <token>` 換成 `***`。被 pytest 截成「頭...尾」的也處理：頭段達 20 字元的連尾段一起遮；頭段不足或完全消失時，遮掉 `...` 後面緊接、24 字元以上且同時含數字與大寫字母的 base64url 長串（可含 `.` 分段），並遮掉殘留的短 `eyJ` 頭段（5 字元以上，連同 `...`／`***` 之後相連的 base64url 與 `.` 字元）。
+   已知限制：這是形狀判斷，不是保證。token 被 pytest 截斷時，輸出可能殘留 token 的一小段（頭段碎片，或「頭...尾」中沒被辨識的尾段；
+   實測 token 夾在長字串之間的 list 形狀最多殘留 23 字元的簽章尾段），這些殘留沒有測試斷言上限，`assert token == "x"` 的摘要行也可能殘留片段；
    token 緊接在其他英數字之後（例如 `"ppp" + token` 組成的字串，`eyJ` 前面不是邊界）則不被辨識，會完整外洩。
    所以第 3 層的掃描仍是必要的後盾，commit 前務必讓它跑。
    `{**auth_header(u), ...}` 這類會轉成普通 dict 的寫法由這一層擋住。
@@ -24,7 +24,7 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
    這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
-   `#` 註解、heredoc 內文與一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
+   `#` 註解（指令不含 `$(`、反引號、`$'`、`${` 與任何反斜線時才辨識；含這些時引號邊界沒把握，完全不去註解）、heredoc 內文與一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
    但 `bash -c '...'` 的引號內容會當成指令檢查，引號不成對無法解析時也會用保守的字串判斷。
 
 **guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
@@ -33,7 +33,14 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 已知誤擋（刻意保守）：未加引號的指令中「提到」繞過字樣也會被擋，例如 `echo git commit -n`（guard 無法分辨 echo 的參數是不是指令）；
 加上引號（`echo 'git commit -n'`）即可。
 
-已知限制：引號或算術展開中的 `<<`（例如 `echo "a << b"`、`$((1 << 2))`）可能被誤判成 heredoc 起點，導致後面的行被當成內文略過而漏判。
+已知誤擋（註解）：指令只要含 `$(`、反引號、`$'`、`${` 或任何反斜線，`#` 之後的文字就一律當成指令檢查，
+例如 `git status # 不要 git commit -n \` 之類的註解會被擋；拿掉註解或拆成兩個指令即可。
+
+已知限制：
+- 接在運算子後的註解（`;#`、`&&#` 這類 `#` 前面不是空白）不被辨識為註解，裡面提到繞過字樣會被擋（誤擋，不會漏擋）。
+- heredoc 標記含 `.`，或只有部分加引號（如 `<<E"OF"`）時，標記會判斷錯誤，後面的行可能被誤當成內文略過而漏判。
+- UTF-16 編碼的檔案，第 3 層的掃描器掃不到。
+- 引號或算術展開中的 `<<`（例如 `echo "a << b"`、`$((1 << 2))`）可能被誤判成 heredoc 起點，導致後面的行被當成內文略過而漏判。
 
 ## 新 clone 必做
 

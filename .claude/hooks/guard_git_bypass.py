@@ -11,7 +11,8 @@ Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook
   git config core.hooksPath <非 .githooks 的值>，以及 --unset / --unset-all / unset core.hooksPath
   git --config-env=core.hooksPath=...、git config --remove-section / --rename-section core（含 2.46 子指令形式）
 每一段指令中「任何位置」的 git token 都會檢查（涵蓋 if/then/do、timeout、nice、sudo、xargs、env 等前綴）；
-bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。shell 註解（引號外、位於 token 開頭的 #）與 heredoc 內文不檢查。解析本身出錯時 fail-closed（exit 2）。
+bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。shell 註解（引號外、位於 token 開頭的 #）與 heredoc 內文不檢查；
+但指令含 `$(`、反引號、`$'`、`${` 或任何反斜線時對引號邊界沒把握，完全不去註解（寧可誤擋）。解析本身出錯時 fail-closed（exit 2）。
 這只是減速帶，不是安全邊界：直接改 .git/config 或檔案不在它的範圍內。
 """
 import json
@@ -47,6 +48,14 @@ def split_segments(tokens):
 HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_-]*)\1")
 
 
+UNSURE_MARKERS = ("$(", "`", "$'", "${", "\\")
+
+
+def can_strip_comments(command: str) -> bool:
+    """含命令替換、反引號、ANSI-C 引號、參數展開或任何反斜線時，引號／註解的邊界沒把握：完全不去註解（寧可誤擋）。"""
+    return not any(m in command for m in UNSURE_MARKERS)
+
+
 def strip_comments(text: str) -> str:
     """去掉 shell 註解：不在引號內、前面是空白或行首的 `#` 到行尾（換行保留）。反斜線跳脫與引號狀態會被追蹤。"""
     out, i, n, quote = [], 0, len(text), None
@@ -75,14 +84,14 @@ def strip_comments(text: str) -> str:
     return "".join(out)
 
 
-def strip_heredocs(command: str) -> str:
+def strip_heredocs(command: str, strip: bool = False) -> str:
     """去掉 heredoc 內文（<<EOF、<<-'EOF' 到結束標記那一行），它是資料，不是指令。"""
     lines, out, i = command.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
         out.append(line)
         i += 1
-        for tag in [m.group(2) for m in HEREDOC.finditer(strip_comments(line))]:
+        for tag in [m.group(2) for m in HEREDOC.finditer(strip_comments(line) if strip else line)]:
             while i < len(lines) and lines[i].strip() != tag:
                 i += 1
             i += 1  # 跳過結束標記那一行
@@ -91,8 +100,12 @@ def strip_heredocs(command: str) -> str:
 
 def tokenize(command: str):
     # 反斜線換行是續行；其餘換行是指令分隔（shlex 會把它當空白，不先處理就會把多行併成同一個指令）
-    # 順序：heredoc → 註解 → 續行（註解裡的反斜線不是續行，下一行是新指令）
-    command = strip_comments(strip_heredocs(command)).replace("\\\n", " ").replace("\n", " ; ")
+    # 順序：heredoc → 註解 → 續行；有沒有把握去註解以原始指令判斷（含特殊語法就完全不去）
+    strip = can_strip_comments(command)
+    command = strip_heredocs(command, strip)
+    if strip:
+        command = strip_comments(command)
+    command = command.replace("\\\n", " ").replace("\n", " ; ")
     lex = shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
@@ -237,8 +250,7 @@ def check_command(command: str, depth=0):
     try:
         tokens = tokenize(command)
     except ValueError:
-        # 解析失敗（引號不成對等）：退回保守的字串判斷（先去掉註解，避免註解裡的字樣誤擋）
-        command = strip_comments(command)
+        # 解析失敗（引號不成對等）：退回保守的字串判斷，用原始指令（不去註解）
         if re.search(r"\bgit\b", command) and re.search(r"\b(commit|push)\b", command):
             if re.search(r"--no-verify|core\.hooksPath\s*=", command, re.I):
                 return "指令無法解析，且含有繞過 git hooks 的字樣"

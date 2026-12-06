@@ -269,6 +269,18 @@ def test_scrub_keeps_ordinary_text(text):
     assert sp.scrub(text) == text
 
 
+@pytest.mark.parametrize("text", [
+    "...tests.unit.test_Module2.TestCase.test_method_name",
+    "v1.2.3...Release-2026.12.07-candidate",
+])
+def test_scrub_known_false_positives_are_masked(text):
+    """已知會被誤遮的形狀（省略號後接 24 字元以上、含數字與大寫字母的長串）：把現狀釘住，改規則時要有意識地改這裡。"""
+    import secret_patterns as sp
+
+    assert sp.scrub(text) != text
+    assert "***" in sp.scrub(text)
+
+
 def test_scrub_masks_ellipsis_tail_and_short_head():
     import secret_patterns as sp
 
