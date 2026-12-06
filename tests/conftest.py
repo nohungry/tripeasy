@@ -18,6 +18,7 @@ from dotenv import load_dotenv
 
 import newebpay as nb
 from dbfactory import insert
+from secret_mask import MaskedHeaders, pytest_runtest_makereport  # noqa: F401  (安全網 hook：遮蔽失敗報告中的 JWT)
 
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env")
@@ -291,8 +292,8 @@ def reversed_physical_order(db, table, pk, build, *, ids_of=lambda rows: rows, d
 
 
 def auth_header(user: dict) -> dict:
-    """跟 backend 登入時簽發的登入 token 一樣（帶 pwv）。"""
-    return {"Authorization": f"Bearer {login_token(user)}"}
+    """跟 backend 登入時簽發的登入 token 一樣（帶 pwv）。回傳 dict 子類別，repr 會把 token 遮成 Bearer ***。"""
+    return MaskedHeaders({"Authorization": f"Bearer {login_token(user)}"})
 
 
 CART_API = "/api/v1/user/trade/cart"

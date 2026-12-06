@@ -42,6 +42,8 @@ UPLOAD_ROOT_IN_CONTAINER = _tests_conftest.UPLOAD_ROOT_IN_CONTAINER
 # session 結束時用 rmdir 清掉空的 products／products/images（非空會失敗，不動任何檔案）
 _rmdir_empty_product_upload_dirs = _tests_conftest._rmdir_empty_product_upload_dirs
 auth_header = _tests_conftest.auth_header
+# 失敗報告的 JWT 遮蔽安全網（hook 要在這個 conftest 的命名空間才會註冊）
+pytest_runtest_makereport = _tests_conftest.pytest_runtest_makereport
 login_token = _tests_conftest.login_token
 TEST_PASSWORD = _tests_conftest.TEST_PASSWORD
 captcha_cookie = _tests_conftest.captcha_cookie
