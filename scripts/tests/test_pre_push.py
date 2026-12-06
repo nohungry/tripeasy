@@ -75,12 +75,40 @@ def test_new_branch_ignores_history_already_on_remote(env):
     assert r.returncode == 0, r.stdout + r.stderr
 
 
-def test_new_branch_with_url_as_remote_still_ignores_remote_history(env):
-    """$1 是 URL（不是 remote 名稱）時，不能退化成掃整段歷史。"""
+def test_new_branch_ignores_remote_history_whatever_the_remote_argument_is(env):
+    """hook 不使用 $1（remote 名稱或 URL 都一樣），範圍只看 sha 與 --remotes；傳 URL 也不能退化成掃整段歷史。"""
     env.git("checkout", "-q", "-b", "feat")
     head = env.commit("n.txt", "clean\n")
     r = env.hook([("refs/heads/feat", head, "refs/heads/feat", ZERO)], remote=str(env.bare))
     assert r.returncode == 0, r.stdout + r.stderr
+
+
+def _existing_branch_merged_with_old_leak(env):
+    """遠端 main 的歷史有舊外洩（old_leak）、之後已被移除；遠端已有 feat（與 main 無共同祖先）。
+    本地把 origin/main merge 進 feat：merge commit 相對第一個 parent 的變更是乾淨的，但第二個 parent 那側含舊外洩 commit。
+    回傳 (遠端 feat sha, merge sha)。"""
+    env.git("rm", "-q", "old.txt")
+    env.git("commit", "-q", "-m", "remove old leak")
+    env.git("push", "-q", "origin", "main")
+    env.git("checkout", "-q", "--orphan", "feat")
+    base = env.commit("f.txt", "clean\n")
+    env.git("push", "-q", "origin", "feat")
+    env.git("fetch", "-q", "origin")
+    env.git("merge", "-q", "--allow-unrelated-histories", "--no-edit", "origin/main")
+    return base, env.git("rev-parse", "HEAD")
+
+
+def test_existing_branch_merging_history_already_on_remote_passes(env):
+    base, merged = _existing_branch_merged_with_old_leak(env)
+    r = env.hook([("refs/heads/feat", merged, "refs/heads/feat", base)])
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+def test_existing_branch_new_leak_after_merge_still_blocks(env):
+    base, _ = _existing_branch_merged_with_old_leak(env)
+    leak = env.commit("l.txt", fake_jwt() + "\n")
+    r = env.hook([("refs/heads/feat", leak, "refs/heads/feat", base)])
+    assert r.returncode == 1 and "l.txt:1" in r.stdout
 
 
 def test_new_branch_new_leak_blocks(env):

@@ -2,14 +2,13 @@
 # 推送前逐 commit 掃描「這次新推出」的範圍（stdin：<local ref> <local sha> <remote ref> <remote sha>）
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
-remote="${1:-origin}"
 zero="0000000000000000000000000000000000000000"
 status=0
 while read -r local_ref local_sha remote_ref remote_sha; do
   [ -n "${local_sha:-}" ] || continue
   [ "$local_sha" = "$zero" ] && continue   # 刪除遠端分支，沒有新內容
   if [ "$remote_sha" != "$zero" ] && git cat-file -e "${remote_sha}^{commit}" 2>/dev/null; then
-    range=("$remote_sha..$local_sha")
+    range=("$local_sha" --not "$remote_sha" --remotes)  # 已在任何 remote-tracking ref 上的 commit（例如 merge 進來的 origin/main）不重掃
   else
     # 新分支，或遠端 sha 本機沒有：掃「本地可達、但任何 remote-tracking ref 都還沒有」的 commit。
     # 用 --remotes（全部）而不是 --remotes=$remote：$1 可能是 URL 或尚未 fetch 的 remote，
