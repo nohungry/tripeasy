@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Claude Code PreToolUse hook：擋下繞過 git hooks 的 Bash 指令（只用標準庫）。
+
+stdin 是 hook 的 JSON（tool_name、tool_input.command）；要阻擋時 exit 2 並把原因寫到 stderr，
+Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook 只看「指令的結構」，不掃描內容。
+
+阻擋：
+  git commit / git push 帶 --no-verify（含可唯一辨識的縮寫）
+  git commit 帶 -n（含 -nm、-anm 這類合併旗標；不影響 git push -n 的 dry-run，也不影響其他指令的 -n）
+  git -c core.hooksPath=... commit / push
+  git config core.hooksPath <非 .githooks 的值>，以及 --unset / --unset-all / unset core.hooksPath
+"""
+import json
+import os
+import re
+import shlex
+import sys
+
+SAFE_HOOKS_PATH = ".githooks"
+SEPARATORS = {"&&", "||", ";", ";;", "|", "|&", "&", "(", ")", "\n"}
+WRAPPERS = {"env", "command", "sudo", "time", "nice", "nohup", "exec", "builtin"}
+SHELLS = {"sh", "bash", "zsh", "dash"}
+COMMIT_ARG_LONG = {"--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message",
+                   "--fixup", "--squash", "--cleanup", "--trailer", "--gpg-sign", "--pathspec-from-file"}
+COMMIT_ARG_SHORT = set("mFCct")      # 後面（同一個 token 剩餘字元，或下一個 token）是旗標的值
+COMMIT_OPTARG_SHORT = set("uS")      # 值只能黏在後面，例如 -uno、-SKEYID
+GIT_GLOBAL_WITH_VALUE = {"-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
+                         "--config-env"}
+
+
+def split_segments(tokens):
+    seg = []
+    for t in tokens:
+        if t in SEPARATORS:
+            if seg:
+                yield seg
+            seg = []
+        else:
+            seg.append(t)
+    if seg:
+        yield seg
+
+
+def tokenize(command: str):
+    lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lex.whitespace_split = True
+    lex.commenters = ""
+    return list(lex)
+
+
+def is_hooks_path_key(s: str) -> bool:
+    return s.lower() == "core.hookspath"
+
+
+def check_git(args):
+    """args 是 `git` 之後的 token。回傳阻擋原因或 None。"""
+    hooks_override = False
+    i = 0
+    while i < len(args):
+        t = args[i]
+        if t == "-c" and i + 1 < len(args):
+            if is_hooks_path_key(args[i + 1].split("=", 1)[0]):
+                hooks_override = True
+            i += 2
+        elif t.startswith("-c") and len(t) > 2 and not t.startswith("--"):
+            if is_hooks_path_key(t[2:].split("=", 1)[0]):
+                hooks_override = True
+            i += 1
+        elif t in GIT_GLOBAL_WITH_VALUE:
+            i += 2
+        elif t.startswith("-"):
+            i += 1
+        else:
+            break
+    if i >= len(args):
+        return None
+    sub, rest = args[i], args[i + 1:]
+    if sub in ("commit", "push"):
+        if hooks_override:
+            return f"git -c core.hooksPath=... {sub} 會換掉專案的 git hooks（.githooks）"
+        return check_commit_push(sub, rest)
+    if sub == "config":
+        return check_config(rest)
+    return None
+
+
+def check_commit_push(sub, rest):
+    i = 0
+    while i < len(rest):
+        t = rest[i]
+        i += 1
+        if t == "--":
+            break
+        if t.startswith("--"):
+            name = t.split("=", 1)[0]
+            if len(name) >= len("--no-v") and "--no-verify".startswith(name):
+                return f"git {sub} --no-verify 會跳過 pre-commit／pre-push 的 secret 掃描"
+            if sub == "commit" and "=" not in t and name in COMMIT_ARG_LONG:
+                i += 1
+        elif t.startswith("-") and len(t) > 1 and sub == "commit":
+            for j, ch in enumerate(t[1:], start=1):
+                if ch == "n":
+                    return "git commit -n 等同 --no-verify，會跳過 pre-commit 的 secret 掃描"
+                if ch in COMMIT_OPTARG_SHORT:
+                    break
+                if ch in COMMIT_ARG_SHORT:
+                    if j == len(t) - 1:
+                        i += 1
+                    break
+    return None
+
+
+def check_config(rest):
+    flags_unset = any(t in ("--unset", "--unset-all") for t in rest)
+    read_only = any(t.startswith("--get") or t in ("--list", "-l") for t in rest)
+    positional, skip = [], False
+    for t in rest:
+        if skip:
+            skip = False
+        elif t in ("-f", "--file", "--blob"):
+            skip = True
+        elif not t.startswith("-"):
+            positional.append(t)
+    mode = None
+    if positional and positional[0] in ("set", "get", "unset", "list"):
+        mode, positional = positional[0], positional[1:]
+    keys = [k for k, t in enumerate(positional) if is_hooks_path_key(t)]
+    if not keys:
+        return None
+    if flags_unset or mode == "unset":
+        return "取消 core.hooksPath 會停用專案的 git hooks（.githooks）"
+    if read_only or mode == "get":
+        return None
+    k = keys[0]
+    if k + 1 < len(positional) and positional[k + 1].rstrip("/") != SAFE_HOOKS_PATH:
+        return f"core.hooksPath 只能是 {SAFE_HOOKS_PATH}，不可改成其他值"
+    return None
+
+
+def check_tokens(tokens, depth=0):
+    for seg in split_segments(tokens):
+        i = 0
+        while i < len(seg):  # 跳過 VAR=x 與 env、sudo 等前綴（含它們的旗標）
+            t = seg[i]
+            if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t) or t in WRAPPERS or (t.startswith("-") and i > 0):
+                i += 1
+            else:
+                break
+        if i >= len(seg):
+            continue
+        prog = os.path.basename(seg[i])
+        if prog == "git":
+            reason = check_git(seg[i + 1:])
+            if reason:
+                return reason
+        elif prog in SHELLS and depth < 3 and "-c" in seg[i + 1:]:
+            idx = seg.index("-c", i + 1)
+            if idx + 1 < len(seg):
+                reason = check_command(seg[idx + 1], depth + 1)
+                if reason:
+                    return reason
+    return None
+
+
+def check_command(command: str, depth=0):
+    try:
+        tokens = tokenize(command)
+    except ValueError:
+        # 解析失敗（引號不成對等）：退回保守的字串判斷
+        if re.search(r"\bgit\b", command) and re.search(r"\b(commit|push)\b", command) and \
+                re.search(r"--no-verify|core\.hooksPath\s*=", command, re.I):
+            return "指令無法解析，且含有繞過 git hooks 的字樣"
+        return None
+    return check_tokens(tokens, depth)
+
+
+def main() -> int:
+    try:
+        data = json.load(sys.stdin)
+    except (ValueError, OSError):
+        return 0
+    if not isinstance(data, dict) or data.get("tool_name") != "Bash":
+        return 0
+    command = (data.get("tool_input") or {}).get("command")
+    if not isinstance(command, str):
+        return 0
+    reason = check_command(command)
+    if reason:
+        sys.stderr.write(
+            f"已阻擋：{reason}。\n"
+            "專案用 .githooks 的 pre-commit／pre-push 掃描 secret（見 docs/secret-guard.md），"
+            "不能用 --no-verify、-n 或改 core.hooksPath 繞過。\n"
+            "若掃描器誤報，請在該行加上 `secret-scan: allow`；其他情況請回報給使用者決定。\n"
+        )
+        return 2
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

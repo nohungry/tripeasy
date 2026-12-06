@@ -9,3 +9,8 @@ frontend/
 .venv/
 __pycache__/
 .pytest_cache/
+
+# Claude Code：只追蹤專案共用設定與 hook，其餘（settings.local.json、scheduled_tasks.lock 等）不進 git
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
