@@ -69,13 +69,6 @@ def test_normal_range_clean_passes_and_leak_blocks(env):
 
 
 def test_new_branch_ignores_history_already_on_remote(env):
-    env.git("checkout", "-q", "-b", "feat")
-    head = env.commit("n.txt", "clean\n")
-    r = env.hook([("refs/heads/feat", head, "refs/heads/feat", ZERO)])
-    assert r.returncode == 0, r.stdout + r.stderr
-
-
-def test_new_branch_ignores_remote_history_whatever_the_remote_argument_is(env):
     """hook 不使用 $1（remote 名稱或 URL 都一樣），範圍只看 sha 與 --remotes；傳 URL 也不能退化成掃整段歷史。"""
     env.git("checkout", "-q", "-b", "feat")
     head = env.commit("n.txt", "clean\n")

@@ -91,6 +91,9 @@ BLOCKED = [
     "git commit -n -m 'a # b'",
     "git commit -m x # ok\ngit commit -n -m y",
     "echo a#b; git commit -n -m x",
+    # 註解裡的反斜線不是續行：下一行是新指令
+    "git status # note \\\ngit commit -n -m y",
+    "git commit \\\n  -m x \\\n  --no-verify",
 ]
 
 ALLOWED = [

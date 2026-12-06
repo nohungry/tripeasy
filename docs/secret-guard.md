@@ -10,7 +10,9 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 2. **報告安全網**：`pytest_runtest_makereport` hook（`tests/conftest.py` 與 `e2e/conftest.py` 都有註冊）在測試失敗時，
    把失敗報告的訊息、traceback、funcargs／locals 與經過 pytest report 的 captured output sections（含通過測試的，`-rA`／`-rP` 會印出；`-s` 時不經過 report）裡的
    JWT 樣式字串與 `Bearer <token>` 換成 `***`。被 pytest 截成「頭...尾」的也處理：頭段達 20 字元的連尾段一起遮；頭段不足或完全消失時，遮掉 `...` 後面緊接、24 字元以上且同時含數字與大寫字母的 base64url 長串（可含 `.` 分段），並遮掉殘留的短 `eyJ` 頭段（5 字元以上）。
-   已知限制：這是啟發式的形狀判斷，不是保證。尾段短於 24 字元、不含數字或大寫字母的殘段，或 `assert a == b` 這類摘要行裡被截到只剩十來個字元的片段，可能不會被遮；
+   已知限制：這是形狀判斷，不是保證。實測（236 字元的假 token，預設／`--tb=short`／`-l`／`-vv`，pad 0／60／104／150）：
+   `assert f([...token...])`、`assert f({"token": token, ...})` 殘留的 token 連續片段最長 2 字元；`assert token == "x"` 的摘要行最長殘留 13 字元；
+   token 緊接在其他英數字之後（例如 `"ppp" + token` 組成的字串，`eyJ` 前面不是邊界）則不被辨識，會完整外洩。
    所以第 3 層的掃描仍是必要的後盾，commit 前務必讓它跑。
    `{**auth_header(u), ...}` 這類會轉成普通 dict 的寫法由這一層擋住。
    涵蓋範圍僅限上述欄位；collect error、skip reason、junitxml 輸出不在其中。
@@ -22,7 +24,8 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
    這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
-   `#` 註解、heredoc 內文與引號內的字串不算指令，不會被擋。
+   `#` 註解、heredoc 內文與一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
+   但 `bash -c '...'` 的引號內容會當成指令檢查，引號不成對無法解析時也會用保守的字串判斷。
 
 **guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
 `GIT_CONFIG_*` 環境變數、`eval`／反引號、alias 等都擋不住。真正的防線是第 1～3 層與人工審查。
@@ -70,7 +73,7 @@ pre-push 只掃「這次新推出」的範圍：新分支與既有分支都用 `
 merge commit 本身仍掃它相對第一個 parent 的變更，merge 時帶進尚未修掉的外洩一樣會擋。
 若遠端 sha 本機沒有，會印出「請先 git fetch」並退回新分支的邏輯。
 遠端上既有的歷史外洩（例如 `09a331a`、`3676d74`）只要本機有對應的 remote-tracking ref 就不在範圍內；
-本機沒有任何 remote-tracking ref（例如 `git init` 後 `git remote add` 卻從沒 fetch，或 clone 時只取了別的分支）時排除不了任何東西，
+本機沒有任何 remote-tracking ref（例如 `git init` 後 `git remote add` 卻從沒 fetch）時排除不了任何東西，
 會掃到這些舊 commit 而被擋，處理方式是先 `git fetch` 再 push，不要用 `--no-verify`（第 4 層也會擋）。外洩的 secret 本身仍要換掉。
 若自己的新 commit 命中：把 token 從檔案移除，用 `git commit --amend` 或 rebase 改掉該 commit，不要只在後面補一個刪除的 commit
 （掃描是逐 commit 的，後面刪掉也一樣會擋）。

@@ -91,7 +91,8 @@ def strip_heredocs(command: str) -> str:
 
 def tokenize(command: str):
     # 反斜線換行是續行；其餘換行是指令分隔（shlex 會把它當空白，不先處理就會把多行併成同一個指令）
-    command = strip_comments(strip_heredocs(command.replace("\\\n", " "))).replace("\n", " ; ")
+    # 順序：heredoc → 註解 → 續行（註解裡的反斜線不是續行，下一行是新指令）
+    command = strip_comments(strip_heredocs(command)).replace("\\\n", " ").replace("\n", " ; ")
     lex = shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
