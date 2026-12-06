@@ -71,7 +71,7 @@ def parse_new_path(rest: str) -> str:
     """`+++ ` 之後的部分 → 路徑；/dev/null 或解析不了都回傳 UNKNOWN_PATH（內容仍會掃）。"""
     rest = rest.rstrip("\r")
     if rest.startswith('"'):
-        name = unquote_c(rest)
+        name = unquote_c(rest.rstrip("\t"))  # 含空白的檔名，git 會在結尾引號後再補一個 tab
         if name is None:
             return UNKNOWN_PATH
     else:

@@ -76,6 +76,8 @@ BLOCKED = [
     "git config --remove-section core",
     "git config --global --remove-section core",
     "git config --rename-section core other",
+    "git config --remove-section --global core",
+    "git config --remove-section -f .git/config core",
 ]
 
 ALLOWED = [
@@ -115,6 +117,7 @@ ALLOWED = [
     "git commit --gpg-sign -m x",
     "git commit --gpg-sign=ABCD -m x",
     "git config --remove-section user",
+    "git config --remove-section --global user",
     "git --config-env=user.name=NAME commit -m x",
 ]
 

@@ -257,7 +257,7 @@ def test_range_ignores_user_diff_prefix_config(repo):
     assert r.returncode == 1 and "p.txt:1" in r.stdout
 
 
-@pytest.mark.parametrize("name", ['we"ird.txt', "back\\slash.txt", "tab\there.txt", "sp ace.txt", "中文.txt"])
+@pytest.mark.parametrize("name", ['we"ird.txt', "back\\slash.txt", "tab\there.txt", "sp ace.txt", "中文.txt", 'we"ird name.txt'])
 def test_staged_special_filenames_are_scanned_with_real_path(repo, name):
     stage_bytes(repo, name, ("x\n" + fake_jwt() + "\n").encode())
     r = run(["--staged"], repo.path)

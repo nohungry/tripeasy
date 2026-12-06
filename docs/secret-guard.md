@@ -8,7 +8,7 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 1. **源頭遮蔽**：`tests/conftest.py` 的 `auth_header()` 回傳 `MaskedHeaders`（`tests/secret_mask.py`，dict 子類別），
    repr 把 `Bearer <token>` 顯示成 `Bearer ***`；requests 照常使用，實際送出的值不變。
 2. **報告安全網**：`pytest_runtest_makereport` hook（`tests/conftest.py` 與 `e2e/conftest.py` 都有註冊）在測試失敗時，
-   把失敗報告的訊息、traceback、funcargs／locals 與所有 captured output（含通過測試的 sections，`-rA`／`-rP` 會印出）裡的
+   把失敗報告的訊息、traceback、funcargs／locals 與經過 pytest report 的 captured output sections（含通過測試的，`-rA`／`-rP` 會印出；`-s` 時不經過 report）裡的
    JWT 樣式字串（含被 pytest 截成「頭...尾」的，連尾段）與 `Bearer <token>` 換成 `***`。
    `{**auth_header(u), ...}` 這類會轉成普通 dict 的寫法由這一層擋住。
    涵蓋範圍僅限上述欄位；collect error、skip reason、junitxml 輸出不在其中。
@@ -59,6 +59,8 @@ git ls-files -z | xargs -0 python3 scripts/check_secrets.py   # 全部 tracked �
 
 pre-push 只掃「這次新推出」的範圍：新分支用 `--not --remotes`（排除所有 remote-tracking ref），
 已存在的分支用 `<remote sha>..<local sha>`。若遠端 sha 本機沒有，會印出「請先 git fetch」並退回新分支的邏輯。
-遠端上既有的歷史外洩（例如 `09a331a`、`3676d74`）不在範圍內，不會擋 push；但要換掉對應的 secret。
+遠端上既有的歷史外洩（例如 `09a331a`、`3676d74`）只要本機有對應的 remote-tracking ref 就不在範圍內；
+本機沒有任何 remote-tracking ref（剛 clone 前、從沒 fetch）時排除不了任何東西，會掃到這些舊 commit 而被擋，
+處理方式是先 `git fetch` 再 push，不要用 `--no-verify`（第 4 層也會擋）。外洩的 secret 本身仍要換掉。
 若自己的新 commit 命中：把 token 從檔案移除，用 `git commit --amend` 或 rebase 改掉該 commit，不要只在後面補一個刪除的 commit
 （掃描是逐 commit 的，後面刪掉也一樣會擋）。

@@ -141,8 +141,16 @@ def check_commit_push(sub, rest):
 
 
 def check_config(rest):
-    for k, t in enumerate(rest):
-        if t in ("--remove-section", "--rename-section") and k + 1 < len(rest) and rest[k + 1].lower() == "core":
+    if any(t in ("--remove-section", "--rename-section") for t in rest):
+        words, skip = [], False  # 第一個非旗標的 token 就是區段名（旗標與 -f 的值要跳過）
+        for t in rest:
+            if skip:
+                skip = False
+            elif t in ("-f", "--file", "--blob"):
+                skip = True
+            elif not t.startswith("-"):
+                words.append(t)
+        if words and words[0].lower() == "core":
             return "刪除或改名 core 區段會連 core.hooksPath 一起拿掉，停用專案的 git hooks（.githooks）"
     flags_unset = any(t in ("--unset", "--unset-all") for t in rest)
     read_only = any(t.startswith("--get") or t in ("--list", "-l") for t in rest)
