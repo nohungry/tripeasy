@@ -41,8 +41,27 @@ def split_segments(tokens):
         yield seg
 
 
+HEREDOC = re.compile(r"<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+
+
+def strip_heredocs(command: str) -> str:
+    """去掉 heredoc 內文（<<EOF、<<-'EOF' 到結束標記那一行），它是資料，不是指令。"""
+    lines, out, i = command.split("\n"), [], 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        i += 1
+        for tag in [m.group(2) for m in HEREDOC.finditer(line)]:
+            while i < len(lines) and lines[i].strip() != tag:
+                i += 1
+            i += 1  # 跳過結束標記那一行
+    return "\n".join(out)
+
+
 def tokenize(command: str):
-    lex = shlex.shlex(command, posix=True, punctuation_chars=True)
+    # 反斜線換行是續行；其餘換行是指令分隔（shlex 會把它當空白，不先處理就會把多行併成同一個指令）
+    command = strip_heredocs(command.replace("\\\n", " ")).replace("\n", " ; ")
+    lex =shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     return list(lex)

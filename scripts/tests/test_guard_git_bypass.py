@@ -40,6 +40,10 @@ BLOCKED = [
     "/usr/bin/git commit --no-verify -m x",
     "bash -c 'git commit --no-verify -m x'",
     "git commit -m 'unterminated --no-verify",  # 解析失敗時的保守判斷
+    "git add x\ngit commit --no-verify -m x",
+    "cd /tmp\ngit commit -n -m x",
+    "git commit \\\n  --no-verify -m x",
+    "git commit -F - <<'E'\nmsg\nE\ngit commit -n -m y",
 ]
 
 ALLOWED = [
@@ -65,6 +69,10 @@ ALLOWED = [
     "git status",
     "ls -n",
     "echo 'git commit --no-verify'",
+    "git commit -q -F - <<'E'\ndocs: 說明 -n 與 --no-verify 的行為\nE",
+    "git commit -F - <<'E'\nmsg\nE\ngit log -n 3",
+    "git commit -F - <<-EOF\n\tgit commit -n\n\tEOF",
+    "git commit -m 'line1\n-n line2'",
     "",
 ]
 
