@@ -1,5 +1,7 @@
 # Secret 防護
 
+先講結論：第 4 層的 Claude Code hook 是減速帶，不是安全邊界。
+
 pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗時，pytest 的 `where` 行會把傳進函式的 headers
 整個印出，登入 JWT 因此外洩過（P6a 的紅燈證據檔）。下面四層各自獨立，任一層失守還有下一層。
 
@@ -20,12 +22,17 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    `.githooks/pre-push` 逐 commit 掃這次新推出的範圍。偵測 JWT、`Bearer` token、私鑰、SendGrid、Google `GOCSPX-`（只認這些樣式，不是任意 secret），
    以及 `.env`、`.env.*`（`*.example` 除外）、`*.pem`、`*.key` 檔名。命中時只印前幾個字元並 exit 1。merge commit 掃它相對第一個 parent 的變更。
    規則集中在 `scripts/secret_patterns.py`，第 2 層與第 3 層共用同一份 regex。
+   已知限制：UTF-16 編碼的檔案掃不到。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
    這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
-   `#` 註解（指令不含 `$(`、反引號、`$'`、`${` 與任何反斜線時才辨識；含這些時引號邊界沒把握，完全不去註解）、heredoc 內文與一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
-   但 `bash -c '...'` 的引號內容會當成指令檢查，引號不成對無法解析時也會用保守的字串判斷。
+   一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）不算指令，不會被擋；
+   但 `bash -c '...'` 的引號內容會當成指令檢查。
+   guard 不去除 `#` 註解，註解與指令一視同仁。heredoc 內文只在「找得到與標記完全相符的結束行，且同一行 `<<` 之前沒有 `#`」時才略過，
+   任一條件不成立就一個字都不刪，整段照常檢查。shlex 解析失敗（引號不成對等）時改用原始指令的字串判斷
+   （指令含 `git`，且含 `--no-v` 開頭的長旗標、`hooksPath`、`--config-env`、`remove-section`／`rename-section`，或含 `commit` 且有含 `n` 的短旗標就擋）；
+   指令同時含 `#` 與引號時，也會對（刪掉 heredoc 內文後的）字串再做一次同樣的判斷，因為註解裡的撇號可能讓引號配對錯位。
 
 **guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
 `GIT_CONFIG_*` 環境變數、`eval`／反引號、alias 等都擋不住。真正的防線是第 1～3 層與人工審查。
@@ -33,14 +40,13 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
 已知誤擋（刻意保守）：未加引號的指令中「提到」繞過字樣也會被擋，例如 `echo git commit -n`（guard 無法分辨 echo 的參數是不是指令）；
 加上引號（`echo 'git commit -n'`）即可。
 
-已知誤擋（註解）：指令只要含 `$(`、反引號、`$'`、`${` 或任何反斜線，`#` 之後的文字就一律當成指令檢查，
-例如 `git status # 不要 git commit -n \` 之類的註解會被擋；拿掉註解或拆成兩個指令即可。
+已知誤擋（註解）：guard 不去除註解，`#` 之後提到繞過字樣一樣會被擋，
+例如 `git status # 不要 git commit -n`、`ls # git commit -n`；拿掉註解或拆成兩個指令即可。
 
-已知限制：
-- 接在運算子後的註解（`;#`、`&&#` 這類 `#` 前面不是空白）不被辨識為註解，裡面提到繞過字樣會被擋（誤擋，不會漏擋）。
-- heredoc 標記含 `.`，或只有部分加引號（如 `<<E"OF"`）時，標記會判斷錯誤，後面的行可能被誤當成內文略過而漏判。
-- UTF-16 編碼的檔案，第 3 層的掃描器掃不到。
-- 引號或算術展開中的 `<<`（例如 `echo "a << b"`、`$((1 << 2))`）可能被誤判成 heredoc 起點，導致後面的行被當成內文略過而漏判。
+已知限制（以下皆實測仍會放行）：
+- 引號或算術展開中的 `<<`，且後面剛好有一行與標記相同的行時，會被當成 heredoc，中間的行被略過而漏判。
+  例如 `echo "<<X"`、`echo $((1<<X))`、`echo "a << b"` 後面接 `git commit -n -m y`，再接單獨一行 `X`（或 `b`）。
+- `eval '...'`、alias、`sh` 讀 stdin 等間接執行不檢查。
 
 ## 新 clone 必做
 

@@ -103,6 +103,34 @@ BLOCKED = [
     "git commit -m fix\\ #12 -n",
     "echo $'\\'' x '  #  ' ; git commit -n -m y",
     "echo ${x:- #}; git commit -n -m y",
+    # 已知誤擋：註解內提到繞過字樣（guard 不去註解，註解與指令一視同仁）
+    "git status  # then git commit -n is forbidden",
+    "# git commit 不能帶 -n",
+    "git add a && git commit -m 'x' && git log -n 3 # it's done",
+    "ls # git commit -n",
+    "git status # git push --no-verify",
+    # 解析失敗（註解有撇號）且指令含 $(、${、反斜線等：fallback 也要擋
+    "git config core.hooksPath \"$(mktemp -d)\"  # don't keep this",
+    "git push --no-ver origin \"$(git branch --show-current)\" # CI's slow",
+    "git commit --no-verif -am \"$(cat msg.txt)\" # it's wip",
+    "git config --unset core.hooksPath # ${x} it's",
+    "git commit --no-ver -m x # don't use \\",
+    # 註解中的 <<TAG 不是 heredoc，後面的行不能被吞掉
+    "echo ${HOME} # see <<EOF\ngit commit -n -m x",
+    "echo \\a # see <<EOF\ngit commit -n -m x",
+    "echo ${HOME} # see <<EOF\ngit commit -n -m x\nEOF",
+    "echo `date` # use cat <<EOF here\ngit commit --no-verify -m x",
+    # 其他
+    "(( 1 # )); git commit -n -m x",
+    "git commit --no-ver -m x ;# it's",
+    "echo a ;# it's\ngit commit -n -m x # it's",
+    # heredoc 標記判斷不準的形狀：找不到完全相符的結束行就一個字都不刪，後面的指令照常檢查
+    "echo 'a\\nb' # <<EOF\ngit commit -n -m x",
+    "cat <<E.F\nx\nE.F\ngit commit -n -m x",
+    "cat <<E\"OF\"\nx\nEOF\ngit commit -n -m x",
+    "echo \"<<X\"\ngit commit -n -m y",
+    "echo $((x<<y))\ngit commit -n -m z",
+    "cat <<EOF#c\nbody\nEOF#c\ngit commit -n -m x",
 ]
 
 ALLOWED = [
@@ -146,11 +174,6 @@ ALLOWED = [
     "git --config-env=user.name=NAME commit -m x",
     "git config remove-section user",
     "git config rename-section user other",
-    # shell 註解不是指令（# 在 token 開頭、不在引號內）
-    "git status  # then git commit -n is forbidden",
-    "# git commit 不能帶 -n",
-    "git add a && git commit -m 'x' && git log -n 3 # it's done",
-    "git status # git push --no-verify",
     # 註解裡的 <<EOF 不能被當成 heredoc 起點而吞掉後面的行
     "git status # <<EOF\ngit log -n 3",
     # 只是「提到」的資料：引號、heredoc、其他指令的參數
@@ -160,6 +183,7 @@ ALLOWED = [
     "grep -rn \"git commit -n\" docs/",
     "gh pr create --body \"...git push --no-verify...\"",
     "cat docs/secret-guard.md",
+    "uv run pytest -n 4",
 ]
 
 
