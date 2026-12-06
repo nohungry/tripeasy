@@ -9,6 +9,10 @@ Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook
   git commit 帶 -n（含 -nm、-anm 這類合併旗標；不影響 git push -n 的 dry-run，也不影響其他指令的 -n）
   git -c core.hooksPath=... commit / push
   git config core.hooksPath <非 .githooks 的值>，以及 --unset / --unset-all / unset core.hooksPath
+  git --config-env=core.hooksPath=...、git config --remove-section / --rename-section core
+每一段指令中「任何位置」的 git token 都會檢查（涵蓋 if/then/do、timeout、nice、sudo、xargs、env 等前綴）；
+bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。解析本身出錯時 fail-closed（exit 2）。
+這只是減速帶，不是安全邊界：直接改 .git/config 或檔案不在它的範圍內。
 """
 import json
 import os
@@ -18,10 +22,9 @@ import sys
 
 SAFE_HOOKS_PATH = ".githooks"
 SEPARATORS = {"&&", "||", ";", ";;", "|", "|&", "&", "(", ")", "\n"}
-WRAPPERS = {"env", "command", "sudo", "time", "nice", "nohup", "exec", "builtin"}
 SHELLS = {"sh", "bash", "zsh", "dash"}
 COMMIT_ARG_LONG = {"--message", "--file", "--author", "--date", "--template", "--reuse-message", "--reedit-message",
-                   "--fixup", "--squash", "--cleanup", "--trailer", "--gpg-sign", "--pathspec-from-file"}
+                   "--fixup", "--squash", "--cleanup", "--trailer", "--pathspec-from-file"}  # --gpg-sign 的值必須用 = 黏著
 COMMIT_ARG_SHORT = set("mFCct")      # 後面（同一個 token 剩餘字元，或下一個 token）是旗標的值
 COMMIT_OPTARG_SHORT = set("uS")      # 值只能黏在後面，例如 -uno、-SKEYID
 GIT_GLOBAL_WITH_VALUE = {"-C", "--git-dir", "--work-tree", "--namespace", "--exec-path", "--super-prefix",
@@ -41,7 +44,7 @@ def split_segments(tokens):
         yield seg
 
 
-HEREDOC = re.compile(r"<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 
 
 def strip_heredocs(command: str) -> str:
@@ -61,7 +64,7 @@ def strip_heredocs(command: str) -> str:
 def tokenize(command: str):
     # 反斜線換行是續行；其餘換行是指令分隔（shlex 會把它當空白，不先處理就會把多行併成同一個指令）
     command = strip_heredocs(command.replace("\\\n", " ")).replace("\n", " ; ")
-    lex =shlex.shlex(command, posix=True, punctuation_chars=True)
+    lex = shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     return list(lex)
@@ -77,7 +80,15 @@ def check_git(args):
     i = 0
     while i < len(args):
         t = args[i]
-        if t == "-c" and i + 1 < len(args):
+        if t == "--config-env" and i + 1 < len(args):
+            if is_hooks_path_key(args[i + 1].split("=", 1)[0]):
+                hooks_override = True
+            i += 2
+        elif t.startswith("--config-env="):
+            if is_hooks_path_key(t.split("=", 2)[1]):
+                hooks_override = True
+            i += 1
+        elif t == "-c" and i + 1 < len(args):
             if is_hooks_path_key(args[i + 1].split("=", 1)[0]):
                 hooks_override = True
             i += 2
@@ -130,6 +141,9 @@ def check_commit_push(sub, rest):
 
 
 def check_config(rest):
+    for k, t in enumerate(rest):
+        if t in ("--remove-section", "--rename-section") and k + 1 < len(rest) and rest[k + 1].lower() == "core":
+            return "刪除或改名 core 區段會連 core.hooksPath 一起拿掉，停用專案的 git hooks（.githooks）"
     flags_unset = any(t in ("--unset", "--unset-all") for t in rest)
     read_only = any(t.startswith("--get") or t in ("--list", "-l") for t in rest)
     positional, skip = [], False
@@ -156,28 +170,24 @@ def check_config(rest):
     return None
 
 
+SHELL_C_FLAG = re.compile(r"^-[A-Za-z]*c[A-Za-z]*$")  # -c、-lc、-ec 等
+
+
 def check_tokens(tokens, depth=0):
     for seg in split_segments(tokens):
-        i = 0
-        while i < len(seg):  # 跳過 VAR=x 與 env、sudo 等前綴（含它們的旗標）
-            t = seg[i]
-            if re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", t) or t in WRAPPERS or (t.startswith("-") and i > 0):
-                i += 1
-            else:
-                break
-        if i >= len(seg):
-            continue
-        prog = os.path.basename(seg[i])
-        if prog == "git":
-            reason = check_git(seg[i + 1:])
-            if reason:
-                return reason
-        elif prog in SHELLS and depth < 3 and "-c" in seg[i + 1:]:
-            idx = seg.index("-c", i + 1)
-            if idx + 1 < len(seg):
-                reason = check_command(seg[idx + 1], depth + 1)
+        for i, t in enumerate(seg):
+            prog = os.path.basename(t)
+            if prog == "git":
+                reason = check_git(seg[i + 1:])
                 if reason:
                     return reason
+            elif prog in SHELLS and depth < 3:
+                for j in range(i + 1, len(seg) - 1):
+                    if SHELL_C_FLAG.match(seg[j]):
+                        reason = check_command(seg[j + 1], depth + 1)
+                        if reason:
+                            return reason
+                        break
     return None
 
 
@@ -186,9 +196,11 @@ def check_command(command: str, depth=0):
         tokens = tokenize(command)
     except ValueError:
         # 解析失敗（引號不成對等）：退回保守的字串判斷
-        if re.search(r"\bgit\b", command) and re.search(r"\b(commit|push)\b", command) and \
-                re.search(r"--no-verify|core\.hooksPath\s*=", command, re.I):
-            return "指令無法解析，且含有繞過 git hooks 的字樣"
+        if re.search(r"\bgit\b", command) and re.search(r"\b(commit|push)\b", command):
+            if re.search(r"--no-verify|core\.hooksPath\s*=", command, re.I):
+                return "指令無法解析，且含有繞過 git hooks 的字樣"
+            if re.search(r"\bcommit\b", command) and re.search(r"(?<!\S)-[A-Za-z]*n[A-Za-z]*(?!\S)", command):
+                return "指令無法解析，且含有 git commit -n 的字樣"
         return None
     return check_tokens(tokens, depth)
 
@@ -197,13 +209,18 @@ def main() -> int:
     try:
         data = json.load(sys.stdin)
     except (ValueError, OSError):
-        return 0
+        return 0  # 不是合法的 hook JSON：不是這個 hook 能判斷的事
     if not isinstance(data, dict) or data.get("tool_name") != "Bash":
         return 0
     command = (data.get("tool_input") or {}).get("command")
     if not isinstance(command, str):
         return 0
-    reason = check_command(command)
+    try:
+        reason = check_command(command)
+    except Exception as e:  # noqa: BLE001 - fail-closed：判斷過程出錯寧可擋下
+        sys.stderr.write(f"已阻擋：guard 解析指令時發生非預期錯誤（{type(e).__name__}: {e}），無法確認安全。"
+                         "請簡化指令或回報給使用者。\n")
+        return 2
     if reason:
         sys.stderr.write(
             f"已阻擋：{reason}。\n"

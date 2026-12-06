@@ -44,6 +44,38 @@ BLOCKED = [
     "cd /tmp\ngit commit -n -m x",
     "git commit \\\n  --no-verify -m x",
     "git commit -F - <<'E'\nmsg\nE\ngit commit -n -m y",
+    # here-string（<<<）不是 heredoc，不能把後面的行吞掉
+    "tr a b <<<hello\ngit commit --no-verify -m x",
+    # shell 保留字與前綴
+    "if true; then git commit -n -m x; fi",
+    "while true; do git commit -n -m x; done",
+    "for i in 1 2; do git push --no-verify; done",
+    "{ git commit -n -m x; }",
+    "! git commit -n -m x",
+    "time git commit -n -m x",
+    "timeout 5 git commit -n -m x",
+    "timeout -s KILL 5 git commit -n -m x",
+    "nice -n 5 git commit -n -m x",
+    "sudo -u root git commit -n -m x",
+    "echo x | xargs git commit -n -m",
+    "env -i FOO=1 git commit -n -m x",
+    "env -u FOO git push --no-verify",
+    # shell -c 的合併短旗標
+    "bash -lc 'git commit --no-verify -m x'",
+    "sh -ec 'git commit -n -m x'",
+    "bash -o pipefail -c 'git push --no-verify'",
+    "bash -xc \"if true; then git commit -n -m x; fi\"",
+    # --gpg-sign 的值必須用 = 黏著，下一個 token 不是它的值
+    "git commit --gpg-sign -n -m x",
+    # 解析失敗（例如註解裡的撇號）時，fallback 也要抓 -n
+    "git commit -n -m x # it's a test",
+    "git commit -anm x # it's",
+    # 其他設定 core.hooksPath 的寫法
+    "git --config-env=core.hooksPath=FOO commit -m x",
+    "git --config-env core.hooksPath=FOO push",
+    "git config --remove-section core",
+    "git config --global --remove-section core",
+    "git config --rename-section core other",
 ]
 
 ALLOWED = [
@@ -74,6 +106,16 @@ ALLOWED = [
     "git commit -F - <<-EOF\n\tgit commit -n\n\tEOF",
     "git commit -m 'line1\n-n line2'",
     "",
+    # here-string 後面接含引號的內容：不能被誤判成 heredoc 而吞掉前半段
+    "cat <<<hi\necho 'x\nhi\necho \"git commit --no-verify\" '",
+    "if true; then git commit -m x; fi",
+    "nice -n 5 git commit -m x",
+    "timeout 5 git log -n 3",
+    "bash -lc 'git status'",
+    "git commit --gpg-sign -m x",
+    "git commit --gpg-sign=ABCD -m x",
+    "git config --remove-section user",
+    "git --config-env=user.name=NAME commit -m x",
 ]
 
 
@@ -98,3 +140,21 @@ def test_non_bash_tool_ignored():
 def test_malformed_input_does_not_block(raw):
     r = subprocess.run([sys.executable, str(GUARD)], input=raw, capture_output=True, text=True)
     assert r.returncode == 0
+
+
+def test_unexpected_exception_fails_closed(monkeypatch, capsys):
+    """解析本身出錯（非預期例外）時要 exit 2 並說明原因；JSON 壞掉、非 Bash 工具仍然放行。"""
+    import importlib.util
+    import io
+
+    spec = importlib.util.spec_from_file_location("guard_probe", GUARD)
+    guard = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(guard)
+
+    def boom(*_a, **_k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(guard, "check_command", boom)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps({"tool_name": "Bash", "tool_input": {"command": "ls"}})))
+    assert guard.main() == 2
+    assert "RuntimeError" in capsys.readouterr().err
