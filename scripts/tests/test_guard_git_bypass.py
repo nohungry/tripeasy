@@ -78,6 +78,19 @@ BLOCKED = [
     "git config --rename-section core other",
     "git config --remove-section --global core",
     "git config --remove-section -f .git/config core",
+    # git 2.46 的子指令形式
+    "git config remove-section core",
+    "git config rename-section core other",
+    "git config --global remove-section core",
+    "git config remove-section -f .git/config core",
+    # 刻意的保守誤擋：未加引號的 echo 參數看起來就是指令，guard 不分辨（見 docs/secret-guard.md「已知誤擋」）
+    "echo git commit -n",
+    # 含 - 的 heredoc 標記：結束標記之後的指令仍要檢查
+    "git commit -F - <<'END-TAG'\nmsg\nEND-TAG\ngit commit -n -m y",
+    # 註解之外的指令仍要擋；引號內的 # 不是註解
+    "git commit -n -m 'a # b'",
+    "git commit -m x # ok\ngit commit -n -m y",
+    "echo a#b; git commit -n -m x",
 ]
 
 ALLOWED = [
@@ -119,6 +132,22 @@ ALLOWED = [
     "git config --remove-section user",
     "git config --remove-section --global user",
     "git --config-env=user.name=NAME commit -m x",
+    "git config remove-section user",
+    "git config rename-section user other",
+    # shell 註解不是指令（# 在 token 開頭、不在引號內）
+    "git status  # then git commit -n is forbidden",
+    "# git commit 不能帶 -n",
+    "git add a && git commit -m 'x' && git log -n 3 # it's done",
+    "git status # git push --no-verify",
+    # 註解裡的 <<EOF 不能被當成 heredoc 起點而吞掉後面的行
+    "git status # <<EOF\ngit log -n 3",
+    # 只是「提到」的資料：引號、heredoc、其他指令的參數
+    "git commit -m \"$(cat <<'EOF'\n內含 --no-verify 與 -n\nEOF\n)\"",
+    "git commit -F - <<'END-TAG'\ngit commit -n\nEND-TAG\ngit log -n 3",
+    "git log --grep 'commit -n'",
+    "grep -rn \"git commit -n\" docs/",
+    "gh pr create --body \"...git push --no-verify...\"",
+    "cat docs/secret-guard.md",
 ]
 
 
@@ -127,6 +156,7 @@ def test_blocked(command):
     r = run(command)
     assert r.returncode == 2, command
     assert r.stderr.strip(), "阻擋時必須在 stderr 說明原因"
+    assert "非預期錯誤" not in r.stderr, "必須是判斷命中，不是 fail-closed 的例外攔截"
 
 
 @pytest.mark.parametrize("command", ALLOWED)

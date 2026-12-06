@@ -9,9 +9,9 @@ Claude Code 會把 stderr 回給模型。其他情況一律 exit 0。這個 hook
   git commit 帶 -n（含 -nm、-anm 這類合併旗標；不影響 git push -n 的 dry-run，也不影響其他指令的 -n）
   git -c core.hooksPath=... commit / push
   git config core.hooksPath <非 .githooks 的值>，以及 --unset / --unset-all / unset core.hooksPath
-  git --config-env=core.hooksPath=...、git config --remove-section / --rename-section core
+  git --config-env=core.hooksPath=...、git config --remove-section / --rename-section core（含 2.46 子指令形式）
 每一段指令中「任何位置」的 git token 都會檢查（涵蓋 if/then/do、timeout、nice、sudo、xargs、env 等前綴）；
-bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。解析本身出錯時 fail-closed（exit 2）。
+bash -lc、sh -ec 這類含 c 的合併旗標視為 -c。shell 註解（引號外、位於 token 開頭的 #）與 heredoc 內文不檢查。解析本身出錯時 fail-closed（exit 2）。
 這只是減速帶，不是安全邊界：直接改 .git/config 或檔案不在它的範圍內。
 """
 import json
@@ -44,7 +44,35 @@ def split_segments(tokens):
         yield seg
 
 
-HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_-]*)\1")
+
+
+def strip_comments(text: str) -> str:
+    """去掉 shell 註解：不在引號內、前面是空白或行首的 `#` 到行尾（換行保留）。反斜線跳脫與引號狀態會被追蹤。"""
+    out, i, n, quote = [], 0, len(text), None
+    while i < n:
+        ch = text[i]
+        if quote:
+            out.append(ch)
+            if ch == "\\" and quote == '"' and i + 1 < n:
+                out.append(text[i + 1])
+                i += 1
+            elif ch == quote:
+                quote = None
+        elif ch == "\\" and i + 1 < n:
+            out.append(ch + text[i + 1])
+            i += 1
+        elif ch in "'\"":
+            quote = ch
+            out.append(ch)
+        elif ch == "#" and (i == 0 or text[i - 1] in " \t\n"):
+            while i < n and text[i] != "\n":
+                i += 1
+            continue
+        else:
+            out.append(ch)
+        i += 1
+    return "".join(out)
 
 
 def strip_heredocs(command: str) -> str:
@@ -54,7 +82,7 @@ def strip_heredocs(command: str) -> str:
         line = lines[i]
         out.append(line)
         i += 1
-        for tag in [m.group(2) for m in HEREDOC.finditer(line)]:
+        for tag in [m.group(2) for m in HEREDOC.finditer(strip_comments(line))]:
             while i < len(lines) and lines[i].strip() != tag:
                 i += 1
             i += 1  # 跳過結束標記那一行
@@ -63,7 +91,7 @@ def strip_heredocs(command: str) -> str:
 
 def tokenize(command: str):
     # 反斜線換行是續行；其餘換行是指令分隔（shlex 會把它當空白，不先處理就會把多行併成同一個指令）
-    command = strip_heredocs(command.replace("\\\n", " ")).replace("\n", " ; ")
+    command = strip_comments(strip_heredocs(command.replace("\\\n", " "))).replace("\n", " ; ")
     lex = shlex.shlex(command, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
@@ -141,17 +169,22 @@ def check_commit_push(sub, rest):
 
 
 def check_config(rest):
+    words, skip = [], False  # 非旗標的 token（旗標與 -f 的值要跳過）
+    for t in rest:
+        if skip:
+            skip = False
+        elif t in ("-f", "--file", "--blob"):
+            skip = True
+        elif not t.startswith("-"):
+            words.append(t)
     if any(t in ("--remove-section", "--rename-section") for t in rest):
-        words, skip = [], False  # 第一個非旗標的 token 就是區段名（旗標與 -f 的值要跳過）
-        for t in rest:
-            if skip:
-                skip = False
-            elif t in ("-f", "--file", "--blob"):
-                skip = True
-            elif not t.startswith("-"):
-                words.append(t)
-        if words and words[0].lower() == "core":
-            return "刪除或改名 core 區段會連 core.hooksPath 一起拿掉，停用專案的 git hooks（.githooks）"
+        section = words[:1]  # 旗標形式：第一個非旗標的 token 就是區段名
+    elif words[:1] in (["remove-section"], ["rename-section"]):
+        section = words[1:2]  # git 2.46 的子指令形式
+    else:
+        section = []
+    if section and section[0].lower() == "core":
+        return "刪除或改名 core 區段會連 core.hooksPath 一起拿掉，停用專案的 git hooks（.githooks）"
     flags_unset = any(t in ("--unset", "--unset-all") for t in rest)
     read_only = any(t.startswith("--get") or t in ("--list", "-l") for t in rest)
     positional, skip = [], False
@@ -203,7 +236,8 @@ def check_command(command: str, depth=0):
     try:
         tokens = tokenize(command)
     except ValueError:
-        # 解析失敗（引號不成對等）：退回保守的字串判斷
+        # 解析失敗（引號不成對等）：退回保守的字串判斷（先去掉註解，避免註解裡的字樣誤擋）
+        command = strip_comments(command)
         if re.search(r"\bgit\b", command) and re.search(r"\b(commit|push)\b", command):
             if re.search(r"--no-verify|core\.hooksPath\s*=", command, re.I):
                 return "指令無法解析，且含有繞過 git hooks 的字樣"

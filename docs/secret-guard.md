@@ -20,11 +20,17 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    規則集中在 `scripts/secret_patterns.py`，第 2 層與第 3 層共用同一份 regex。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
-   以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section core`。
+   以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
    這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
+   `#` 註解、heredoc 內文與引號內的字串不算指令，不會被擋。
 
 **guard 只是減速帶，不是安全邊界。** 它擋的是「不小心」與慣性，不是惡意：直接編輯 `.git/config`、改檔案、
 `GIT_CONFIG_*` 環境變數、`eval`／反引號、alias 等都擋不住。真正的防線是第 1～3 層與人工審查。
+
+已知誤擋（刻意保守）：未加引號的指令中「提到」繞過字樣也會被擋，例如 `echo git commit -n`（guard 無法分辨 echo 的參數是不是指令）；
+加上引號（`echo 'git commit -n'`）即可。
+
+已知限制：引號或算術展開中的 `<<`（例如 `echo "a << b"`、`$((1 << 2))`）可能被誤判成 heredoc 起點，導致後面的行被當成內文略過而漏判。
 
 ## 新 clone 必做
 
@@ -59,10 +65,12 @@ git ls-files -z | xargs -0 python3 scripts/check_secrets.py   # 全部 tracked �
 
 ## pre-push 遇到歷史外洩
 
-pre-push 只掃「這次新推出」的範圍：新分支用 `--not --remotes`（排除所有 remote-tracking ref），
-已存在的分支用 `<remote sha>..<local sha>`。若遠端 sha 本機沒有，會印出「請先 git fetch」並退回新分支的邏輯。
+pre-push 只掃「這次新推出」的範圍：新分支與既有分支都用 `--not --remotes`（排除所有 remote-tracking ref；
+既有分支另外排除遠端的舊 sha，即 `<local sha> --not <remote sha> --remotes`），所以 merge 進來、已在遠端的舊 commit 不會被重掃。
+merge commit 本身仍掃它相對第一個 parent 的變更，merge 時帶進尚未修掉的外洩一樣會擋。
+若遠端 sha 本機沒有，會印出「請先 git fetch」並退回新分支的邏輯。
 遠端上既有的歷史外洩（例如 `09a331a`、`3676d74`）只要本機有對應的 remote-tracking ref 就不在範圍內；
-本機沒有任何 remote-tracking ref（剛 clone 前、從沒 fetch）時排除不了任何東西，會掃到這些舊 commit 而被擋，
-處理方式是先 `git fetch` 再 push，不要用 `--no-verify`（第 4 層也會擋）。外洩的 secret 本身仍要換掉。
+本機沒有任何 remote-tracking ref（例如 `git init` 後 `git remote add` 卻從沒 fetch，或 clone 時只取了別的分支）時排除不了任何東西，
+會掃到這些舊 commit 而被擋，處理方式是先 `git fetch` 再 push，不要用 `--no-verify`（第 4 層也會擋）。外洩的 secret 本身仍要換掉。
 若自己的新 commit 命中：把 token 從檔案移除，用 `git commit --amend` 或 rebase 改掉該 commit，不要只在後面補一個刪除的 commit
 （掃描是逐 commit 的，後面刪掉也一樣會擋）。
