@@ -304,3 +304,46 @@ def test_range_merge_commit_own_changes_are_scanned(tmp_path):
     git("commit", "-q", "-m", "merge")
     r = run(["--range", "HEAD~1..HEAD"], tmp_path)
     assert r.returncode == 1 and "evil.txt:1" in r.stdout
+
+
+# ---- 繞過 diff 文字輸出的手法：type change、含 NUL 的檔案、.gitattributes 的 -diff ----
+
+def _setup_symlink_to_file(repo):
+    (repo / "link").symlink_to("ok.txt")
+    repo.git("add", "link")
+    repo.git("commit", "-q", "-m", "symlink")
+    (repo / "link").unlink()
+    (repo / "link").write_text("x\n" + fake_jwt() + "\n")  # symlink 改成一般檔（type change）
+    repo.git("add", "link")
+
+
+def _setup_nul(repo):
+    stage_bytes(repo, "nul.dat", b"\0\n" + fake_jwt().encode() + b"\n")
+
+
+def _setup_minus_diff(repo):
+    (repo / ".gitattributes").write_text("*.dat -diff\n")
+    repo.git("add", ".gitattributes")
+    repo.git("commit", "-q", "-m", "attrs")
+    stage_bytes(repo, "attr.dat", (fake_jwt() + "\n").encode())
+
+
+@pytest.mark.parametrize("setup", [_setup_symlink_to_file, _setup_nul, _setup_minus_diff],
+                         ids=["symlink-to-file", "nul-byte", "attr-minus-diff"])
+@pytest.mark.parametrize("mode", ["staged", "range"])
+def test_diff_text_evasions_are_still_scanned(repo, setup, mode):
+    setup(repo)
+    if mode == "staged":
+        r = run(["--staged"], repo.path)
+    else:
+        repo.git("commit", "-q", "-m", "evasion")
+        r = run(["--range", "HEAD~1..HEAD"], repo.path)
+    assert r.returncode == 1, r.stdout + r.stderr
+    assert fake_jwt()[:12] not in r.stdout + r.stderr
+
+
+def test_file_mode_nul_byte_file_is_scanned(tmp_path):
+    f = tmp_path / "nul.dat"
+    f.write_bytes(b"\0\n" + fake_jwt().encode() + b"\n")
+    r = run([str(f)], tmp_path)
+    assert r.returncode == 1 and "nul.dat:2" in r.stdout

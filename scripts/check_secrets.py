@@ -145,8 +145,8 @@ def names_of(output: str):
 
 
 def scan_staged():
-    yield from findings_for_names(names_of(git("diff", "--cached", "--name-only", "-z", "--diff-filter=ACMR")))
-    yield from findings_for_lines(git("diff", "--cached", "-U0", "--no-color", "--no-ext-diff", *PREFIX_ARGS, "--diff-filter=ACMR"))
+    yield from findings_for_names(names_of(git("diff", "--cached", "--name-only", "-z", "--diff-filter=ACMRT")))
+    yield from findings_for_lines(git("diff", "--cached", "-U0", "--no-color", "--no-ext-diff", "--text", "--no-textconv", *PREFIX_ARGS, "--diff-filter=ACMRT"))
 
 
 def scan_range(rev_args):
@@ -154,11 +154,11 @@ def scan_range(rev_args):
     for c in commits:
         label = f"{c[:8]} "
         yield from findings_for_names(
-            names_of(git("diff-tree", "--root", "-r", "--no-commit-id", "--name-only", "-z", MERGES, "--diff-filter=ACMR", c)),
+            names_of(git("diff-tree", "--root", "-r", "--no-commit-id", "--name-only", "-z", MERGES, "--diff-filter=ACMRT", c)),
             label)
         yield from findings_for_lines(
-            git("diff-tree", "--root", "-r", "-p", "-U0", "--no-color", "--no-ext-diff", *PREFIX_ARGS, MERGES,
-                "--diff-filter=ACMR", c),
+            git("diff-tree", "--root", "-r", "-p", "-U0", "--no-color", "--no-ext-diff", "--text", "--no-textconv", *PREFIX_ARGS, MERGES,
+                "--diff-filter=ACMRT", c),
             label)
 
 
@@ -178,8 +178,6 @@ def scan_files(paths):
             data = Path(p).read_bytes()
         except OSError as e:
             sys.stderr.write(f"check_secrets: 讀不到 {p}：{e}\n")
-            continue
-        if b"\0" in data[:8192]:
             continue
         yield from scan_text(p, data.decode("utf-8", errors="replace"))
 
