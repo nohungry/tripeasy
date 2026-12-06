@@ -173,5 +173,134 @@ def test_range_finds_token_removed_in_later_commit(repo):
     assert run(["--range", "HEAD..HEAD"], repo.path).returncode == 0
 
 
-def test_range_root_commit_included(repo):
-    assert run(["--range", "HEAD"], repo.path).returncode == 0
+def test_range_root_commit_included(tmp_path):
+    """root commit 本身含 token 時，--range 要抓到（不能只是『沒東西』而通過）。"""
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=tmp_path, check=True,
+                       capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "root.txt").write_text("r " + fake_jwt() + "\n")
+    git("add", "root.txt")
+    git("commit", "-q", "-m", "root")
+    r = run(["--range", "HEAD"], tmp_path)
+    assert r.returncode == 1 and "root.txt:1" in r.stdout
+
+
+def test_staged_old_line_with_token_untouched_only_clean_line_added(repo):
+    """舊行含 token 但沒被修改，只在旁邊新增乾淨行：不應被擋（只掃新增行）。"""
+    (repo / "old.txt").write_text(fake_jwt() + "\n")
+    repo.git("add", "-f", "old.txt")
+    repo.git("commit", "-q", "-m", "old")
+    (repo / "old.txt").write_text(fake_jwt() + "\nclean line\n")
+    repo.git("add", "old.txt")
+    assert run(["--staged"], repo.path).returncode == 0
+
+
+# ---- diff 解析的穩健性 ----
+
+def stage_bytes(repo, name, data: bytes):
+    (repo / name).write_bytes(data)
+    repo.git("add", "-f", "--", name)
+
+
+@pytest.mark.parametrize("sep", ["\r", "\x0c", "\x0b", "\x1c", "\x1d", "\x1e", "\u0085", "\u2028", "\u2029"])
+def test_staged_control_char_does_not_split_line(repo, sep):
+    stage_bytes(repo, "c.txt", ("progress" + sep + "Bearer " + fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1 and "c.txt:1" in r.stdout
+
+
+def test_range_control_char_does_not_split_line(repo):
+    stage_bytes(repo, "c.txt", ("progress\rBearer " + fake_jwt() + "\n").encode())
+    repo.git("commit", "-q", "-m", "c")
+    r = run(["--range", "HEAD~1..HEAD"], repo.path)
+    assert r.returncode == 1 and "c.txt:1" in r.stdout
+
+
+@pytest.mark.parametrize("first", ["++ cmd", "-- cmd", "++ b/other.txt", "@@ -1 +1 @@", "diff --git a/x b/x"])
+def test_staged_content_looking_like_header_does_not_hide_later_lines(repo, first):
+    stage_bytes(repo, "x.txt", (first + "\nmid\n" + fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1 and "x.txt:3" in r.stdout
+
+
+def test_staged_modified_file_removed_line_looking_like_header(repo):
+    stage_bytes(repo, "m.txt", b"-- old\nkeep\n")
+    repo.git("commit", "-q", "-m", "m")
+    stage_bytes(repo, "m.txt", ("keep\n" + fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1 and "m.txt:2" in r.stdout
+
+
+def test_staged_later_file_still_scanned_after_header_lookalike(repo):
+    stage_bytes(repo, "a.txt", b"++ cmd\n")
+    stage_bytes(repo, "b.txt", (fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1 and "b.txt:1" in r.stdout
+
+
+@pytest.mark.parametrize("cfg", [["diff.mnemonicPrefix", "true"], ["diff.noprefix", "true"]])
+def test_staged_ignores_user_diff_prefix_config(repo, cfg):
+    repo.git("config", *cfg)
+    stage_bytes(repo, "p.txt", ("x\n" + fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1 and "p.txt:2" in r.stdout
+
+
+def test_range_ignores_user_diff_prefix_config(repo):
+    repo.git("config", "diff.mnemonicPrefix", "true")
+    repo.git("config", "diff.noprefix", "true")
+    stage_bytes(repo, "p.txt", (fake_jwt() + "\n").encode())
+    repo.git("commit", "-q", "-m", "p")
+    r = run(["--range", "HEAD~1..HEAD"], repo.path)
+    assert r.returncode == 1 and "p.txt:1" in r.stdout
+
+
+@pytest.mark.parametrize("name", ['we"ird.txt', "back\\slash.txt", "tab\there.txt", "sp ace.txt", "中文.txt"])
+def test_staged_special_filenames_are_scanned_with_real_path(repo, name):
+    stage_bytes(repo, name, ("x\n" + fake_jwt() + "\n").encode())
+    r = run(["--staged"], repo.path)
+    assert r.returncode == 1
+    assert f"{name}:2" in r.stdout, r.stdout.replace(fake_jwt(), "")
+
+
+def test_unparseable_quoted_header_still_scans_content():
+    import check_secrets as cs
+
+    diff = 'diff --git a/x b/x\n--- a/x\n+++ "b/bad\\qq\n@@ -0,0 +1,2 @@\n+ok\n+' + fake_jwt() + "\n"
+    rows = list(cs.added_lines(diff))
+    assert [(r[1], r[2] == fake_jwt()) for r in rows] == [(1, False), (2, True)]
+    assert rows[0][0] == cs.UNKNOWN_PATH
+
+
+def test_malformed_hunk_header_still_scans_content():
+    import check_secrets as cs
+
+    diff = "diff --git a/x b/x\n--- a/x\n+++ b/x\n@@ garbage @@\n+" + fake_jwt() + "\n"
+    assert [r[2] == fake_jwt() for r in cs.added_lines(diff)] == [True]
+
+
+def test_range_merge_commit_own_changes_are_scanned(tmp_path):
+    def git(*a):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *a], cwd=tmp_path, check=True,
+                       capture_output=True)
+
+    git("init", "-q", "-b", "main")
+    (tmp_path / "a").write_text("a\n")
+    git("add", "a")
+    git("commit", "-q", "-m", "a")
+    git("checkout", "-q", "-b", "feat")
+    (tmp_path / "f").write_text("f\n")
+    git("add", "f")
+    git("commit", "-q", "-m", "f")
+    git("checkout", "-q", "main")
+    (tmp_path / "m").write_text("m\n")
+    git("add", "m")
+    git("commit", "-q", "-m", "m")
+    git("merge", "--no-ff", "--no-commit", "feat")
+    (tmp_path / "evil.txt").write_text(fake_jwt() + "\n")  # 只在 merge commit 本身引入
+    git("add", "evil.txt")
+    git("commit", "-q", "-m", "merge")
+    r = run(["--range", "HEAD~1..HEAD"], tmp_path)
+    assert r.returncode == 1 and "evil.txt:1" in r.stdout
