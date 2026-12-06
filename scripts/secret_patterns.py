@@ -1,0 +1,53 @@
+"""secret 樣式的單一來源：check_secrets.py（掃描）與 tests/secret_mask.py（遮蔽）共用。只用標準庫。"""
+import fnmatch
+import re
+
+B64 = r"A-Za-z0-9_\-"
+
+# 規則名稱 -> 編譯後的 regex。JWT 以 eyJ 開頭（base64url 的 '{"'），不要求完整三段，
+# 長度門檻 20 字元（含 eyJ）：截斷的 token 也抓，一般文字不會出現這麼長的 eyJ 開頭 base64url 字串。
+RULES = {
+    "jwt": re.compile(rf"(?<![{B64}])eyJ[{B64}]{{17,}}(?:\.[{B64}]*){{0,2}}"),
+    # Bearer 後面至少 20 字元且含數字或 '.'；***、<redacted>、<JWT... 的首字不在字元集內，不會命中
+    "bearer": re.compile(r"(?i)\bBearer\s+(?=[A-Za-z0-9._~+/=\-]*[0-9.])[A-Za-z0-9._~+/=\-]{20,}"),
+    "private-key": re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----"),
+    "sendgrid": re.compile(rf"\bSG\.[{B64}]{{16,}}\.[{B64}]{{16,}}"),
+    "google-client-secret": re.compile(rf"\bGOCSPX-[{B64}]{{10,}}"),
+}
+
+ALLOW_MARK = "secret-scan: allow"
+
+# 檔名規則（fnmatch，比對 basename）；.env.example 之類的 *.example 放行
+FILENAME_RULES = {
+    "env-file": [".env", ".env.*"],
+    "pem-file": ["*.pem"],
+    "key-file": ["*.key"],
+}
+
+
+def filename_rule(path: str):
+    """回傳違反的檔名規則名稱，沒有則 None。"""
+    base = path.replace("\\", "/").rsplit("/", 1)[-1]
+    if base.endswith(".example"):
+        return None
+    for rule, patterns in FILENAME_RULES.items():
+        if any(fnmatch.fnmatchcase(base, p) for p in patterns):
+            return rule
+    return None
+
+
+def scan_line(line: str):
+    """回傳 [(規則名稱, 命中字串)]；行內含放行標記則回傳空。"""
+    if ALLOW_MARK in line:
+        return []
+    hits = []
+    for name, rx in RULES.items():
+        for m in rx.finditer(line):
+            hits.append((name, m.group()))
+    return hits
+
+
+def scrub(text: str) -> str:
+    """把 Bearer token 與 JWT 樣式字串換成 ***（含截斷的）。"""
+    text = RULES["bearer"].sub("Bearer ***", text)
+    return RULES["jwt"].sub("***", text)
