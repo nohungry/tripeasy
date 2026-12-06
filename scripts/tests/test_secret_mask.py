@@ -114,3 +114,35 @@ def test_masked_headers_still_a_working_dict():
 
     req = requests.Request("GET", "http://localhost/x", headers=h).prepare()
     assert req.headers["Authorization"] == h["Authorization"]  # 實際送出的值不受影響
+
+
+def test_captured_output_and_longrepr_sections_scrubbed(tmp_path):
+    """測試自己 print 出 token（Captured stdout 區段）也要被遮蔽，報告不能因 sections 結構而退回未遮蔽。"""
+    (tmp_path / "pytest.ini").write_text("[pytest]\n")
+    (tmp_path / "conftest.py").write_text(CONFTEST)
+    (tmp_path / "test_inner.py").write_text(
+        "import os\n\n\ndef test_prints_token():\n    print('debug', os.environ['FAKE_TOKEN'])\n    assert False\n"
+    )
+    env = {**os.environ, "FAKE_TOKEN": fake_jwt()}
+    proc = subprocess.run([sys.executable, "-m", "pytest", "-p", "no:cacheprovider", "test_inner.py"],
+                          cwd=tmp_path, env=env, capture_output=True, text=True)
+    out = proc.stdout + proc.stderr
+    leaks = out.count(MARK)
+    assert proc.returncode == 1 and "1 failed" in out and "Captured stdout call" in out
+    assert leaks == 0
+
+
+def test_real_auth_header_returns_masked_headers(monkeypatch):
+    """tests/conftest.py 的 auth_header() 接線：用 importlib 載入（同 e2e/conftest.py），login_token 換成假的。"""
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("tests_conftest_probe", ROOT / "tests" / "conftest.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, str(ROOT / "tests"))
+    spec.loader.exec_module(module)
+    monkeypatch.setattr(module, "login_token", lambda user: fake_jwt())
+    h = module.auth_header({"user_id": "u", "role": "user"})
+    assert type(h).__name__ == "MaskedHeaders" and isinstance(h, dict)
+    assert h["Authorization"] == "Bearer " + fake_jwt()
+    assert MARK not in repr(h) and repr(h) == "{'Authorization': 'Bearer ***'}"
+    assert callable(module.pytest_runtest_makereport)

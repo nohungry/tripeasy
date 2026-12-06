@@ -49,7 +49,7 @@ def scrub_longrepr(longrepr):
                 crash.message = scrub(crash.message)
             for entry in getattr(tb, "reprentries", []):
                 _scrub_repr_entry(entry)
-        longrepr.sections = [(title, scrub(content)) for title, content in longrepr.sections]
+        longrepr.sections = [(name, scrub(content), *rest) for name, content, *rest in longrepr.sections]
         text = str(longrepr)
         if scrub(text) == text:
             return longrepr
