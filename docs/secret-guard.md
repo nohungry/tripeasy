@@ -22,6 +22,7 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    `.githooks/pre-push` 逐 commit 掃這次新推出的範圍。偵測 JWT、`Bearer` token、私鑰、SendGrid、Google `GOCSPX-`（只認這些樣式，不是任意 secret），
    以及 `.env`、`.env.*`（`*.example` 除外）、`*.pem`、`*.key` 檔名。命中時只印前幾個字元並 exit 1。merge commit 掃它相對第一個 parent 的變更。
    規則集中在 `scripts/secret_patterns.py`，第 2 層與第 3 層共用同一份 regex。
+   CI（`.github/workflows/ci.yml`）也會用 `git ls-files -z | xargs -0 python3 scripts/check_secrets.py` 掃 HEAD 的 tracked 檔案（不含歷史）。
    已知限制：UTF-16 編碼的檔案掃不到。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
    擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
