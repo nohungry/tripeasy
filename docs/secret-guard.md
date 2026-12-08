@@ -25,9 +25,9 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    CI（`.github/workflows/ci.yml`）也會用 `git ls-files -z | xargs -0 python3 scripts/check_secrets.py` 掃 HEAD 的 tracked 檔案（不含歷史）。
    已知限制：UTF-16 編碼的檔案掃不到。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
-   擋下 `git commit／push --no-verify`、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
+   擋下 `git commit／push --no-verify`（含可唯一辨識的縮寫）、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
-   這層只看指令結構，不掃描內容；`bash -c`、shell 保留字與 `timeout`／`sudo`／`xargs` 等前綴後的 git 也會檢查。
+   這層只看指令結構，不掃描內容；每一段指令中任何位置的 git token 都會檢查（涵蓋 `if`／`then`／`do`、`timeout`、`nice`、`sudo`、`xargs`、`env` 等前綴）；`bash -lc`、`sh -ec` 這類含 `c` 的合併旗標視為 `-c`。
    一般指令的引號參數（如 `echo 'git commit -n'`、`grep "git commit -n"`）在 shlex 解析成功時視為單一 token，不算指令，不會被擋；
    但 `bash -c '...'` 的引號內容會當成指令檢查。
    guard 不去除 `#` 註解，註解與指令一視同仁。heredoc 內文只在「找得到與標記完全相符的結束行，且同一行 `<<` 之前沒有 `#`」時才略過，
