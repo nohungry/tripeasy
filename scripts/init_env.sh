@@ -26,15 +26,15 @@ tmp=$(mktemp "$dir/.env.tmp.XXXXXX")
 trap 'rm -f "$tmp"' EXIT
 
 if command -v openssl >/dev/null 2>&1; then
-  new=$(openssl rand -hex 32)
+  new=$(openssl rand -hex 32) || { echo "openssl 產生隨機值失敗" >&2; exit 1; }
 else
-  new=$(python3 -c 'import secrets;print(secrets.token_hex(32))')
+  new=$(python3 -c 'import secrets;print(secrets.token_hex(32))') || { echo "python3 產生隨機值失敗" >&2; exit 1; }
 fi
 
 NEW="$new" awk 'index($0,"JWT_SECRET=")==1 { print "JWT_SECRET=" ENVIRON["NEW"]; next } { print }' "$example" > "$tmp"
 
 out=$(get_secret "$tmp") || { echo "驗證失敗：JWT_SECRET 行數不為 1" >&2; exit 1; }
-[ "${#out}" -eq 64 ] || { echo "驗證失敗：JWT_SECRET 長度不是 64" >&2; exit 1; }
+[[ $out =~ ^[0-9a-f]{64}$ ]] || { echo "驗證失敗：JWT_SECRET 不是 64 字元小寫 hex" >&2; exit 1; }
 [ "$out" != "$example_secret" ] || { echo "驗證失敗：JWT_SECRET 與範例相同" >&2; exit 1; }
 
 chmod 600 "$tmp"

@@ -24,7 +24,7 @@ pytest 紅燈輸出會存成證據檔並 commit 到 public repo。斷言失敗�
    規則集中在 `scripts/secret_patterns.py`，第 2 層與第 3 層共用同一份 regex。
    CI（`.github/workflows/ci.yml`）也會用 `git ls-files -z | xargs -0 python3 scripts/check_secrets.py` 掃 HEAD 的 tracked 檔案（不含歷史）。
    已知限制：UTF-16 編碼的檔案掃不到。
-   另外 `scripts/ci.sh` 沒有 `.env` 時會呼叫 `scripts/init_env.sh` 從 `.env.example` 產生並自動換成隨機 `JWT_SECRET`；既有 `.env` 的值與範例相同則只警告、不改動。
+   另外 `scripts/ci.sh` 每次都會呼叫 `scripts/init_env.sh`，由腳本判斷：沒有 `.env` 時從 `.env.example` 產生並自動換成隨機 `JWT_SECRET`；既有 `.env` 的值與範例相同則只警告、不改動。
 4. **Claude Code hook**：`.claude/hooks/guard_git_bypass.py`（由 `.claude/settings.json` 註冊為 Bash 的 PreToolUse）
    擋下 `git commit／push --no-verify`（含可唯一辨識的縮寫）、`git commit -n`、`git -c core.hooksPath=...`／`--config-env=core.hooksPath=...`，
    以及把 `core.hooksPath` 改成非 `.githooks` 的值、取消，或 `git config --remove-section／--rename-section core`（含 git 2.46 的 `remove-section`／`rename-section` 子指令形式）。
