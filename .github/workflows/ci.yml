@@ -14,6 +14,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
+      # 只掃 HEAD 的 tracked 檔案，不掃歷史；放最前面，不必等 Docker／依賴。
+      # 不加 xargs -r：萬一檔案清單是空的，check_secrets.py 無參數會 exit 2，step 失敗而不是靜默通過
+      - name: 掃描 secret（HEAD tracked 檔案）
+        run: |
+          set -o pipefail
+          git ls-files -z | xargs -0 python3 scripts/check_secrets.py
+
       - name: 讀取 refs.env
         run: cat refs.env >> "$GITHUB_ENV"
 
