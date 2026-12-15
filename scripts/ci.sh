@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-[ -f .env ] || cp .env.example .env
+scripts/init_env.sh
 
 wait_for() {
   local name=$1 url=$2
